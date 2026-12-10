@@ -15,6 +15,7 @@ from dataclasses import dataclass
 from PySide6.QtCore import QObject, QTimer, Signal
 from yubikit.device import list_all_devices
 
+from .ops import device_fingerprint
 from .worker import run_task
 
 
@@ -29,7 +30,7 @@ def _poll_device() -> ConnectedDevice | None:
     if not devices:
         return None
     device = devices[0]
-    return ConnectedDevice(fingerprint=str(device.fingerprint), name=device.name)
+    return ConnectedDevice(fingerprint=device_fingerprint(device), name=device.name)
 
 
 class DeviceMonitor(QObject):

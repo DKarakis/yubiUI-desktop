@@ -179,6 +179,15 @@ QLineEdit, QComboBox, QSpinBox {
     selection-background-color: $accent;
 }
 QLineEdit:focus, QComboBox:focus, QSpinBox:focus { border-color: $accent; }
+QPlainTextEdit#recoveryPlan {
+    background: $base;
+    color: $text;
+    border: 1px solid $border;
+    border-radius: 8px;
+    padding: 8px;
+    selection-background-color: $accent;
+    selection-color: $accent_text;
+}
 QComboBox::drop-down { border: none; width: 24px; }
 QComboBox QAbstractItemView {
     background: $card;

@@ -1,11 +1,20 @@
 """Worker thread içinde çalıştırılacak cihaz yardımcıları."""
 
+import hashlib
 from collections.abc import Callable
 from typing import Any, TypeVar
 
 from yubikit.device import list_all_devices
 
 T = TypeVar("T")
+
+
+def device_fingerprint(device) -> str:
+    """Reader yolu yerine seri numarasından türetilmiş, raporlanmayan kimlik."""
+    serial = getattr(getattr(device, "info", None), "serial", None)
+    if serial is not None:
+        return hashlib.sha256(f"yubiUI device serial:{serial}".encode("ascii")).hexdigest()
+    return f"path:{device.fingerprint}"
 
 
 def with_first_device(fn: Callable[[Any], T]) -> T:
@@ -28,9 +37,14 @@ def with_device(fingerprint: str, fn: Callable[[Any], T]) -> T:
     işlemlerinin yanlış fiziksel cihaza uygulanmasını önler.
     """
     devices = list_all_devices()
-    for device in devices:
-        if str(device.fingerprint) == fingerprint:
-            return fn(device)
-    raise RuntimeError(
-        "İşlemin başlatıldığı YubiKey artık bağlı değil; güvenlik için işlem iptal edildi."
-    )
+    matches = [device for device in devices if device_fingerprint(device) == fingerprint]
+    if len(matches) > 1:
+        raise RuntimeError(
+            "Aynı bağlantı kimliğine sahip birden fazla YubiKey var; "
+            "cihaz kimliği doğrulanamadığı için işlem iptal edildi."
+        )
+    if not matches:
+        raise RuntimeError(
+            "İşlemin başlatıldığı YubiKey artık bağlı değil; güvenlik için işlem iptal edildi."
+        )
+    return fn(matches[0])

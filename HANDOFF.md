@@ -2,7 +2,7 @@
 
 ## 1. Proje özeti
 
-macOS üzerinde çalışan, **tek YubiKey** yönetimi için geliştirilen masaüstü uygulaması.
+macOS üzerinde çalışan, seçili **tek YubiKey** yönetimi ve iki cihazı sırayla karşılaştıran salt okunur kurtarma sihirbazı için geliştirilen masaüstü uygulaması.
 
 Teknolojiler:
 
@@ -90,6 +90,7 @@ Sayfa kısayolları `Ctrl+1`–`Ctrl+8`, sayfa yenileme `Ctrl+R`.
 
 ### macOS tamamlayıcıları
 
+- **Kurtarma sihirbazı** Genel Bakış düğmesi veya `Cihaz → Kurtarma sihirbazı…` ile açılır. Günlük ve yedek cihazı sırayla okur; model/firmware, etkin uygulamalar, OATH hesap sayısı, PIV slot doluluk türleri ve FIDO2 PIN durumunu karşılaştırır. Aynı fingerprint iki rolde kabul edilmez, cihaz değişince sonuç uygulanmaz. Profil yalnızca bellekte kalır ve sihirbaz kapanınca temizlenir; cihaza yazma, parola isteme veya secret kopyalama yoktur.
 - Menü çubuğunda cihaz durumu ve hızlı TOTP kopyalama. Menü, Authenticator sayfasının mevcut oturumunu kullanır; OATH kilitliyse ilgili sayfayı açar.
 - USB HID erişimi macOS tarafından reddedilirse ortak hata diyaloğu Girdi İzleme iznini açıklar; ayar bağlantısı yalnızca kullanıcı tıklamasıyla açılır ve ham hata ayrıntılarda korunur. Kaynak/Terminal ile paketlenmiş uygulamanın izinleri ayrı değerlendirilir.
 - Ad-hoc paketlerde değişen `cdhash`, Girdi İzleme izninin eski derlemeye bağlı kalmasına yol açar. Yerel geliştirmede aynı Developer ID kimliği kullanılır. Eski ad-hoc kayıt yalnızca kullanıcı onayıyla `tccutil reset ListenEvent app.yubiui` ile sıfırlanır ve imzalı uygulamaya izin yeniden verilir; başka uygulamaların izni değiştirilmez.
@@ -181,7 +182,7 @@ Bu nedenle:
 - Bütün cihaz I/O'su tek thread'li `QThreadPool` üzerinden çalışır.
 - Her işlemde cihaz worker içinde yeniden numaralandırılır.
 - GUI'ye cihaz nesnesi değil, düz veri veya `ConnectedDevice(fingerprint, name)` döner.
-- `with_device`, işlem başladığı cihazın fingerprint'ini yeniden kontrol eder.
+- `with_device`, işlem başladığı cihazın fingerprint'ini yeniden kontrol eder. Ham `device.fingerprint` `reader_name`/HID yoludur ve aynı model cihazlarda aynı kalabilir. `device_fingerprint()` seri numarasından SHA-256 ile kimlik türetir; seri yoksa reader yolunu kullanır ve aynı kimliğe sahip birden fazla cihaz varsa işlemi reddeder. Monitör, SSH ve kurtarma profili aynı yardımcıyı kullanır; ham seri loglanmaz veya rapora eklenmez.
 
 İlgili dosyalar:
 
@@ -209,6 +210,7 @@ Yeni PIN/parola ile görülen veri mutlaka `reset_transient()` içinde temizlenm
 - Yazma işlemi geçmişe eklenirken `run_op(..., history_action="…")` kullanılır. Etikete kullanıcı girdisi, hesap adı, dosya yolu veya secret ekleme. Hata metni geçmişe yazılmaz.
 - Tanılama raporuna `serial`, `fingerprint`, credential/user metadata'sı, identity veya ham hata ekleme.
 - Başlangıç ayarı testlerinde gerçek `launchctl` çalıştırma; `LoginItemManager` bağımsız yol ve runner kabul eder.
+- Kurtarma profili `device_id` dışında yalnızca model/firmware, capability adları, OATH sayımı, PIV doluluğu ve FIDO2 PIN durumu içerir. Hesap adı, credential metadata'sı, public/private key veya seri numarası profile ekleme; `device_id` yalnızca aynı fiziksel cihazı reddetmek için bellekte kalır.
 
 ### OATH dokunma metadata'sı
 
@@ -246,6 +248,7 @@ Bu ayrıştırmayı sabit anahtar numaralarına döndürme.
 - Ana eylemlerde `QPushButton#primary` kullanılır; açık/koyu temaya uygun vurgu ve disabled görünümü `theme.py` tarafından sağlanır.
 - Kenar çubuğunda `sidebarSection` ve `sidebarVersion` etiketleri bulunur. Authenticator kod hücreleri okunabilirlik için kalın, sistem mono yazı tipini kullanır.
 - PIV sertifika tablosunda konu sütunu esnek, bitiş sütunu 120 px sabittir; dar pencerede tarih sütununun kırpılmasını önler.
+- Kurtarma sihirbazında `ClassicStyle` kullanılır; `MacStyle` koyu temada gri panel ve watermark üretir. Son sayfada `NoCancelButtonOnLastPage` ile yalnızca bitirme düğmesi kalır. Plan metni `#recoveryPlan` üzerinden açık/koyu tema renklerini kullanır.
 
 ## 5. Dosya haritası
 
@@ -276,11 +279,14 @@ yubiui/core/clipboard.py        Süreli ve değişiklik kontrollü pano temizli�
 yubiui/core/history.py          Sınırlı, secret içermeyen işlem geçmişi
 yubiui/core/diagnostics.py      Kimliksiz sistem ve cihaz tanılama raporu
 yubiui/core/login_item.py       macOS LaunchAgent yönetimi
+yubiui/core/recovery.py         Salt okunur kurtarma profili ve plan metni
 
 yubiui/ui/theme.py              Açık/koyu tema
 yubiui/ui/widgets.py            Ortak diyaloglar ve widget'lar
 yubiui/ui/main_window.py        Sidebar, menüler ve sayfa gezinmesi
 yubiui/ui/menu_bar.py           Menü çubuğu cihaz durumu ve hızlı TOTP
+yubiui/ui/recovery.py            İki cihazlı kurtarma sihirbazı
+yubiui/ui/quick_totp.py          Hızlı TOTP paleti
 yubiui/ui/history.py            İşlem geçmişi diyaloğu
 yubiui/ui/pages/base.py         Ortak sayfa ve worker yaşam döngüsü
 yubiui/ui/pages/dashboard.py    Genel bakış
@@ -326,6 +332,8 @@ Başarıyla çalıştırıldı:
 - Açık/koyu tema ve uzun sayfa yerleşimlerinin cihaz verisi yüklendikten sonra görsel kontrolü; PIV bitiş sütunu dahil
 - Asenkron worker kapanışı, zaman aşımı ve `launchctl` hata geri alma; GUI thread'inde `waitForDone` çağrılmaması
 - Paket lisansları, uygulama içi lisans görüntüleyici, resmi Qt SBOM'ları ve hedefsiz sembolik bağ reddi
+- Kurtarma profili, OATH kilidi, PIV doluluk türleri, aynı cihaz reddi, bayat sonuç eleme ve iki cihazla plan üretimi; sihirbaz kapanınca geçici verilerin temizlenmesi
+- Aynı reader adına sahip iki sahte cihazın seri numarasından ayrıştırılması, monitörde cihaz değişiminin algılanması ve seri numarası yokken belirsiz eşleşmenin reddedilmesi
 
 **Canlı cihazda doğrulandı — YubiKey 5C NFC, firmware 5.8.0:**
 
@@ -342,6 +350,8 @@ Başarıyla çalıştırıldı:
 - Son `dist/yubiUI-0.1.0.dmg` için doğrudan `hdiutil verify` başarılı oldu. Önceki derlemedeki geçici `Resource temporarily unavailable` aracı hatası son doğrulamada tekrarlanmadı.
 - Aynı Developer ID ile yeniden derlenen paketin designated requirement'ı değişmedi. TCC reset yapılmadan gerçek OTP `5.8.0` sürümü ve FIDO2 `PIN durumu: Ayarlı` bilgisi yeni süreçte okundu.
 - Yeni pakette yalnızca QtCore/QtDBus/QtGui/QtWidgets framework'leri ile macOS platform/stil eklentileri bulunuyor. Bütün sembolik bağlar ve imza doğrulandı; lisans penceresi gerçek pakette görsel olarak kontrol edildi.
+- Kurtarma profili gerçek YubiKey 5C NFC üzerinde salt okunur doğrulandı: firmware 5.8.0, bir OATH hesabı, boş PIV slotları ve ayarlı FIDO2 PIN. Çıktıya hesap adı veya seri numarası yazılmadı. Sihirbazın iki tema ve dar pencere görünümü sahte iki cihazla kontrol edildi. İmzalı pakette kaynak cihaz kullanıcı düğmesiyle okundu ve İleri düğmesinin etkinleştiği doğrulandı.
+- İki gerçek, aynı model ve firmware'e sahip YubiKey ile kurtarma sihirbazı uçtan uca tamamlandı. Ham reader adı iki cihazda da aynı olduğundan seri numarasından türetilen kimlik kullanıldı; iki farklı profil doğru ayrıştı ve kurtarma planı görsel olarak doğrulandı. Cihazlara yazma yapılmadı.
 - Paket yerel Developer ID ile imzalı, ancak notarize edilmedi; Apple'a notarization yüklemesi yapılmadı.
 
 **Hâlâ doğrulanmayan okuma/manuel akışlar:**

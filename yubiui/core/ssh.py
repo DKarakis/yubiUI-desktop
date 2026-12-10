@@ -9,6 +9,8 @@ from pathlib import Path
 
 from yubikit.device import list_all_devices
 
+from .ops import device_fingerprint
+
 
 def build_sk_command(key_type: str, path: Path, comment: str, application: str, resident: bool, verify_required: bool) -> list[str]:
     if key_type not in ("ed25519-sk", "ecdsa-sk"):
@@ -40,7 +42,7 @@ def build_sk_command(key_type: str, path: Path, comment: str, application: str, 
 
 def _require_selected_device(fingerprint: str) -> None:
     devices = list_all_devices()
-    if len(devices) != 1 or str(devices[0].fingerprint) != fingerprint:
+    if len(devices) != 1 or device_fingerprint(devices[0]) != fingerprint:
         raise RuntimeError(
             "FIDO2 SSH üretimi için yalnızca işlemi başlatan YubiKey takılı kalmalı. "
             "Bağlı cihaz değiştiği için işlem durduruldu."
@@ -48,7 +50,7 @@ def _require_selected_device(fingerprint: str) -> None:
 
 
 def generate_fido_ssh_key(device, values: dict, pin: str) -> dict:
-    expected_fingerprint = str(device.fingerprint)
+    expected_fingerprint = device_fingerprint(device)
     _require_selected_device(expected_fingerprint)
     path = Path(values["path"]).expanduser().absolute()
     public_path = Path(str(path) + ".pub")

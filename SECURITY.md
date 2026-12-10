@@ -27,10 +27,11 @@ Use a dedicated test YubiKey and synthetic credentials. Never demonstrate an iss
 
 ## Security expectations for contributors
 
-- Preserve the single-threaded device-I/O model and fingerprint checks.
+- Preserve the single-threaded device-I/O model and fingerprint checks. Use `device_fingerprint()` for identity; the raw `device.fingerprint` is a reader/HID path, not a unique physical-device identity.
 - Never move YubiKey device objects to the GUI thread.
 - Clear PIN-protected transient state on device removal/change.
 - Do not persist secrets in logs, `QSettings`, history, diagnostics, tests, screenshots, or crash reports.
+- Recovery profiles must remain memory-only and exclude account names, credential metadata, and serial numbers. Do not turn the recovery wizard into background synchronization or copy secrets between devices.
 - Use explicit confirmation with Cancel as the default for destructive actions.
 - Treat every new device-writing operation as security-sensitive and require explicit user approval in tests.
 

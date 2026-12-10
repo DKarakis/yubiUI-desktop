@@ -15,6 +15,8 @@
 - Açık kaynak kapsamını yalnızca masaüstü uygulamasıyla sınırlama; yerel companion dosyalarını git takibinden çıkarma.
 - Aynı Developer ID ile yeniden derlemede imza gereksinimini koruma; TCC sıfırlamadan OTP 5.8.0 ve FIDO2 PIN durumunu canlı okuma.
 - İmzalı DMG için `hdiutil verify` ve paket içindeki sembolik bağlantı/lisans kontrollerini geçme.
+- İki YubiKey'i sırayla tanıyan salt okunur kurtarma sihirbazı; model/firmware, uygulama, OATH sayımı, PIV doluluğu ve FIDO2 PIN durumu karşılaştırması. Hesap adı, seri numarası veya secret içermeyen, bellek içi kurtarma planı.
+- Aynı reader/HID yoluna sahip iki cihazın yanlışlıkla aynı kabul edilmesini önleme: seri numarasından türetilmiş ortak fingerprint ve seri yoksa belirsiz eşleşmeyi reddetme. İki gerçek cihazla sihirbazın uçtan uca karşılaştırması ve kurtarma planı doğrulandı.
 
 Yayın için kullanıcı kararı gerekenler:
 
@@ -23,6 +25,7 @@ Yayın için kullanıcı kararı gerekenler:
 - Genel ikili dağıtım için `NOTARY_PROFILE` sağlama ve Apple'a notarization yüklemesine ayrı açık onay verme. Yerel Developer ID imzalama için onay vardır; Apple'a yükleme yapılmaz.
 
 Kullanıcı ortamında manuel doğrulama:
+
 
 - Gerçek LaunchAgent açma/kapama ve kullanıcı oturumunu yeniden açarak başlangıç davranışı. Otomatik testler izole dizin ve sahte runner kullanır; gerçek başlangıç tercihi değiştirilmez.
 
