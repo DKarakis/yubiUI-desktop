@@ -1,0 +1,72 @@
+yubiUI
+Copyright 2026 yubiUI contributors
+
+The project source is licensed under Apache License 2.0. See LICENSE.
+Third-party components retain their own licenses and notices.
+
+PACKAGED THIRD-PARTY COMPONENTS
+
+Qt and Python UI:
+- PySide6, PySide6-Essentials, Qt and shiboken6 6.12.1: the official package
+  metadata and SPDX SBOM offer LicenseRef-Qt-Commercial OR LGPL-3.0-only OR
+  GPL-2.0-only OR GPL-3.0-only. yubiUI selects LGPL-3.0-only for these components.
+  Qt is used through separate, unmodified shared libraries. The LGPL and GPL
+  texts, the original upstream COPYING files, and official SPDX/CycloneDX
+  inventories are included in the app under Contents/Resources/licenses.
+- Only QtCore, QtGui, QtWidgets and their required macOS plugins and shared
+  library dependencies are bundled. Qt WebEngine, PDF, QML and VirtualKeyboard
+  are not bundled. Source for the bindings:
+  https://github.com/qtproject/pyside-pyside-setup/tree/v6.12.1
+- The official wheel SBOM identifies the QtBase source revision as
+  5af1a37e31a869cd6eb8a73d82e2c71a450e6634. Corresponding source and licenses:
+  https://github.com/qt/qtbase/tree/5af1a37e31a869cd6eb8a73d82e2c71a450e6634
+
+To use a compatible modified Qt/PySide6 library, build it from the sources above
+and replace the corresponding framework under Contents/Frameworks/PySide6/Qt/lib,
+preserving its name and layout. The Python sources and build scripts are available
+in the yubiUI repository. After modifying a signed app locally, re-sign it with:
+  codesign --force --deep --sign - /path/to/yubiUI.app
+This local ad-hoc signature is for testing, not for public distribution. A modified
+library must remain interface-compatible with version 6.12.1. The dynamic linkage
+can be inspected with otool -L on the bundled framework binaries.
+
+YubiKey communication:
+- yubikit 1.0.0b0: the Python package declares BSD-2-Clause; native Rust
+  components are Apache-2.0 with their own transitive dependency licenses,
+  including BSD-3-Clause. These are not the same license scope.
+- Source: https://github.com/Yubico/yubikey-manager/tree/f59e6fedb4f7a75da551ba4dea5d0c7863c8a2b4
+  CI run: https://github.com/Yubico/yubikey-manager/actions/runs/40872959728
+  The macOS universal2 cp313 wheel in this run matches the SHA-256 of the pinned
+  PyPI wheel: 049f4e5c6d99d20b4564aef0b8f5bb9405c35079ee9e6f084b27d339f24c55bf.
+  The native license inventory is generated from that matching source revision.
+
+Other bundled runtime components:
+- zxing-cpp 2.3.0: Apache-2.0.
+- cryptography 51.0.0: Apache-2.0 OR BSD-3-Clause; its Rust and OpenSSL-related
+  dependency notices are included separately.
+- cffi 2.1.1: MIT-0.
+- pycparser 3.12: BSD-3-Clause.
+- Python 3.13 runtime: PSF-2.0 and notices contained in the upstream LICENSE.
+
+Build-time components:
+- pyinstaller 6.22.3: GPLv2-or-later with the PyInstaller bootloader exception;
+  its COPYING.txt, including the exception, is included.
+- pyinstaller-hooks-contrib 2026.11: Apache-2.0 OR GPL-2.0-only.
+- altgraph 0.17.5, macholib 1.16.4 and setuptools 84.2.1: MIT.
+- packaging 26.4: Apache-2.0 OR BSD-2-Clause.
+- PySide6-Addons, PySide6-Pdf and PySide6-WebEngine may be installed by the
+  PySide6 development dependency but are excluded from the application bundle.
+
+PACKAGING
+
+packaging/licenses contains the pinned upstream license texts.
+yubiui/core/notices.py combines them with the installed distributions' license
+files and official Qt SBOMs. It rejects changes to reviewed dependency versions
+until the corresponding notices have been refreshed. The build places the
+combined THIRD_PARTY_NOTICES.txt and individual source notices/SBOMs under
+Contents/Resources/licenses. They are also available in the yubiUI application
+menu under “Üçüncü Taraf Lisansları…”.
+
+This file records the packaging inventory; it is not a legal opinion. No license
+or attribution statement here grants rights beyond those provided by each
+third-party project's own license.

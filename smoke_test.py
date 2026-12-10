@@ -1,0 +1,1333 @@
+"""Cihazsız duman testi: GUI oluşumu, sayfa geçişleri, yapılandırma kurucuları.
+
+QT_QPA_PLATFORM=offscreen ile çalıştırılır; fiziksel YubiKey gerekmez.
+"""
+
+import json
+import os
+import plistlib
+import secrets
+import sys
+import tempfile
+import time
+from pathlib import Path
+from types import SimpleNamespace
+
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+
+from PySide6.QtCore import QSettings
+from PySide6.QtWidgets import QApplication
+
+from yubiui.core.clipboard import copy_one_time_code
+from yubiui.core.diagnostics import system_diagnostics
+from yubiui.core.history import HistoryStore
+from yubiui.core.login_item import LABEL, LoginItemManager
+from yubiui.core.monitor import ConnectedDevice
+from yubiui.ui.main_window import MainWindow
+from yubiui.ui.widgets import password_to_scan_codes, to_modhex
+
+
+def check_config_constructors() -> None:
+    from yubikit.yubiotp import (
+        HmacSha1SlotConfiguration,
+        HotpSlotConfiguration,
+        StaticPasswordSlotConfiguration,
+        YubiOtpSlotConfiguration,
+    )
+
+    YubiOtpSlotConfiguration(secrets.token_bytes(6), secrets.token_bytes(6), secrets.token_bytes(16))
+    StaticPasswordSlotConfiguration(password_to_scan_codes("Test123!"))
+    HmacSha1SlotConfiguration(secrets.token_bytes(20))
+    HotpSlotConfiguration(secrets.token_bytes(20))
+    assert to_modhex(b"\x12\x34") == "bdef", to_modhex(b"\x12\x34")
+    print("yapılandırma kurucuları: OK")
+
+
+def check_device_permission_error() -> None:
+    from unittest.mock import patch
+
+    from yubiui.ui.widgets import (
+        INPUT_MONITORING_SETTINGS_URL,
+        _is_hid_permission_error,
+        _macos_permission_dialog,
+        error_box,
+    )
+
+    message = (
+        "OSError: Transport error: hidapi error: hid_open_path: "
+        "failed to open IOHIDDevice (0xE00002E2) (iokit/common) not permitted"
+    )
+    assert _is_hid_permission_error(message)
+    assert not _is_hid_permission_error("OSError: dosya yazılamadı: not permitted")
+    assert not _is_hid_permission_error(
+        "OSError: /tmp/hid-notes/dosya: not permitted"
+    )
+    with (
+        patch("yubiui.ui.widgets.sys.platform", "darwin"),
+        patch("yubiui.ui.widgets._macos_permission_dialog") as permission_dialog,
+        patch("yubiui.ui.widgets.QMessageBox.critical") as critical,
+    ):
+        error_box(None, "İşlem başarısız", message)
+        permission_dialog.assert_called_once_with(None, message)
+        permission_dialog.return_value.exec.assert_called_once_with()
+        critical.assert_not_called()
+        error_box(None, "İşlem başarısız", "Başka bir cihaz hatası")
+        critical.assert_called_once_with(None, "İşlem başarısız", "Başka bir cihaz hatası")
+
+    dialog = _macos_permission_dialog(None, message)
+    assert dialog.detailedText() == message
+    assert "Girdi İzleme" in dialog.informativeText()
+    assert dialog.defaultButton().text() == "Kapat"
+    with patch(
+        "yubiui.ui.widgets.QDesktopServices.openUrl", return_value=True
+    ) as open_url:
+        next(
+            button
+            for button in dialog.buttons()
+            if button.text() == "Sistem Ayarları'nı aç"
+        ).click()
+        assert open_url.call_args.args[0].toString() == INPUT_MONITORING_SETTINGS_URL
+    dialog.close()
+    print("macOS HID izin açıklaması ve ayar bağlantısı: OK")
+
+
+def check_openpgp_show() -> None:
+    from yubikit.openpgp import KEY_REF, PIN_POLICY, PwStatus
+
+    from yubiui.ui.pages.openpgp import OpenPgpPage
+
+    page = OpenPgpPage()
+    status = PwStatus(
+        pin_policy_user=PIN_POLICY.ONCE,
+        max_len_user=127,
+        max_len_reset=127,
+        max_len_admin=127,
+        attempts_user=3,
+        attempts_reset=3,
+        attempts_admin=3,
+    )
+    row = {
+        "ref": KEY_REF.SIG,
+        "label": "İmza",
+        "occupied": True,
+        "status": "Cihazda üretilmiş",
+        "algorithm": "Ed25519",
+        "touch": "Her kullanımda",
+        "fingerprint": "AB" * 20,
+        "created": "2026-01-01",
+    }
+    page._show(
+        ((3, 4), status, 7, [row], {"name": "", "login": "", "url": ""})
+    )
+    assert page.signature_pin_v.text() == str(PIN_POLICY.ONCE)
+    assert page.attempts_v.text() == "3 / 3 / 3"
+    assert page.table.rowCount() == 1
+    assert page.table.item(0, 2).text() == "Ed25519"
+    assert page._occupied == {KEY_REF.SIG}
+    print("OpenPGP durum görünümü: OK")
+
+
+def check_management_key_dialog() -> None:
+    from yubiui.ui.pages.piv import ManagementKeyDialog
+
+    dialog = ManagementKeyDialog(None)
+    clipboard = QApplication.instance().clipboard()
+    original = dialog.key.text()
+    assert len(original) == 64
+    assert dialog.repeat.text() == original
+    dialog.show_key.setChecked(True)
+    assert dialog.key.echoMode() == dialog.key.EchoMode.Normal
+    assert dialog.repeat.echoMode() == dialog.repeat.EchoMode.Normal
+    dialog.show_key.setChecked(False)
+    assert dialog.key.echoMode() == dialog.key.EchoMode.Password
+    dialog._copy_key()
+    assert clipboard.text() == original
+    assert "60" in dialog.copy_status.text()
+    dialog._generate()
+    assert dialog.key.text() != original
+    assert clipboard.text() == ""
+    dialog._copy_key()
+    clipboard.setText("kullanıcı içeriği")
+    dialog._generate()
+    assert clipboard.text() == "kullanıcı içeriği"
+    assert dialog.repeat.text() == dialog.key.text()
+    clipboard.clear()
+    dialog.close()
+    print("PIV yönetim anahtarı gösterme ve güvenli kopyalama: OK")
+
+
+def check_oath_snapshot_touch() -> None:
+    from yubikit.oath import OATH_TYPE, Credential
+
+    from yubiui.ui.pages.oath import _snapshot
+
+    credential = Credential(
+        device_id="test",
+        id=b"touch",
+        issuer="yubiUI Test",
+        name="geçici",
+        oath_type=OATH_TYPE.TOTP,
+        period=30,
+        touch_required=True,
+    )
+
+    class FakeOath:
+        device_id = "test"
+        has_key = False
+        locked = False
+
+        def calculate_all(self):
+            return {credential: None}
+
+        def list_credentials(self):
+            raise AssertionError("touch metadata için calculate_all kullanılmalı")
+
+    state = _snapshot(FakeOath())
+    assert state["credentials"][0]["touch"] is True
+    assert state["credentials"][0]["code"] == ""
+    print("OATH calculate_all dokunma metadata'sı: OK")
+
+
+def check_oath_calculate_ui() -> None:
+    import threading
+    from unittest.mock import patch
+
+    from PySide6.QtCore import QTimer
+    from PySide6.QtGui import QGuiApplication
+    from yubikit.oath import Code
+
+    from yubiui.core.monitor import ConnectedDevice
+    from yubiui.ui.pages.oath import OathPage
+
+    app = QApplication.instance()
+    page = OathPage()
+    page._connected = ConnectedDevice("test", "Test")
+    credential = {
+        "id": b"touch",
+        "issuer": "yubiUI Test",
+        "name": "geçici",
+        "type": "TOTP",
+        "period": 30,
+        "touch": True,
+        "code": "",
+        "valid_to": 0,
+    }
+    page._show(
+        {
+            "device_id": "test",
+            "has_key": False,
+            "locked": False,
+            "credentials": [credential],
+        }
+    )
+    release = threading.Event()
+
+    class FakeOath:
+        def calculate_code(self, hardware_credential):
+            assert hardware_credential.touch_required is True
+            release.wait(2)
+            now = int(time.time())
+            return Code("12345678", now - 10, now + 20)
+
+    timeout = QTimer()
+    timeout.setSingleShot(True)
+    timeout.timeout.connect(app.quit)
+    with (
+        patch("yubiui.ui.pages.base.with_device", lambda _fp, fn: fn(object())),
+        patch(
+            "yubiui.ui.pages.oath._authorized",
+            lambda _device, _key, fn: fn(FakeOath()),
+        ),
+    ):
+        page.stateChanged.connect(app.quit)
+        page._calculate(credential)
+        assert page.calculate_btn.text() == "Dokunun…"
+        assert QGuiApplication.overrideCursor() is None
+        release.set()
+        timeout.start(3000)
+        app.exec()
+    timeout.stop()
+    assert page.table.item(0, 2).text() == "12345678"
+    assert page.calculate_btn.text() == "Kod üret"
+    assert page.calculate_btn.isEnabled()
+    assert page.status.text() == "Kod üretildi."
+    page._timer.stop()
+    page.close()
+    print("OATH dokunma mesajı ve imleçsiz bekleme: OK")
+
+
+def check_oath_copy_validity() -> None:
+    from unittest.mock import patch
+
+    from PySide6.QtCore import Qt
+
+    from yubiui.ui.pages.oath import OathPage
+
+    page = OathPage()
+    page._connected = ConnectedDevice("test", "Test")
+    credential = {
+        "id": b"expired",
+        "issuer": "",
+        "name": "test",
+        "type": "TOTP",
+        "period": 30,
+        "touch": False,
+        "code": "123456",
+        "valid_to": int(time.time()) - 1,
+    }
+    page._show(
+        {
+            "device_id": "test",
+            "has_key": False,
+            "locked": False,
+            "credentials": [credential],
+        }
+    )
+    expired = page.table.item(0, 0).data(Qt.ItemDataRole.UserRole)
+    expired["code"] = "123456"
+    expired["valid_to"] = int(time.time()) - 1
+    page.table.setCurrentCell(0, 0)
+    with (
+        patch("yubiui.ui.pages.oath.error_box") as error,
+        patch("yubiui.ui.pages.oath.copy_one_time_code") as copy,
+    ):
+        page.copy_code()
+        error.assert_called_once()
+        copy.assert_not_called()
+
+    hotp = {
+        "id": b"hotp",
+        "issuer": "",
+        "name": "test",
+        "type": "HOTP",
+        "period": 30,
+        "touch": False,
+        "code": "123456",
+        "valid_to": 0,
+    }
+    page._show(
+        {
+            "device_id": "test",
+            "has_key": False,
+            "locked": False,
+            "credentials": [hotp],
+        }
+    )
+    page.table.setCurrentCell(0, 0)
+    with (
+        patch("yubiui.ui.pages.oath.error_box") as error,
+        patch("yubiui.ui.pages.oath.copy_one_time_code", return_value=30) as copy,
+    ):
+        page.copy_code()
+        error.assert_not_called()
+        copy.assert_called_once_with("123456", 0)
+    page._timer.stop()
+    page.close()
+    print("OATH süresi dolmuş TOTP ve HOTP kopyalama kontrolü: OK")
+
+
+def check_run_op_dialog_lifecycle() -> None:
+    import threading
+    from unittest.mock import patch
+
+    from PySide6.QtCore import QTimer
+    from PySide6.QtGui import QGuiApplication
+    from PySide6.QtWidgets import QDialog, QPushButton
+
+    from yubiui.core.monitor import ConnectedDevice
+    from yubiui.ui.pages.oath import OathPage
+
+    app = QApplication.instance()
+    page = OathPage()
+    page._connected = ConnectedDevice("test", "Test")
+    dialog = QDialog(page)
+    QPushButton("Tamam", dialog)
+    release = threading.Event()
+    results = []
+
+    def operation(_device):
+        release.wait(2)
+        return "ok"
+
+    timeout = QTimer()
+    timeout.setSingleShot(True)
+    timeout.timeout.connect(app.quit)
+    with patch("yubiui.ui.pages.base.with_device", lambda _fp, fn: fn(object())):
+        page.run_op(operation, results.append)
+        dialog.deleteLater()
+        app.processEvents()
+        release.set()
+        timeout.start(3000)
+        app.exec()
+    timeout.stop()
+    assert results == ["ok"], "silinen diyalog düğmesi worker sonucunu bozdu"
+    assert not page.is_busy
+    assert QGuiApplication.overrideCursor() is None, "bekleme imleci geri alınmadı"
+    page._timer.stop()
+    page.close()
+    print("silinen diyalog düğmeleri ve worker yaşam döngüsü: OK")
+
+
+def check_write_state_guards() -> None:
+    from unittest.mock import patch
+
+    from yubikit.yubiotp import SLOT
+
+    from yubiui.core.monitor import ConnectedDevice
+    from yubiui.ui.pages.advanced import AdvancedPage
+    from yubiui.ui.pages.otp import OtpPage
+    from yubiui.ui.pages.piv import PivPage
+
+    device = ConnectedDevice("device-b", "YubiKey B")
+    otp = OtpPage()
+    otp._configured = [False, False]
+    otp.set_device(device)
+    assert otp._configured is None
+    with (
+        patch.object(otp, "run_op") as run_op,
+        patch("yubiui.ui.pages.otp.error_box") as error,
+    ):
+        otp._program(SLOT.ONE, 0, object(), "test")
+        run_op.assert_not_called()
+        error.assert_called_once()
+    otp.close()
+
+    advanced = AdvancedPage()
+    advanced._management = {"version": "old"}
+    advanced.set_device(device)
+    assert advanced._management is None
+    assert not advanced.fido_group.isEnabled()
+    advanced.close()
+
+    piv = PivPage()
+    piv._certificates_ready = True
+    piv.table.setRowCount(1)
+    piv.set_device(device)
+    assert not piv._certificates_ready
+    assert piv.table.rowCount() == 0
+    with (
+        patch.object(piv, "run_op") as run_op,
+        patch("yubiui.ui.pages.piv.error_box") as error,
+    ):
+        piv.clear_slot()
+        run_op.assert_not_called()
+        error.assert_called_once()
+    piv.close()
+    print("cihaz değişimi ve bayat yazma durumu korumaları: OK")
+
+
+def check_otp_backup_dialog() -> None:
+    from yubiui.ui.pages.otp import OtpBackupDialog
+
+    private_id = "00" * 6
+    aes_key = "11" * 16
+    dialog = OtpBackupDialog(None, "cccccccccccc", private_id, aes_key)
+    assert not dialog.write_button.isEnabled()
+    dialog.saved.setChecked(True)
+    assert dialog.write_button.isEnabled()
+    dialog._copy_backup()
+    clipboard = QApplication.instance().clipboard()
+    assert private_id in clipboard.text()
+    assert aes_key in clipboard.text()
+    dialog.saved.setChecked(False)
+    assert not dialog.write_button.isEnabled()
+    clipboard.clear()
+    dialog.close()
+    print("Yubico OTP yedekleme ve yazma onayı: OK")
+
+
+def check_piv_error_handling() -> None:
+    from unittest.mock import patch
+
+    from yubikit.core.smartcard import SW, ApduError
+    from yubikit.piv import SLOT
+
+    from yubiui.ui.pages.piv import PivPage, _delete_slot, _slot_is_empty
+
+    class EmptySession:
+        def get_slot_metadata(self, _slot):
+            raise ApduError(b"", SW.REFERENCE_DATA_NOT_FOUND)
+
+        def get_certificate(self, _slot):
+            raise ApduError(b"", SW.FILE_NOT_FOUND)
+
+    assert _slot_is_empty(EmptySession(), SLOT.AUTHENTICATION)
+    for metadata_sw in (SW.FILE_NOT_FOUND, SW.REFERENCE_DATA_NOT_FOUND):
+        for certificate_sw in (SW.FILE_NOT_FOUND, SW.REFERENCE_DATA_NOT_FOUND):
+            class BothMissing:
+                def get_slot_metadata(self, _slot):
+                    raise ApduError(b"", metadata_sw)
+
+                def get_certificate(self, _slot):
+                    raise ApduError(b"", certificate_sw)
+
+            assert _slot_is_empty(BothMissing(), SLOT.AUTHENTICATION)
+
+    class KeyOnlySession:
+        def get_slot_metadata(self, _slot):
+            return object()
+
+    assert not _slot_is_empty(KeyOnlySession(), SLOT.AUTHENTICATION)
+
+    class FailingSession:
+        generate_called = False
+
+        def get_slot_metadata(self, _slot):
+            raise RuntimeError("simulated metadata failure")
+
+        def generate_key(self, *_args):
+            self.generate_called = True
+
+    session = FailingSession()
+    values = {
+        "slot": SLOT.AUTHENTICATION,
+        "key_type": None,
+        "pin_policy": None,
+        "touch_policy": None,
+    }
+    with patch(
+        "yubiui.ui.pages.piv._authenticated_op",
+        lambda _device, _key, work: work(session),
+    ):
+        try:
+            PivPage._generate_and_certify(None, None, b"", values, "test")
+            raise AssertionError("metadata hatasında anahtar üretimi durmadı")
+        except RuntimeError as exc:
+            assert "doğrulanamadı" in str(exc)
+    assert not session.generate_called
+
+    class CertificateOnlySession(EmptySession):
+        generate_called = False
+
+        def get_certificate(self, _slot):
+            return object()
+
+        def generate_key(self, *_args):
+            self.generate_called = True
+
+    certificate_only = CertificateOnlySession()
+    assert not _slot_is_empty(certificate_only, SLOT.AUTHENTICATION)
+    with patch(
+        "yubiui.ui.pages.piv._authenticated_op",
+        lambda _device, _key, work: work(certificate_only),
+    ):
+        try:
+            PivPage._generate_and_certify(None, None, b"", values, "test")
+            raise AssertionError("sertifika-only slot boş kabul edildi")
+        except RuntimeError as exc:
+            assert "slot dolu" in str(exc)
+    assert not certificate_only.generate_called
+
+    class UnreadableCertificateSession(EmptySession):
+        def get_certificate(self, _slot):
+            raise RuntimeError("simulated certificate failure")
+
+    try:
+        _slot_is_empty(UnreadableCertificateSession(), SLOT.AUTHENTICATION)
+        raise AssertionError("sertifika okuma hatası boş slot kabul edildi")
+    except RuntimeError as exc:
+        assert "doğrulanamadı" in str(exc)
+
+    class UnknownMetadataError(EmptySession):
+        def get_slot_metadata(self, _slot):
+            raise ApduError(b"", 0x6982)
+
+    class UnknownCertificateError(EmptySession):
+        def get_certificate(self, _slot):
+            raise ApduError(b"", 0x6982)
+
+    for failing in (UnknownMetadataError(), UnknownCertificateError()):
+        try:
+            _slot_is_empty(failing, SLOT.AUTHENTICATION)
+            raise AssertionError("bilinmeyen APDU hatası boş slot kabul edildi")
+        except RuntimeError as exc:
+            assert "doğrulanamadı" in str(exc)
+
+    class PartialDeleteSession:
+        def delete_certificate(self, _slot):
+            raise RuntimeError("simulated delete failure")
+
+        def delete_key(self, _slot):
+            return None
+
+    try:
+        _delete_slot(PartialDeleteSession(), SLOT.AUTHENTICATION, "9A")
+        raise AssertionError("kısmi silme başarı olarak raporlandı")
+    except RuntimeError as exc:
+        assert "sertifika silinemedi" in str(exc)
+        assert "Yalnızca anahtar silindi" in str(exc)
+    print("PIV doluluk ve kısmi silme hata korumaları: OK")
+
+
+def check_piv_generation_rollback() -> None:
+    from unittest.mock import patch
+
+    from yubikit.core.smartcard import SW, ApduError
+    from yubikit.piv import SLOT
+
+    from yubiui.ui.pages.piv import PivPage
+
+    class FakePiv:
+        def __init__(self, fail_cleanup=False):
+            self.has_key = False
+            self.has_certificate = False
+            self.fail_cleanup = fail_cleanup
+
+        def get_slot_metadata(self, _slot):
+            if not self.has_key:
+                raise ApduError(b"", SW.REFERENCE_DATA_NOT_FOUND)
+            return object()
+
+        def get_certificate(self, _slot):
+            if not self.has_certificate:
+                raise ApduError(b"", SW.FILE_NOT_FOUND)
+            return object()
+
+        def generate_key(self, *_args):
+            self.has_key = True
+            return object()
+
+        def put_certificate(self, *_args, **_kwargs):
+            self.has_certificate = True
+            raise RuntimeError("simulated certificate write failure")
+
+        def delete_certificate(self, _slot):
+            if not self.has_certificate:
+                raise ApduError(b"", SW.FILE_NOT_FOUND)
+            self.has_certificate = False
+
+        def delete_key(self, _slot):
+            if self.fail_cleanup:
+                raise RuntimeError("simulated cleanup failure")
+            if not self.has_key:
+                raise ApduError(b"", SW.REFERENCE_DATA_NOT_FOUND)
+            self.has_key = False
+
+    values = {
+        "slot": SLOT.AUTHENTICATION,
+        "key_type": None,
+        "pin_policy": None,
+        "touch_policy": None,
+        "days": 30,
+    }
+    for put_failure in (False, True):
+        session = FakePiv()
+        certificate_result = object() if put_failure else None
+        with (
+            patch(
+                "yubiui.ui.pages.piv._authenticated_op",
+                lambda _device, _key, work: work(session),
+            ),
+            patch(
+                "yubiui.ui.pages.piv.generate_self_signed_certificate",
+                return_value=certificate_result,
+                side_effect=None if put_failure else RuntimeError("simulated signing failure"),
+            ),
+        ):
+            try:
+                PivPage._generate_and_certify(None, None, b"", values, "test")
+                raise AssertionError("sertifika hatası başarı olarak döndü")
+            except RuntimeError as exc:
+                assert "temizlendi" in str(exc)
+        assert not session.has_key and not session.has_certificate
+
+    session = FakePiv(fail_cleanup=True)
+    with (
+        patch(
+            "yubiui.ui.pages.piv._authenticated_op",
+            lambda _device, _key, work: work(session),
+        ),
+        patch(
+            "yubiui.ui.pages.piv.generate_self_signed_certificate",
+            side_effect=RuntimeError("simulated signing failure"),
+        ),
+    ):
+        try:
+            PivPage._generate_and_certify(None, None, b"", values, "test")
+            raise AssertionError("temizlik hatası kullanıcıya bildirilmedi")
+        except RuntimeError as exc:
+            assert "otomatik temizlik de başarısız" in str(exc)
+    assert session.has_key, "başarısız temizlik testi yanlış durum raporluyor"
+    print("PIV yarım üretim geri alma ve temizlik hatası: OK")
+
+
+def check_run_op_preserves_disabled_buttons() -> None:
+    from unittest.mock import patch
+
+    from PySide6.QtWidgets import QPushButton
+
+    from yubiui.core.monitor import ConnectedDevice
+    from yubiui.ui.pages.base import BasePage
+
+    class Page(BasePage):
+        def build_ui(self, layout):
+            self.button = QPushButton("Kapalı")
+            self.button.setEnabled(False)
+            layout.addWidget(self.button)
+
+    page = Page()
+    page._connected = ConnectedDevice("test", "Test")
+    with patch("yubiui.ui.pages.base.run_task", lambda _fn, ok, _fail: ok(None)):
+        page.run_op(lambda _device: None, lambda _result: None)
+    assert not page.button.isEnabled()
+
+    callbacks = {}
+    results = []
+    page._connected = ConnectedDevice("device-a", "YubiKey A")
+    with patch(
+        "yubiui.ui.pages.base.run_task",
+        lambda _fn, ok, fail: callbacks.update(ok=ok, fail=fail),
+    ):
+        page.run_op(lambda _device: "eski", results.append)
+    with patch.object(page, "refresh") as refresh:
+        page.set_device(ConnectedDevice("device-b", "YubiKey B"))
+        callbacks["ok"]("eski sonuç")
+        refresh.assert_called_once()
+    assert results == []
+    page.close()
+    print("buton durumu ve eski işlem sonrası güncel cihaz yenilemesi: OK")
+
+
+def check_ssh_pin_transport() -> None:
+    from unittest.mock import patch
+
+    from yubiui.core.ssh import generate_fido_ssh_key
+
+    with tempfile.TemporaryDirectory() as directory:
+        path = Path(directory) / ".ssh" / "id_test"
+        values = {
+            "key_type": "ed25519-sk",
+            "path": str(path),
+            "comment": "test",
+            "application": "yubiui",
+            "resident": False,
+            "verify_required": False,
+        }
+        device = SimpleNamespace(fingerprint="expected")
+        script = (
+            'test -z "$YUBIUI_FIDO_PIN" && '
+            'test "$("$SSH_ASKPASS")" = "test-pin" && '
+            'printf "ssh-ed25519 AAA test\\n" > "$1.pub" && '
+            'printf "test-hardware-reference\\n" > "$1"'
+        )
+
+        def fake_command(_key_type, target, *_args):
+            return ["/bin/sh", "-c", script, "sh", str(target)]
+
+        with (
+            patch("yubiui.core.ssh.list_all_devices", return_value=[device]),
+            patch("yubiui.core.ssh.build_sk_command", side_effect=fake_command),
+        ):
+            result = generate_fido_ssh_key(device, values, "test-pin")
+        assert result["public_key"] == "ssh-ed25519 AAA test"
+        assert path.read_text(encoding="utf-8").strip() == "test-hardware-reference"
+        assert path.parent.stat().st_mode & 0o777 == 0o700
+        assert path.stat().st_mode & 0o777 == 0o600
+    print("SSH PIN FD aktarımı ve .ssh izinleri: OK")
+
+
+def check_ssh_fd_error_cleanup() -> None:
+    from unittest.mock import patch
+
+    from yubiui.core.ssh import generate_fido_ssh_key
+
+    device = SimpleNamespace(fingerprint="expected")
+    read_fd, write_fd = os.pipe()
+    with tempfile.TemporaryDirectory() as directory:
+        values = {
+            "key_type": "ed25519-sk",
+            "path": str(Path(directory) / "id_test"),
+            "comment": "test",
+            "application": "yubiui",
+            "resident": False,
+            "verify_required": False,
+        }
+        with (
+            patch("yubiui.core.ssh.list_all_devices", return_value=[device]),
+            patch("yubiui.core.ssh.os.pipe", return_value=(read_fd, write_fd)),
+            patch("yubiui.core.ssh.os.write", side_effect=OSError("test write failure")),
+            patch("yubiui.core.ssh.subprocess.run") as run,
+        ):
+            try:
+                generate_fido_ssh_key(device, values, "test-pin")
+                raise AssertionError("PIN FD yazma hatası yok sayıldı")
+            except OSError:
+                pass
+            run.assert_not_called()
+    open_fds = []
+    for fd in (read_fd, write_fd):
+        try:
+            os.fstat(fd)
+        except OSError:
+            continue
+        open_fds.append(fd)
+        os.close(fd)
+    assert not open_fds, "PIN FD yazma hatasında dosya tanıtıcıları kapanmadı"
+    print("SSH PIN FD hata temizliği: OK")
+
+
+def check_ssh_device_and_publish_guards() -> None:
+    from unittest.mock import patch
+
+    from yubiui.core.ssh import generate_fido_ssh_key
+
+    device = SimpleNamespace(fingerprint="expected")
+    other = SimpleNamespace(fingerprint="other")
+    with tempfile.TemporaryDirectory() as directory:
+        path = Path(directory) / ".ssh" / "id_test"
+        values = {
+            "key_type": "ed25519-sk",
+            "path": str(path),
+            "comment": "test",
+            "application": "yubiui",
+            "resident": False,
+            "verify_required": False,
+        }
+        with (
+            patch("yubiui.core.ssh.list_all_devices", return_value=[other]),
+            patch("yubiui.core.ssh.subprocess.run") as run,
+        ):
+            try:
+                generate_fido_ssh_key(device, values, "test-pin")
+                raise AssertionError("yanlış cihazla SSH üretimi başlatıldı")
+            except RuntimeError as exc:
+                assert "cihaz değişti" in str(exc)
+            run.assert_not_called()
+        assert not path.parent.exists(), "cihaz doğrulanmadan hedef dizin oluşturuldu"
+
+        connected = [device]
+
+        def change_device(command, **_kwargs):
+            target = Path(command[command.index("-f") + 1])
+            target.write_text("test-reference", encoding="utf-8")
+            Path(str(target) + ".pub").write_text(
+                "ssh-ed25519 AAA test\n", encoding="utf-8"
+            )
+            connected[0] = other
+            return SimpleNamespace(returncode=0, stdout="")
+
+        with (
+            patch("yubiui.core.ssh.list_all_devices", side_effect=lambda: connected),
+            patch("yubiui.core.ssh.subprocess.run", side_effect=change_device),
+        ):
+            try:
+                generate_fido_ssh_key(device, values, "test-pin")
+                raise AssertionError("komut sırasındaki cihaz değişimi kabul edildi")
+            except RuntimeError as exc:
+                assert "cihaz değişti" in str(exc)
+        assert not path.exists() and not Path(str(path) + ".pub").exists()
+        assert not list(path.parent.glob(".yubiui-ssh-*")), "geçici anahtar dizini kaldı"
+
+        connected[0] = device
+
+        def create_destination_race(command, **kwargs):
+            change_device(command, **kwargs)
+            connected[0] = device
+            path.write_text("kullanıcıya ait dosya", encoding="utf-8")
+            return SimpleNamespace(returncode=0, stdout="")
+
+        with (
+            patch("yubiui.core.ssh.list_all_devices", side_effect=lambda: connected),
+            patch("yubiui.core.ssh.subprocess.run", side_effect=create_destination_race),
+        ):
+            try:
+                generate_fido_ssh_key(device, values, "test-pin")
+                raise AssertionError("yarışta oluşturulan kullanıcı dosyası ezildi")
+            except RuntimeError as exc:
+                assert "üzerine yazılmadı" in str(exc)
+        assert path.read_text(encoding="utf-8") == "kullanıcıya ait dosya"
+        assert not Path(str(path) + ".pub").exists()
+
+        cleanup_path = path.with_name("id_cleanup")
+        cleanup_public = Path(str(cleanup_path) + ".pub")
+        cleanup_values = {**values, "path": str(cleanup_path)}
+
+        def create_cleanup_failure(command, **_kwargs):
+            target = Path(command[command.index("-f") + 1])
+            target.write_text("test-reference", encoding="utf-8")
+            Path(str(target) + ".pub").write_text(
+                "ssh-ed25519 AAA test\n", encoding="utf-8"
+            )
+            cleanup_path.write_text("kullanıcıya ait dosya", encoding="utf-8")
+            return SimpleNamespace(returncode=0, stdout="")
+
+        original_link = os.link
+        original_unlink = Path.unlink
+
+        def fail_private_link(source, destination):
+            if Path(destination) == cleanup_path:
+                raise OSError("simulated private publish failure")
+            return original_link(source, destination)
+
+        def fail_public_unlink(file, *args, **kwargs):
+            if file == cleanup_public:
+                raise OSError("simulated cleanup failure")
+            return original_unlink(file, *args, **kwargs)
+
+        with (
+            patch("yubiui.core.ssh.list_all_devices", return_value=[device]),
+            patch("yubiui.core.ssh.subprocess.run", side_effect=create_cleanup_failure),
+            patch("yubiui.core.ssh.os.link", side_effect=fail_private_link),
+            patch.object(Path, "unlink", fail_public_unlink),
+        ):
+            try:
+                generate_fido_ssh_key(device, cleanup_values, "test-pin")
+                raise AssertionError("yayınlama hatası yok sayıldı")
+            except RuntimeError as exc:
+                assert "temizlenemedi" in str(exc)
+            assert cleanup_public.exists(), "temizlik hatası kullanıcıya bildirilmeli"
+            assert cleanup_path.read_text(encoding="utf-8") == "kullanıcıya ait dosya"
+    print("SSH cihaz eşleşmesi ve güvenli dosya yayınlama: OK")
+
+
+def check_quick_totp_palette() -> None:
+    from PySide6.QtWidgets import QDialog
+
+    from yubiui.core.clipboard import clear_pending
+    from yubiui.core.monitor import ConnectedDevice
+    from yubiui.ui.pages.oath import OathPage
+    from yubiui.ui.quick_totp import CREDENTIAL_ROLE, QuickTotpDialog
+
+    oath = OathPage()
+    oath._connected = ConnectedDevice("test", "Test")
+    favorite = {
+        "id": b"favorite",
+        "issuer": "Favori",
+        "name": "Hesap",
+        "type": "TOTP",
+        "period": 30,
+        "touch": False,
+        "code": "123456",
+        "valid_to": int(time.time()) + 60,
+    }
+    other = {
+        "id": b"other",
+        "issuer": "Diğer",
+        "name": "Hesap",
+        "type": "TOTP",
+        "period": 30,
+        "touch": False,
+        "code": "654321",
+        "valid_to": int(time.time()) + 60,
+    }
+    oath._favorites = {oath._credential_id(favorite)}
+    oath._show(
+        {
+            "device_id": "test",
+            "has_key": False,
+            "locked": False,
+            "credentials": [other, favorite],
+        }
+    )
+    dialog = QuickTotpDialog(None, oath)
+    assert dialog.list.count() == 2
+    assert dialog.list.item(0).data(CREDENTIAL_ROLE)["id"] == b"favorite"
+    dialog.search.setText("Diğer")
+    assert dialog.list.currentItem().data(CREDENTIAL_ROLE)["id"] == b"other"
+    dialog._copy_selected()
+    assert QApplication.instance().clipboard().text() == "654321"
+    assert dialog.result() == QDialog.DialogCode.Accepted
+    dialog._timer.stop()
+    oath._timer.stop()
+    clear_pending()
+    dialog.close()
+    oath.close()
+    print("hızlı TOTP paleti, favori, arama ve kopyalama: OK")
+
+
+def check_clipboard_pending_cleanup() -> None:
+    from yubiui.core.clipboard import _pending, clear_pending, copy_sensitive
+
+    clipboard = QApplication.instance().clipboard()
+    original = clipboard.text()
+    copy_sensitive("test-sensitive", 30)
+    copy_sensitive("test-sensitive", 30)
+    clear_pending()
+    assert clipboard.text() == ""
+    assert not _pending, "tekrarlanan kopyaların tüm kayıtları temizlenmeli"
+    copy_sensitive("test-sensitive", 30)
+    clipboard.setText("sonraki kullanıcı içeriği")
+    clear_pending()
+    assert clipboard.text() == "sonraki kullanıcı içeriği"
+    assert not _pending
+    clipboard.setText(original)
+    print("çıkışta hassas pano ve kullanıcı içeriği koruması: OK")
+
+
+def check_history_store() -> None:
+    with tempfile.TemporaryDirectory() as directory:
+        settings = QSettings(
+            os.path.join(directory, "history.ini"), QSettings.Format.IniFormat
+        )
+        store = HistoryStore(settings, limit=2)
+        store.record("PIV", "PIV PIN değiştir", True)
+        store.record("OATH", "OATH hesabı sil", False)
+        store.record("FIDO2", "FIDO2 PIN ayarla", True)
+        events = store.events()
+        assert len(events) == 2
+        assert events[0]["action"] == "OATH hesabı sil"
+        assert events[0]["status"] == "failure"
+        assert events[1]["status"] == "success"
+        assert all(
+            set(event) == {"timestamp", "page", "action", "status"}
+            for event in events
+        )
+        store.clear()
+        assert store.events() == []
+    print("sınırlı ve secret içermeyen işlem geçmişi: OK")
+
+
+def check_diagnostics() -> None:
+    report = system_diagnostics()
+    assert report["application"]["name"] == "yubiUI"
+    assert report["application"]["pyside6"]
+    assert report["device"] == {"connected": False}
+    assert "serial" not in report["device"]
+    json.dumps(report)
+    print("kimlik bilgisiz çevrimdışı tanılama: OK")
+
+
+def check_worker_shutdown() -> None:
+    import threading
+    from unittest.mock import patch
+
+    from PySide6.QtCore import QEventLoop, QTimer
+
+    from yubiui.core import worker
+
+    app = QApplication.instance()
+    started = threading.Event()
+    release = threading.Event()
+
+    def operation() -> None:
+        started.set()
+        release.wait(2)
+
+    completed = []
+    with patch.object(
+        worker._pool,
+        "waitForDone",
+        side_effect=AssertionError("GUI thread'i cihaz işini beklememeli"),
+    ):
+        try:
+            worker.run_task(operation)
+            assert started.wait(2)
+            worker.shutdown(timeout_ms=0, on_complete=completed.append)
+            assert completed == [False]
+            worker.shutdown(timeout_ms=2000, on_complete=completed.append)
+            app.processEvents()
+            assert completed == [False], "kapanış aktif işi beklememeli"
+        finally:
+            release.set()
+        deadline = QTimer()
+        deadline.setSingleShot(True)
+        loop = QEventLoop()
+        deadline.timeout.connect(loop.quit)
+        poll = QTimer()
+        poll.timeout.connect(lambda: loop.quit() if len(completed) == 2 else None)
+        poll.start(25)
+        deadline.start(3000)
+        loop.exec()
+        poll.stop()
+        deadline.stop()
+    assert completed == [False, True]
+    print("asenkron worker kapanışı ve zaman aşımı: OK")
+
+
+def check_legal_notices() -> None:
+    from unittest.mock import patch
+
+    from PySide6.QtWidgets import QDialog, QPlainTextEdit
+
+    from yubiui.core.notices import collect
+
+    report_path = collect()
+    report = report_path.read_text(encoding="utf-8")
+    for expected in (
+        "GNU LESSER GENERAL PUBLIC LICENSE",
+        "BSD-3-Clause",
+        "Yubico AB",
+        "x25519-dalek",
+        "5af1a37e31a869cd6eb8a73d82e2c71a450e6634",
+    ):
+        assert expected in report, expected
+    assert list(report_path.parent.glob("PySide6-Essentials-6.12.1/*.spdx.json"))
+    window = MainWindow()
+    try:
+        shown = []
+
+        def inspect(dialog: QDialog) -> int:
+            text = dialog.findChild(QPlainTextEdit).toPlainText()
+            assert "GNU LESSER GENERAL PUBLIC LICENSE" in text
+            assert "BSD-3-Clause" in text
+            shown.append(True)
+            return 0
+
+        with patch("yubiui.ui.main_window.QDialog.exec", new=inspect):
+            window.show_licenses()
+        assert shown == [True]
+    finally:
+        window.shutdown()
+    print("paket lisansları ve uygulama içi lisans görüntüleyici: OK")
+
+
+def check_login_item_ui() -> None:
+    from unittest.mock import patch
+
+    window = MainWindow()
+    try:
+        with (
+            patch.object(window.login_item, "set_enabled") as set_enabled,
+            patch("yubiui.ui.main_window.worker.run_task") as run_task,
+        ):
+            window.toggle_login_item(True)
+            assert not window._login_action.isEnabled()
+            set_enabled.assert_not_called()
+            operation, done, _fail = run_task.call_args.args
+            operation()
+            set_enabled.assert_called_once_with(True)
+            done(None)
+            assert window._login_action.isEnabled()
+        with patch("yubiui.ui.main_window.worker.run_task") as run_task:
+            with patch("yubiui.ui.main_window.error_box") as error:
+                window.toggle_login_item(True)
+                _operation, _done, fail = run_task.call_args.args
+                fail("izole launchctl hatası")
+                assert window._login_action.isEnabled()
+                error.assert_called_once()
+    finally:
+        window.shutdown()
+    print("asenkron başlangıç ayarı ve hata geri alma: OK")
+
+
+def check_bundle_validation() -> None:
+    import importlib.util
+    from unittest.mock import patch
+
+    spec = importlib.util.spec_from_file_location(
+        "_yubiui_build_macos", Path(__file__).parent / "packaging/build_macos.py"
+    )
+    build = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(build)
+
+    with tempfile.TemporaryDirectory() as directory:
+        root = Path(directory)
+        notices = root / "Contents/Resources/licenses/THIRD_PARTY_NOTICES.txt"
+        notices.parent.mkdir(parents=True)
+        notices.write_text("test", encoding="utf-8")
+        target = root / "target"
+        target.touch()
+        (root / "valid").symlink_to(target)
+        (root / "broken").symlink_to(root / "missing")
+        with patch.object(build, "APP", root):
+            try:
+                build.validate_bundle()
+            except RuntimeError as exc:
+                assert "broken" in str(exc)
+            else:
+                raise AssertionError("hedefsiz sembolik bağ kabul edildi")
+        (root / "broken").unlink()
+        with patch.object(build, "APP", root):
+            build.validate_bundle()
+    print("paket sembolik bağ ve lisans dosyası kontrolü: OK")
+
+
+def check_login_item() -> None:
+    calls = []
+
+    def runner(arguments, **_kwargs):
+        calls.append(arguments)
+        return SimpleNamespace(returncode=0, stderr="")
+
+    with tempfile.TemporaryDirectory() as directory:
+        path = Path(directory) / "LaunchAgents" / "test.plist"
+        manager = LoginItemManager(
+            plist_path=path,
+            program_arguments=["/python", "/app/main.py"],
+            runner=runner,
+            user_id=501,
+        )
+        manager.set_enabled(True)
+        assert manager.is_enabled()
+        with path.open("rb") as plist_file:
+            payload = plistlib.load(plist_file)
+        assert payload["Label"] == LABEL
+        assert payload["ProgramArguments"] == ["/python", "/app/main.py"]
+        assert payload["RunAtLoad"] is True
+        assert payload["KeepAlive"] is False
+        assert "StandardOutPath" not in payload
+        assert "StandardErrorPath" not in payload
+        assert calls[0][:2] == ["launchctl", "bootstrap"]
+        manager.set_enabled(False)
+        assert not manager.is_enabled()
+        assert calls[1][:2] == ["launchctl", "bootout"]
+    print("başlangıç LaunchAgent yapılandırması: OK")
+
+
+def main() -> int:
+    check_config_constructors()
+
+    app = QApplication(sys.argv)
+    check_device_permission_error()
+    check_openpgp_show()
+    check_management_key_dialog()
+    check_oath_snapshot_touch()
+    check_oath_calculate_ui()
+    check_oath_copy_validity()
+    check_run_op_dialog_lifecycle()
+    check_write_state_guards()
+    check_otp_backup_dialog()
+    check_piv_error_handling()
+    check_piv_generation_rollback()
+    check_run_op_preserves_disabled_buttons()
+    check_ssh_pin_transport()
+    check_ssh_fd_error_cleanup()
+    check_ssh_device_and_publish_guards()
+    check_quick_totp_palette()
+    check_clipboard_pending_cleanup()
+    check_history_store()
+    check_diagnostics()
+    check_login_item()
+    check_bundle_validation()
+    check_legal_notices()
+    check_login_item_ui()
+    check_worker_shutdown()
+    copy_one_time_code("123456", int(time.time()) + 1)
+    assert app.clipboard().text() == "123456"
+    window = MainWindow()
+    window.show()
+
+    # Monitörün ilk yoklaması için olay döngüsüne zaman tanı
+    from PySide6.QtCore import QTimer
+
+    exit_code = 0
+
+    def exercise() -> None:
+        nonlocal exit_code
+        try:
+            assert app.clipboard().text() == "", (
+                "süresi dolan tek kullanımlık kod panoda kalmamalı"
+            )
+            print("tek kullanımlık kodun panodan temizlenmesi: OK")
+            connected = window.monitor.device is not None
+            sidebar = window.sidebar
+            for index in range(sidebar.count()):
+                sidebar.setCurrentRow(index)
+                app.processEvents()
+                page = window.pages[index]
+                expected = page.scroll if connected else page.placeholder
+                assert page.stack.currentWidget() is expected, (
+                    f"{page.title}: cihaz durumu={'var' if connected else 'yok'} "
+                    "ile görünüm uyuşmuyor"
+                )
+            print(
+                f"sayfa geçişleri + görünüm durumu: OK (cihaz {'var' if connected else 'yok'})"
+            )
+            app.processEvents()
+            connected = window.monitor.device is not None
+            message = window.device_status.text()
+            assert ("takılı değil" in message) != connected, message
+            print(f"durum çubuğu: OK ({message!r})")
+            assert window.sidebar.item(0).sizeHint().height() == 40
+            piv_page = next(page for page in window.pages if page.title == "PIV")
+            assert piv_page.table.columnWidth(2) == 120
+            oath_page = next(page for page in window.pages if page.title == "Authenticator")
+            assert oath_page.calculate_btn.objectName() == "primary"
+            print("kenar çubuğu + PIV sütunu + ana eylem stilleri: OK")
+            app.processEvents()
+            connected = window.monitor.device is not None
+            menu_status = window.menu_bar.status_action.text()
+            expected_menu_status = (
+                f"Bağlı: {window.monitor.device.name}"
+                if connected
+                else "YubiKey takılı değil"
+            )
+            assert menu_status == expected_menu_status, (
+                f"{menu_status!r} != {expected_menu_status!r}"
+            )
+            assert not window.menu_bar.tray.icon().isNull()
+            assert window.menu_bar.tray.icon().isMask()
+            oath_page = next(page for page in window.pages if page.title == "Authenticator")
+            oath_page._connected = ConnectedDevice("menu-test", "Test")
+            oath_page._show(
+                {
+                    "device_id": "menu-test",
+                    "has_key": False,
+                    "locked": False,
+                    "credentials": [
+                        {
+                            "id": b"menu-test",
+                            "issuer": "Örnek",
+                            "name": "Hızlı",
+                            "type": "TOTP",
+                            "period": 30,
+                            "touch": False,
+                            "code": "654321",
+                            "valid_to": int(time.time()) + 20,
+                        }
+                    ],
+                }
+            )
+            show_codes = window.menu_bar.show_codes_action.isChecked()
+            window.menu_bar._toggle_show_codes(True)
+            try:
+                quick_action = window.menu_bar.totp_menu.actions()[0]
+                assert "654321" in quick_action.text(), quick_action.text()
+                quick_action.setEnabled(True)
+                quick_action.trigger()
+                assert app.clipboard().text() == "654321", "hızlı TOTP panoya kopyalanmadı"
+                window.menu_bar._toggle_show_codes(False)
+                assert "654321" not in window.menu_bar.totp_menu.actions()[0].text()
+            finally:
+                window.menu_bar._toggle_show_codes(show_codes)
+            print("menü çubuğu durumu + hızlı TOTP kopyalama ve gizleme: OK")
+
+            # Cihaz çıkarılınca PIN/parola ile görülen geçici veriler temizlenmeli
+            fido_page = next(page for page in window.pages if page.title == "FIDO2")
+            fido_page._fill_tree(
+                [
+                    {
+                        "rp_id": "example.com",
+                        "user_name": "u",
+                        "display_name": "",
+                        "cred_id": b"\x01" * 48,
+                    }
+                ]
+            )
+            assert fido_page.tree.topLevelItemCount() == 1
+            fido_page.set_device(None)
+            assert fido_page.tree.topLevelItemCount() == 0, (
+                "cihaz çıkarılınca passkey ağacı temizlenmeli"
+            )
+            oath_page = next(page for page in window.pages if page.title == "Authenticator")
+            oath_page._access_key = b"transient-key"
+            oath_page.set_device(None)
+            assert oath_page._access_key is None, "OATH erişim anahtarı unutulmalı"
+            menu_actions = window.menu_bar.totp_menu.actions()
+            assert menu_actions and menu_actions[0].text() == "YubiKey takılı değil", (
+                [action.text() for action in menu_actions]
+            )
+            pgp_page = next(page for page in window.pages if page.title == "OpenPGP")
+            pgp_page._occupied.add(1)
+            pgp_page.set_device(None)
+            assert not pgp_page._occupied
+            window._open_page("PIV")
+            assert window.pages[window.sidebar.currentRow()].title == "PIV"
+            print("cihaz çıkarma + geçici veri temizliği + denetim gezinmesi: OK")
+        except Exception as exc:  # noqa: BLE001
+            print(f"SMOKE TEST HATASI: {exc}")
+            exit_code = 1
+        finally:
+            window.shutdown()
+            if exit_code == 0:
+                assert app.clipboard().text() == "", "kapanışta hassas pano temizlenmedi"
+            app.quit()
+
+    QTimer.singleShot(2500, exercise)
+    app.exec()
+    print("smoke test bitti")
+    return exit_code
+
+
+if __name__ == "__main__":
+    sys.exit(main())

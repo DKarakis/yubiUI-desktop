@@ -1,0 +1,39 @@
+# Security Policy
+
+## Supported versions
+
+yubiUI is currently in alpha. Security fixes are applied to the latest development version; there is no stable long-term-support release yet.
+
+## Report a vulnerability
+
+Use GitHub's private vulnerability reporting on the repository's **Security → Report a vulnerability** page when that feature is enabled. Do not disclose an exploitable issue in a public issue, pull request, discussion, or chat log.
+
+Include:
+
+- Affected version or commit
+- macOS, Python, `yubikit`, and YubiKey firmware versions
+- A minimal, non-destructive reproduction
+- Expected and actual behavior
+- Whether device writes, PIN attempts, or physical access are required
+
+Do **not** include:
+
+- PINs, PUKs, admin PINs, OATH passwords or Base32 secrets
+- PIV management keys or private keys
+- Passkey credential IDs, RP/user metadata, or real account names
+- Unredacted diagnostic reports, screenshots, or device serial numbers
+
+Use a dedicated test YubiKey and synthetic credentials. Never demonstrate an issue by resetting, locking, deleting, or reconfiguring your only device.
+
+## Security expectations for contributors
+
+- Preserve the single-threaded device-I/O model and fingerprint checks.
+- Never move YubiKey device objects to the GUI thread.
+- Clear PIN-protected transient state on device removal/change.
+- Do not persist secrets in logs, `QSettings`, history, diagnostics, tests, screenshots, or crash reports.
+- Use explicit confirmation with Cancel as the default for destructive actions.
+- Treat every new device-writing operation as security-sensitive and require explicit user approval in tests.
+
+## Cryptography and distribution
+
+yubiUI uses standard YubiKey protocols and third-party cryptographic libraries rather than implementing its own cryptography. Apple distribution may require encryption export-compliance declarations. Open-source publication does not remove those obligations.

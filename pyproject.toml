@@ -1,0 +1,20 @@
+[project]
+name = "yubiui"
+version = "0.1.0"
+description = "Tek cihaz YubiKey yönetimi: OATH, PIV, OTP, FIDO2, OpenPGP ve güvenlik denetimi"
+readme = "README.md"
+license = "Apache-2.0"
+requires-python = ">=3.13"
+dependencies = [
+    "yubikit==1.0.0b0",
+    "PySide6>=6.8",
+    "zxing-cpp>=2.3,<3",
+]
+
+[tool.uv]
+package = false
+
+[dependency-groups]
+dev = [
+    "pyinstaller>=6.22.3",
+]
