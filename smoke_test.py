@@ -935,6 +935,300 @@ def check_quick_totp_palette() -> None:
     print("hızlı TOTP paleti, favori, arama ve kopyalama: OK")
 
 
+def check_device_identity() -> None:
+    from unittest.mock import patch
+
+    from yubiui.core.monitor import _poll_device
+    from yubiui.core.ops import device_fingerprint, with_device
+    from yubiui.core.ssh import _require_selected_device
+
+    source = SimpleNamespace(
+        fingerprint="Yubico YubiKey OTP FIDO CCID",
+        info=SimpleNamespace(serial=10000001),
+        name="Same Model",
+    )
+    target = SimpleNamespace(
+        fingerprint="Yubico YubiKey OTP FIDO CCID",
+        info=SimpleNamespace(serial=10000002),
+        name="Same Model",
+    )
+    source_id = device_fingerprint(source)
+    target_id = device_fingerprint(target)
+    assert source_id != target_id
+    assert "10000001" not in source_id and "10000002" not in target_id
+    with patch("yubiui.core.ops.list_all_devices", return_value=[source, target]):
+        assert with_device(source_id, lambda device: device) is source
+        assert with_device(target_id, lambda device: device) is target
+    with patch("yubiui.core.monitor.list_all_devices", return_value=[source, target]):
+        assert _poll_device().fingerprint == source_id
+    with patch("yubiui.core.monitor.list_all_devices", return_value=[target]):
+        assert _poll_device().fingerprint == target_id
+    with patch("yubiui.core.ssh.list_all_devices", return_value=[target]):
+        _require_selected_device(target_id)
+    with patch("yubiui.core.ssh.list_all_devices", return_value=[source]):
+        try:
+            _require_selected_device(target_id)
+        except RuntimeError:
+            pass
+        else:
+            raise AssertionError("SSH eski cihaz fingerprint'ini kabul etti")
+
+    anonymous = [
+        SimpleNamespace(fingerprint="same-path", info=SimpleNamespace(serial=None)),
+        SimpleNamespace(fingerprint="same-path", info=SimpleNamespace(serial=None)),
+    ]
+    with patch("yubiui.core.ops.list_all_devices", return_value=anonymous):
+        try:
+            with_device("path:same-path", lambda _device: None)
+        except RuntimeError:
+            pass
+        else:
+            raise AssertionError("belirsiz cihaz kimliğiyle işlem kabul edildi")
+    print("aynı reader adı, farklı seri kimliği ve belirsiz eşleşme reddi: OK")
+
+
+def _recovery_profile(device_id: str, count: int = 1, locked: bool = False) -> dict:
+    return {
+        "device_id": device_id,
+        "name": "Günlük Test" if device_id.startswith("source") else "Yedek Test",
+        "firmware": "5.8.0",
+        "capabilities": {"USB": ["OTP", "OATH", "PIV", "FIDO2"]},
+        "oath_available": True,
+        "oath_locked": locked,
+        "oath_count": None if locked else count,
+        "piv_available": True,
+        "piv_slots": {
+            "9A": "Anahtar + sertifika",
+            "9C": "Yalnızca anahtar",
+            "9D": "Yalnızca sertifika",
+            "9E": "Boş",
+        },
+        "fido_available": True,
+        "fido_pin_set": True,
+    }
+
+
+def check_recovery_profile() -> None:
+    from contextlib import nullcontext
+    from unittest.mock import patch
+
+    from yubikit.core import TRANSPORT
+    from yubikit.core.smartcard import SW, ApduError
+    from yubikit.management import CAPABILITY
+    from yubikit.piv import SLOT
+
+    from yubiui.core.ops import device_fingerprint
+    from yubiui.core.recovery import _slot_state, read_recovery_profile, recovery_plan
+
+    class Session:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_args):
+            return False
+
+    class Management(Session):
+        def read_device_info(self):
+            return SimpleNamespace(
+                version_name="5.8.0",
+                config=SimpleNamespace(
+                    enabled_capabilities={
+                        TRANSPORT.USB: (
+                            CAPABILITY.OTP
+                            | CAPABILITY.OATH
+                            | CAPABILITY.PIV
+                            | CAPABILITY.FIDO2
+                        )
+                    }
+                ),
+            )
+
+    class Oath(Session):
+        locked = True
+
+        def list_credentials(self):
+            if self.locked:
+                raise AssertionError("kilitli OATH hesapları okunmamalı")
+            return [SimpleNamespace(name="private-account", id=b"private-id")]
+
+    class Piv(Session):
+        def get_slot_metadata(self, slot):
+            if slot in (SLOT.AUTHENTICATION, SLOT.SIGNATURE):
+                return object()
+            raise ApduError(b"", SW.REFERENCE_DATA_NOT_FOUND)
+
+        def get_certificate(self, slot):
+            if slot in (SLOT.AUTHENTICATION, SLOT.KEY_MANAGEMENT):
+                return object()
+            raise ApduError(b"", SW.FILE_NOT_FOUND)
+
+    class Ctap(Session):
+        def get_info(self):
+            return {"options": {"clientPin": True}}
+
+    oath = Oath()
+    device = SimpleNamespace(
+        fingerprint="test-fingerprint",
+        info=SimpleNamespace(serial=10000001),
+        name="Test Key",
+        open_connection=lambda _kind: nullcontext(object()),
+    )
+    with (
+        patch("yubiui.core.recovery.ManagementSession", return_value=Management()),
+        patch("yubiui.core.recovery.OathSession", return_value=oath),
+        patch("yubiui.core.recovery.PivSession", return_value=Piv()),
+        patch("yubiui.core.recovery.Ctap2Session", return_value=Ctap()),
+    ):
+        profile = read_recovery_profile(device)
+        assert profile["device_id"] == device_fingerprint(device)
+        assert profile["oath_locked"] is True
+        assert profile["oath_count"] is None
+        assert profile["fido_pin_set"] is True
+        assert profile["piv_slots"] == {
+            "9A": "Anahtar + sertifika",
+            "9C": "Yalnızca anahtar",
+            "9D": "Yalnızca sertifika",
+            "9E": "Boş",
+        }
+        oath.locked = False
+        unlocked = read_recovery_profile(device)
+        assert unlocked["oath_count"] == 1
+        assert "private-account" not in str(unlocked)
+        assert "private-id" not in str(unlocked)
+        json.dumps(unlocked)
+
+    class UnknownPiv(Piv):
+        def get_slot_metadata(self, _slot):
+            raise ApduError(b"", 0x6982)
+
+    try:
+        _slot_state(UnknownPiv(), SLOT.AUTHENTICATION)
+    except ApduError as exc:
+        assert exc.sw == 0x6982
+    else:
+        raise AssertionError("bilinmeyen PIV hatası boş slot kabul edildi")
+
+    source = _recovery_profile("source-fingerprint")
+    target = _recovery_profile("target-fingerprint", count=2)
+    plan = recovery_plan(source, target)
+    assert "OATH hesap sayıları farklı" in plan
+    assert "Günlük Test" in plan and "Yedek Test" in plan
+    assert "source-fingerprint" not in plan and "target-fingerprint" not in plan
+    try:
+        recovery_plan(source, source)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("aynı fiziksel cihaz iki rolde kabul edildi")
+    print("kurtarma profili, PIV doluluk türleri ve secret içermeyen plan: OK")
+
+
+def check_recovery_wizard() -> None:
+    import threading
+    from unittest.mock import patch
+
+    from PySide6.QtCore import QEventLoop, QObject, QTimer, Signal
+    from PySide6.QtWidgets import QPushButton
+
+    from yubiui.ui.recovery import RecoveryWizard
+
+    class Monitor(QObject):
+        changed = Signal(object)
+
+        def __init__(self, device):
+            super().__init__()
+            self.device = device
+
+        def set_device(self, device):
+            self.device = device
+            self.changed.emit(device)
+
+    def wait_for(predicate) -> None:
+        if predicate():
+            return
+        loop = QEventLoop()
+        poll = QTimer()
+        poll.setInterval(10)
+        poll.timeout.connect(lambda: loop.quit() if predicate() else None)
+        poll.start()
+        QTimer.singleShot(3000, loop.quit)
+        loop.exec()
+        poll.stop()
+        assert predicate(), "sihirbaz sonucu zamanında ulaşmadı"
+
+    def fake_read(fingerprint, _operation):
+        return _recovery_profile(
+            fingerprint,
+            count=2 if fingerprint.startswith("target") else 1,
+        )
+
+    monitor = Monitor(ConnectedDevice("source-fingerprint", "Günlük Test"))
+    with patch("yubiui.ui.recovery.with_device", side_effect=fake_read):
+        wizard = RecoveryWizard(None, monitor)
+        assert wizard.wizardStyle() == wizard.WizardStyle.ClassicStyle
+        assert wizard.testOption(wizard.WizardOption.NoCancelButtonOnLastPage)
+        assert wizard.summary_page.text.objectName() == "recoveryPlan"
+        wizard.show()
+        wizard.capture("source")
+        wait_for(lambda: "source" in wizard.profiles)
+        wizard.next()
+        QApplication.instance().processEvents()
+        assert wizard.currentPage() is wizard.target_page
+        with patch("yubiui.ui.recovery.error_box") as error:
+            wizard.capture("target")
+            wait_for(lambda: not wizard.busy)
+            assert "target" not in wizard.profiles
+            error.assert_called_once()
+        monitor.set_device(ConnectedDevice("target-fingerprint", "Yedek Test"))
+        wizard.capture("target")
+        wait_for(lambda: "target" in wizard.profiles)
+        wizard.next()
+        QApplication.instance().processEvents()
+        assert wizard.currentPage() is wizard.summary_page
+        report = wizard.summary_page.text.toPlainText()
+        assert "Günlük Test" in report and "Yedek Test" in report
+        assert "source-fingerprint" not in report
+        assert "target-fingerprint" not in report
+        wizard.close()
+        assert wizard.profiles == {}
+        assert wizard._closing
+
+    started = threading.Event()
+    release = threading.Event()
+
+    def stale_read(fingerprint, _operation):
+        started.set()
+        release.wait(2)
+        return _recovery_profile(fingerprint)
+
+    monitor.set_device(ConnectedDevice("source-fingerprint", "Günlük Test"))
+    wizard = RecoveryWizard(None, monitor)
+    with patch("yubiui.ui.recovery.with_device", side_effect=stale_read):
+        try:
+            wizard.capture("source")
+            assert started.wait(2)
+            monitor.set_device(ConnectedDevice("target-fingerprint", "Yedek Test"))
+            with patch("yubiui.ui.recovery.error_box") as error:
+                release.set()
+                wait_for(lambda: not wizard.busy)
+                assert "source" not in wizard.profiles
+                error.assert_called_once()
+        finally:
+            release.set()
+            wizard.close()
+
+    window = MainWindow()
+    try:
+        button = window.pages[0].findChild(QPushButton, "recoveryWizardButton")
+        assert button is not None
+        with patch.object(window, "show_recovery_wizard") as open_wizard:
+            button.click()
+            open_wizard.assert_called_once()
+    finally:
+        window.shutdown()
+    print("iki cihaz sihirbazı, aynı cihaz reddi ve bayat sonuç koruması: OK")
+
+
 def check_clipboard_pending_cleanup() -> None:
     from yubiui.core.clipboard import _pending, clear_pending, copy_sensitive
 
@@ -1168,6 +1462,7 @@ def main() -> int:
     check_config_constructors()
 
     app = QApplication(sys.argv)
+    check_device_identity()
     check_device_permission_error()
     check_openpgp_show()
     check_management_key_dialog()
@@ -1184,6 +1479,8 @@ def main() -> int:
     check_ssh_fd_error_cleanup()
     check_ssh_device_and_publish_guards()
     check_quick_totp_palette()
+    check_recovery_profile()
+    check_recovery_wizard()
     check_clipboard_pending_cleanup()
     check_history_store()
     check_diagnostics()

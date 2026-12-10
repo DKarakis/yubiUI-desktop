@@ -44,6 +44,7 @@ from .pages.otp import OtpPage
 from .pages.piv import PivPage
 from .pages.security import SecurityPage
 from .quick_totp import QuickTotpDialog
+from .recovery import RecoveryWizard
 from .theme import current_theme
 from .widgets import error_box, info_box
 
@@ -173,6 +174,9 @@ class MainWindow(QMainWindow):
             page_menu.addAction(action)
 
         device_menu = self.menuBar().addMenu("Cihaz")
+        recovery = QAction("Kurtarma sihirbazı…", self)
+        recovery.triggered.connect(self.show_recovery_wizard)
+        device_menu.addAction(recovery)
         quick_totp = QAction("Hızlı TOTP…", self)
         quick_totp.setShortcut("Ctrl+K")
         quick_totp.triggered.connect(self.show_quick_totp)
@@ -272,6 +276,9 @@ class MainWindow(QMainWindow):
         dialog = QuickTotpDialog(self, oath)
         dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         dialog.exec()
+
+    def show_recovery_wizard(self) -> None:
+        RecoveryWizard(self, self.monitor).exec()
 
     def _code_copied(self) -> None:
         if self._hide_after_copy_action.isChecked() and self.menu_bar.tray.isVisible():

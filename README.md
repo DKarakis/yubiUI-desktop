@@ -1,6 +1,6 @@
 # yubiUI
 
-A macOS desktop application for managing a single YubiKey with a Turkish-language interface. Built with Python 3.13, PySide6, and `yubikit`.
+A macOS desktop application for managing a selected YubiKey with a Turkish-language interface, including a read-only two-key recovery wizard. Built with Python 3.13, PySide6, and `yubikit`.
 
 ## Status
 
@@ -11,6 +11,7 @@ Local `.app` and DMG builds are development artifacts, not production releases. 
 ## Features
 
 - Device overview and read-only security audit
+- Read-only recovery wizard for comparing two YubiKeys and planning independent recovery access
 - OATH TOTP/HOTP accounts, QR/URI/manual enrollment, favorites, access-password support, and a ⌘K quick-copy palette
 - PIV keys, certificates, CSR, SSH public keys, PIN/PUK, and management-key rotation
 - Physical Yubico OTP slot configuration with backup confirmation
@@ -94,6 +95,12 @@ NOTARY_PROFILE="…" \
 .venv/bin/python packaging/build_macos.py
 ```
 
+## Recovery wizard
+
+Open **Cihaz → Kurtarma sihirbazı…** or use the button on the overview page. Read the daily key first, then remove it and connect the backup key. The wizard compares model/firmware, enabled applications, OATH account counts, PIV slot occupancy, and FIDO2 PIN state. It does not write to either device, request passwords, store account names, or include serial numbers in the plan. Profiles are held only in memory and discarded when the wizard closes.
+
+The wizard does not clone private keys, passkeys, or OATH secrets. It guides you to use service QR/recovery flows for existing TOTP accounts, register a separate passkey for the backup key, and generate independent PIV/SSH keys. Two successful access tests are required before treating the backup as ready.
+
 ## Third-party licenses and Qt replacement
 
 The application menu includes **Üçüncü Taraf Lisansları…**, with the bundled third-party license texts and source references. Packaged apps also contain the official Qt SPDX/CycloneDX inventories under `Contents/Resources/licenses`. Qt/PySide6 6.12.1 is used under LGPLv3 as unmodified shared libraries. The source revisions and instructions for replacing a compatible Qt library and re-signing a local test build are documented in [NOTICE](NOTICE).
@@ -101,9 +108,10 @@ The application menu includes **Üçüncü Taraf Lisansları…**, with the bund
 ## Security model
 
 - Device I/O runs sequentially on one worker thread. Device objects are never passed to the GUI thread.
-- Operations recheck the selected device fingerprint. OTP, Advanced, and PIV certificate state is invalidated on device changes and before refreshes; PIV generation fails closed when slot state cannot be verified. It checks both key and certificate absence, and rolls back only the newly generated key/certificate if the certificate stage fails; cleanup failure is reported explicitly.
+- Operations recheck a fingerprint derived from the device serial number rather than treating the shared reader/HID path as a unique device identity. If no serial is available, ambiguous matches are refused. OTP, Advanced, and PIV certificate state is invalidated on device changes and before refreshes; PIV generation fails closed when slot state cannot be verified. It checks both key and certificate absence, and rolls back only the newly generated key/certificate if the certificate stage fails; cleanup failure is reported explicitly.
 - PINs, passwords, OATH secrets, management keys, and private keys must never be logged. FIDO2 SSH PINs are passed to askpass through an inherited file descriptor, not an environment variable.
 - OATH access keys are held only in memory and cleared when the device changes or disconnects.
+- Recovery profiles contain only device model/firmware, capability names, OATH counts, PIV occupancy, and FIDO2 PIN state; they are never persisted. The wizard rejects stale results and the same physical key in both roles.
 - Favorites use a SHA-256 digest of the credential ID; secrets are not stored in preferences.
 - Operation history contains only timestamp, page, a fixed action label, and success/failure status.
 - Diagnostics exclude serial numbers, fingerprints, account metadata, identities, and raw errors.
