@@ -1,8 +1,8 @@
-"""FIDO2 sayfası: PIN, passkey'ler ve donanım destekli SSH anahtarları."""
+"""FIDO2 page: PIN, passkeys, and hardware-backed SSH keys."""
 
 from pathlib import Path
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QT_TRANSLATE_NOOP, QCoreApplication, Qt
 from PySide6.QtGui import QGuiApplication
 from PySide6.QtWidgets import (
     QCheckBox,
@@ -32,7 +32,14 @@ from yubikit.ctap2 import (
 )
 
 from ...core.ssh import generate_fido_ssh_key
-from ..widgets import InfoGrid, ask_new_secret, ask_secret, confirm_keyword, error_box, info_box
+from ..widgets import (
+    InfoGrid,
+    ask_new_secret,
+    ask_secret,
+    confirm_keyword,
+    error_box,
+    info_box,
+)
 from .base import BasePage
 
 
@@ -40,16 +47,18 @@ def _read_info(device):
     with device.open_connection(FidoConnection) as conn:
         with Ctap2Session(conn) as ctap:
             info = ctap.get_info()
+            if not info.get("options", {}).get("clientPin"):
+                return info, (None, None)
             with ClientPin(ctap) as client_pin:
                 retries = client_pin.get_pin_retries()
             return info, retries
 
 
 def _open_credential_mgmt(ctap: Ctap2Session, pin: str) -> CredentialManagement:
-    """PIN doğrulayıp CredentialManagement facade'i döndürür.
+    """Verify the PIN and return a CredentialManagement facade.
 
-    ClientPin oturumu context manager içinde tüketip geri verir; token alındıktan
-    sonra oturum CredentialManagement'a devredilir.
+    The context manager consumes and restores the ClientPin session. After the
+    token is acquired, the session is handed over to CredentialManagement.
     """
     with ClientPin(ctap) as client_pin:
         token = client_pin.get_pin_token(pin, PERMISSION_CREDENTIAL_MGMT)
@@ -65,11 +74,11 @@ def _enumerate_credentials(device, pin: str):
 
 
 def _find_rp(entry: dict):
-    """RP girdisinden (entity, rpIDHash) çiftini yapısına göre bulur.
+    """Find an (entity, rpIDHash) pair by its structure in an RP entry.
 
-    Native katmanın sözlük anahtarları sürümler arasında kayabildiği için
-    sabit numara yerine değer şekline bakılır: RP entity 'id' alanı metin
-    olan sözlük, hash ise 32 baytlık değerdir.
+    Native dictionary keys can shift between versions, so inspect value shapes
+    rather than fixed numbers: the RP entity is a dictionary with a textual
+    ``id`` field, and the hash is a 32-byte value.
     """
     rp_entity: dict = {}
     rp_hash: bytes | None = None
@@ -82,7 +91,7 @@ def _find_rp(entry: dict):
 
 
 def _find_credential(entry: dict):
-    """Credential girdisinden (user entity, credential id) çiftini bulur."""
+    """Find a (user entity, credential ID) pair in a credential entry."""
     user: dict = {}
     cred_id = b""
     for value in entry.values():
@@ -126,12 +135,16 @@ def _delete_credential(device, pin: str, cred_id: bytes):
 class FidoSshDialog(QDialog):
     def __init__(self, parent: QWidget):
         super().__init__(parent)
-        self.setWindowTitle("FIDO2 SSH anahtarı oluştur")
+        self.setWindowTitle(
+            QCoreApplication.translate("FidoSshDialog", "FIDO2 SSH anahtarı oluştur")
+        )
         self.resize(560, 390)
         layout = QVBoxLayout(self)
         explanation = QLabel(
-            "OpenSSH security-key anahtarı üretir. Private key dosyası yalnızca "
-            "cihazdaki anahtarın referansını taşır; bağlantı için YubiKey gerekir."
+            QCoreApplication.translate(
+                "FidoSshDialog",
+                "OpenSSH security-key anahtarı üretir. Private key dosyası yalnızca cihazdaki anahtarın referansını taşır; bağlantı için YubiKey gerekir.",
+            )
         )
         explanation.setObjectName("pageSubtitle")
         explanation.setWordWrap(True)
@@ -139,29 +152,52 @@ class FidoSshDialog(QDialog):
         form = QFormLayout()
         self.key_type = QComboBox()
         self.key_type.addItems(["ed25519-sk", "ecdsa-sk"])
-        form.addRow("Anahtar tipi:", self.key_type)
+        form.addRow(
+            QCoreApplication.translate("FidoSshDialog", "Anahtar tipi:"), self.key_type
+        )
         self.path = QLineEdit(str(Path.home() / ".ssh" / "id_ed25519_sk"))
         path_row = QHBoxLayout()
         path_row.addWidget(self.path)
-        browse = QPushButton("Seç…")
+        browse = QPushButton(QCoreApplication.translate("FidoSshDialog", "Seç…"))
         browse.clicked.connect(self._browse)
         path_row.addWidget(browse)
-        form.addRow("Kayıt konumu:", path_row)
+        form.addRow(
+            QCoreApplication.translate("FidoSshDialog", "Kayıt konumu:"), path_row
+        )
         self.comment = QLineEdit("yubikey-fido2")
-        form.addRow("Yorum:", self.comment)
+        form.addRow(QCoreApplication.translate("FidoSshDialog", "Yorum:"), self.comment)
         self.application = QLineEdit("yubiui")
-        self.application.setToolTip("OpenSSH application değeri ssh:<ad> biçiminde saklanır.")
-        form.addRow("Uygulama adı (ssh:…):", self.application)
-        self.resident = QCheckBox("Resident key olarak cihazda sakla (ssh-keygen -K ile geri indirilebilir)")
+        self.application.setToolTip(
+            QCoreApplication.translate(
+                "FidoSshDialog",
+                "OpenSSH application değeri ssh:<ad> biçiminde saklanır.",
+            )
+        )
+        form.addRow(
+            QCoreApplication.translate("FidoSshDialog", "Uygulama adı (ssh:…):"),
+            self.application,
+        )
+        self.resident = QCheckBox(
+            QCoreApplication.translate(
+                "FidoSshDialog",
+                "Resident key olarak cihazda sakla (ssh-keygen -K ile geri indirilebilir)",
+            )
+        )
         self.resident.setChecked(True)
         form.addRow(self.resident)
-        self.verify = QCheckBox("Her SSH kullanımında FIDO2 PIN'i doğrula")
+        self.verify = QCheckBox(
+            QCoreApplication.translate(
+                "FidoSshDialog", "Her SSH kullanımında FIDO2 PIN'i doğrula"
+            )
+        )
         self.verify.setChecked(True)
         form.addRow(self.verify)
         layout.addLayout(form)
         note = QLabel(
-            "Dokunma doğrulaması OpenSSH tarafından varsayılan olarak zorunludur. "
-            "Üretim sırasında yalnızca seçili YubiKey takılı olmalı; cihazı çıkarıp takmayın."
+            QCoreApplication.translate(
+                "FidoSshDialog",
+                "Dokunma doğrulaması OpenSSH tarafından varsayılan olarak zorunludur. Üretim sırasında yalnızca seçili YubiKey takılı olmalı; cihazı çıkarıp takmayın.",
+            )
         )
         note.setObjectName("pageSubtitle")
         note.setWordWrap(True)
@@ -174,7 +210,11 @@ class FidoSshDialog(QDialog):
         layout.addWidget(buttons)
 
     def _browse(self) -> None:
-        path, _ = QFileDialog.getSaveFileName(self, "SSH private key konumu", self.path.text())
+        path, _ = QFileDialog.getSaveFileName(
+            self,
+            QCoreApplication.translate("FidoSshDialog", "SSH private key konumu"),
+            self.path.text(),
+        )
         if path:
             self.path.setText(path)
 
@@ -192,32 +232,58 @@ class FidoSshDialog(QDialog):
 class FidoSshResultDialog(QDialog):
     def __init__(self, parent: QWidget, result: dict):
         super().__init__(parent)
-        self.setWindowTitle("FIDO2 SSH anahtarı hazır")
+        self.setWindowTitle(
+            QCoreApplication.translate(
+                "FidoSshResultDialog", "FIDO2 SSH anahtarı hazır"
+            )
+        )
         self.resize(700, 500)
         layout = QVBoxLayout(self)
-        layout.addWidget(QLabel("Public key — sunucudaki ~/.ssh/authorized_keys dosyasına ekleyin:"))
+        layout.addWidget(
+            QLabel(
+                QCoreApplication.translate(
+                    "FidoSshResultDialog",
+                    "Public key — sunucudaki ~/.ssh/authorized_keys dosyasına ekleyin:",
+                )
+            )
+        )
         public_text = QPlainTextEdit(result["public_key"])
         public_text.setReadOnly(True)
         public_text.setMaximumHeight(100)
         layout.addWidget(public_text)
-        copy_public = QPushButton("Public key'i kopyala")
+        copy_public = QPushButton(
+            QCoreApplication.translate("FidoSshResultDialog", "Public key'i kopyala")
+        )
         copy_public.clicked.connect(
             lambda: QGuiApplication.clipboard().setText(result["public_key"])
         )
         layout.addWidget(copy_public, 0, Qt.AlignmentFlag.AlignLeft)
-        layout.addWidget(QLabel("Örnek ~/.ssh/config kaydı:"))
+        layout.addWidget(
+            QLabel(
+                QCoreApplication.translate(
+                    "FidoSshResultDialog", "Örnek ~/.ssh/config kaydı:"
+                )
+            )
+        )
         config_text = QPlainTextEdit(result["config"])
         config_text.setReadOnly(True)
         layout.addWidget(config_text)
-        copy_config = QPushButton("Yapılandırmayı kopyala")
-        copy_config.clicked.connect(lambda: QGuiApplication.clipboard().setText(result["config"]))
-        layout.addWidget(copy_config, 0, Qt.AlignmentFlag.AlignLeft)
-        note = (
-            f"Dosyalar:\n{result['path']}\n{result['public_path']}\n\n"
-            "Private key dosyası tek başına anahtarın kopyası değildir; YubiKey olmadan kullanılamaz."
+        copy_config = QPushButton(
+            QCoreApplication.translate("FidoSshResultDialog", "Yapılandırmayı kopyala")
         )
+        copy_config.clicked.connect(
+            lambda: QGuiApplication.clipboard().setText(result["config"])
+        )
+        layout.addWidget(copy_config, 0, Qt.AlignmentFlag.AlignLeft)
+        note = QCoreApplication.translate(
+            "FidoSshResultDialog",
+            "Dosyalar:\n{0}\n{1}\n\nPrivate key dosyası tek başına anahtarın kopyası değildir; YubiKey olmadan kullanılamaz.",
+        ).format(result["path"], result["public_path"])
         if result["resident"]:
-            note += "\n\nBaşka bir Mac'te referans dosyalarını 'ssh-keygen -K' ile indirebilirsiniz."
+            note += QCoreApplication.translate(
+                "FidoSshResultDialog",
+                "\n\nBaşka bir Mac'te referans dosyalarını 'ssh-keygen -K' ile indirebilirsiniz.",
+            )
         note_label = QLabel(note)
         note_label.setObjectName("pageSubtitle")
         note_label.setWordWrap(True)
@@ -228,44 +294,58 @@ class FidoSshResultDialog(QDialog):
 
 
 class FidoPage(BasePage):
-    title = "FIDO2"
-    subtitle = "PIN yönetimi, passkey'ler ve donanım destekli SSH"
+    title = QT_TRANSLATE_NOOP("FidoPage", "FIDO2")
+    subtitle = QT_TRANSLATE_NOOP(
+        "FidoPage", "PIN yönetimi, passkey'ler ve donanım destekli SSH"
+    )
 
     def build_ui(self, layout: QVBoxLayout) -> None:
-        pin_group = QGroupBox("PIN yönetimi")
+        pin_group = QGroupBox(QCoreApplication.translate("FidoPage", "PIN yönetimi"))
         pin_layout = QVBoxLayout(pin_group)
         self.pin_info = InfoGrid()
         self.pin_state_v = self.pin_info.add("PIN durumu")
-        self.retries_v = self.pin_info.add("PIN deneme hakkı")
+        self.retries_v = self.pin_info.add(
+            QCoreApplication.translate("FidoPage", "PIN deneme hakkı")
+        )
         pin_layout.addWidget(self.pin_info)
         pin_note = QLabel(
-            "PIN cihazda saklanır; uygulama yalnızca gerektiğinde sorar ve "
-            "hiçbir yerde kaydetmez."
+            QCoreApplication.translate(
+                "FidoPage",
+                "PIN cihazda saklanır; uygulama yalnızca gerektiğinde sorar ve hiçbir yerde kaydetmez.",
+            )
         )
         pin_note.setObjectName("pageSubtitle")
         pin_note.setWordWrap(True)
         pin_layout.addWidget(pin_note)
         pin_row = QHBoxLayout()
-        pin_btn = QPushButton("PIN ayarla / değiştir…")
+        pin_btn = QPushButton(
+            QCoreApplication.translate("FidoPage", "PIN ayarla / değiştir…")
+        )
         pin_btn.clicked.connect(self.change_pin)
         pin_row.addWidget(pin_btn)
         pin_row.addStretch(1)
         pin_layout.addLayout(pin_row)
         layout.addWidget(pin_group)
 
-        passkey_group = QGroupBox("Passkey'ler (resident credentials)")
+        passkey_group = QGroupBox(
+            QCoreApplication.translate("FidoPage", "Passkey'ler (resident credentials)")
+        )
         passkey_layout = QVBoxLayout(passkey_group)
         self.tree = QTreeWidget()
-        self.tree.setHeaderLabels(["RP / Kullanıcı", "Credential ID"])
+        self.tree.setHeaderLabels(
+            [QCoreApplication.translate("FidoPage", "RP / Kullanıcı"), "Credential ID"]
+        )
         self.tree.header().setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
         self.tree.setRootIsDecorated(True)
         self.tree.setUniformRowHeights(True)
         passkey_layout.addWidget(self.tree)
         passkey_btns = QHBoxLayout()
-        list_btn = QPushButton("Listele…")
+        list_btn = QPushButton(QCoreApplication.translate("FidoPage", "Listele…"))
         list_btn.clicked.connect(self.list_passkeys)
         passkey_btns.addWidget(list_btn)
-        delete_btn = QPushButton("Seçili passkey'i sil…")
+        delete_btn = QPushButton(
+            QCoreApplication.translate("FidoPage", "Seçili passkey'i sil…")
+        )
         delete_btn.setObjectName("danger")
         delete_btn.clicked.connect(self.delete_passkey)
         passkey_btns.addWidget(delete_btn)
@@ -273,30 +353,39 @@ class FidoPage(BasePage):
         passkey_layout.addLayout(passkey_btns)
         layout.addWidget(passkey_group, 1)
 
-        ssh_group = QGroupBox("FIDO2 ile SSH")
+        ssh_group = QGroupBox(QCoreApplication.translate("FidoPage", "FIDO2 ile SSH"))
         ssh_layout = QHBoxLayout(ssh_group)
         ssh_hint = QLabel(
-            "ed25519-sk / ecdsa-sk, resident key ve her kullanımda PIN seçenekleriyle OpenSSH anahtarı oluşturun."
+            QCoreApplication.translate(
+                "FidoPage",
+                "ed25519-sk / ecdsa-sk, resident key ve her kullanımda PIN seçenekleriyle OpenSSH anahtarı oluşturun.",
+            )
         )
         ssh_hint.setObjectName("pageSubtitle")
         ssh_hint.setWordWrap(True)
         ssh_layout.addWidget(ssh_hint, 1)
-        ssh_btn = QPushButton("FIDO2 SSH sihirbazı…")
+        ssh_btn = QPushButton(
+            QCoreApplication.translate("FidoPage", "FIDO2 SSH sihirbazı…")
+        )
         ssh_btn.clicked.connect(self.generate_ssh_key)
         ssh_layout.addWidget(ssh_btn)
         layout.addWidget(ssh_group)
 
-        device_group = QGroupBox("Cihaz bilgileri")
+        device_group = QGroupBox(
+            QCoreApplication.translate("FidoPage", "Cihaz bilgileri")
+        )
         device_layout = QVBoxLayout(device_group)
         self.info = InfoGrid()
         self.versions_v = self.info.add("Protokoller")
-        self.rk_v = self.info.add("Resident key desteği")
+        self.rk_v = self.info.add(
+            QCoreApplication.translate("FidoPage", "Resident key desteği")
+        )
         device_layout.addWidget(self.info)
         device_btns = QHBoxLayout()
-        refresh_btn = QPushButton("Yenile")
+        refresh_btn = QPushButton(QCoreApplication.translate("FidoPage", "Yenile"))
         refresh_btn.clicked.connect(self.refresh)
         device_btns.addWidget(refresh_btn)
-        reset_btn = QPushButton("FIDO sıfırla…")
+        reset_btn = QPushButton(QCoreApplication.translate("FidoPage", "FIDO sıfırla…"))
         reset_btn.setObjectName("danger")
         reset_btn.clicked.connect(self.reset_fido)
         device_btns.addWidget(reset_btn)
@@ -314,25 +403,52 @@ class FidoPage(BasePage):
         self.versions_v.setText(", ".join(info.get("versions", [])) or "—")
         options = info.get("options", {})
         self._pin_set = bool(options.get("clientPin"))
-        self.pin_state_v.setText("Ayarlı" if self._pin_set else "Ayarlı değil")
-        remaining, total = retries
-        self.retries_v.setText(
-            f"{remaining} / {total}" if total is not None else str(remaining)
+        self.pin_state_v.setText(
+            QCoreApplication.translate("FidoPage", "Ayarlı")
+            if self._pin_set
+            else QCoreApplication.translate("FidoPage", "Ayarlı değil")
         )
-        self.rk_v.setText("Evet" if options.get("rk") else "Hayır")
+        remaining, total = retries
+        if remaining is None:
+            self.retries_v.setText("—")
+        else:
+            self.retries_v.setText(
+                QCoreApplication.translate("FidoPage", "{0} / {1}").format(
+                    remaining, total
+                )
+                if total is not None
+                else str(remaining)
+            )
+        self.rk_v.setText(
+            QCoreApplication.translate("FidoPage", "Evet")
+            if options.get("rk")
+            else QCoreApplication.translate("FidoPage", "Hayır")
+        )
 
     def reset_transient(self) -> None:
         self.tree.clear()
         self._pin_set = False
 
-    # -- işlemler --
+    # -- Operations --
 
     def change_pin(self) -> None:
         if self._pin_set:
-            old = ask_secret(self, "FIDO2 PIN değiştir", "Mevcut PIN:", 4, 63)
+            old = ask_secret(
+                self,
+                QCoreApplication.translate("FidoPage", "FIDO2 PIN değiştir"),
+                QCoreApplication.translate("FidoPage", "Mevcut PIN:"),
+                4,
+                63,
+            )
             if old is None:
                 return
-            new = ask_new_secret(self, "FIDO2 PIN değiştir", "Yeni PIN:", 4, 63)
+            new = ask_new_secret(
+                self,
+                QCoreApplication.translate("FidoPage", "FIDO2 PIN değiştir"),
+                QCoreApplication.translate("FidoPage", "Yeni PIN:"),
+                4,
+                63,
+            )
             if new is None:
                 return
 
@@ -342,9 +458,20 @@ class FidoPage(BasePage):
                         with ClientPin(ctap) as client_pin:
                             client_pin.change_pin(old, new)
 
-            self.run_op(op, history_action="FIDO2 PIN değiştir")
+            self.run_op(
+                op,
+                history_action=QCoreApplication.translate(
+                    "FidoPage", "FIDO2 PIN değiştir"
+                ),
+            )
         else:
-            new = ask_new_secret(self, "FIDO2 PIN ayarla", "Yeni PIN:", 4, 63)
+            new = ask_new_secret(
+                self,
+                QCoreApplication.translate("FidoPage", "FIDO2 PIN ayarla"),
+                QCoreApplication.translate("FidoPage", "Yeni PIN:"),
+                4,
+                63,
+            )
             if new is None:
                 return
 
@@ -354,10 +481,21 @@ class FidoPage(BasePage):
                         with ClientPin(ctap) as client_pin:
                             client_pin.set_pin(new)
 
-            self.run_op(op, history_action="FIDO2 PIN ayarla")
+            self.run_op(
+                op,
+                history_action=QCoreApplication.translate(
+                    "FidoPage", "FIDO2 PIN ayarla"
+                ),
+            )
 
     def list_passkeys(self) -> None:
-        pin = ask_secret(self, "Passkey listesi", "FIDO2 PIN:", 4, 63)
+        pin = ask_secret(
+            self,
+            QCoreApplication.translate("FidoPage", "Passkey listesi"),
+            QCoreApplication.translate("FidoPage", "FIDO2 PIN:"),
+            4,
+            63,
+        )
         if pin is None:
             return
         self.run_op(lambda d: _enumerate_credentials(d, pin), self._fill_tree)
@@ -386,34 +524,63 @@ class FidoPage(BasePage):
             else:
                 user = name or display or "(isimsiz)"
             cred_hex = cred["cred_id"].hex()
-            child = QTreeWidgetItem([user, f"{cred_hex[:10]}…{cred_hex[-6:]}"])
+            child = QTreeWidgetItem(
+                [
+                    user,
+                    QCoreApplication.translate("FidoPage", "{0}…{1}").format(
+                        cred_hex[:10], cred_hex[-6:]
+                    ),
+                ]
+            )
             child.setData(0, Qt.ItemDataRole.UserRole, cred)
             rp_item.addChild(child)
         for rp_id, item in rp_items.items():
             count = rp_counts[rp_id]
-            item.setText(1, f"{count} passkey")
+            item.setText(
+                1, QCoreApplication.translate("FidoPage", "{0} passkey").format(count)
+            )
         self.tree.expandAll()
         if not credentials:
-            info_box(self, "Passkey listesi", "Cihazda kayıtlı passkey bulunamadı.")
+            info_box(
+                self,
+                QCoreApplication.translate("FidoPage", "Passkey listesi"),
+                QCoreApplication.translate(
+                    "FidoPage", "Cihazda kayıtlı passkey bulunamadı."
+                ),
+            )
 
     def delete_passkey(self) -> None:
         item = self.tree.currentItem()
         if item is None or item.data(0, Qt.ItemDataRole.UserRole) is None:
-            error_box(self, "Seçim yok", "Listeden bir passkey seçin.")
+            error_box(
+                self,
+                QCoreApplication.translate("FidoPage", "Seçim yok"),
+                QCoreApplication.translate("FidoPage", "Listeden bir passkey seçin."),
+            )
             return
         cred = item.data(0, Qt.ItemDataRole.UserRole)
-        pin = ask_secret(self, "Passkey sil", "FIDO2 PIN:", 4, 63)
+        pin = ask_secret(
+            self,
+            QCoreApplication.translate("FidoPage", "Passkey sil"),
+            QCoreApplication.translate("FidoPage", "FIDO2 PIN:"),
+            4,
+            63,
+        )
         if pin is None:
             return
 
         def ok(credentials) -> None:
-            info_box(self, "Passkey sil", "Passkey silindi.")
+            info_box(
+                self,
+                QCoreApplication.translate("FidoPage", "Passkey sil"),
+                QCoreApplication.translate("FidoPage", "Passkey silindi."),
+            )
             self._fill_tree(credentials)
 
         self.run_op(
             lambda d: _delete_credential(d, pin, cred["cred_id"]),
             ok,
-            history_action="FIDO2 passkey sil",
+            history_action=QCoreApplication.translate("FidoPage", "FIDO2 passkey sil"),
         )
 
     def generate_ssh_key(self) -> None:
@@ -422,24 +589,40 @@ class FidoPage(BasePage):
             return
         values = dialog.values()
         if not values["path"] or not values["comment"] or not values["application"]:
-            error_box(self, "Eksik bilgi", "Kayıt konumu, yorum ve uygulama adı zorunludur.")
+            error_box(
+                self,
+                QCoreApplication.translate("FidoPage", "Eksik bilgi"),
+                QCoreApplication.translate(
+                    "FidoPage", "Kayıt konumu, yorum ve uygulama adı zorunludur."
+                ),
+            )
             return
-        pin = ask_secret(self, "FIDO2 SSH", "FIDO2 PIN:", 4, 63)
+        pin = ask_secret(
+            self,
+            QCoreApplication.translate("FidoPage", "FIDO2 SSH"),
+            QCoreApplication.translate("FidoPage", "FIDO2 PIN:"),
+            4,
+            63,
+        )
         if pin is None:
             return
         self.run_op(
             lambda d: generate_fido_ssh_key(d, values, pin),
             lambda result: FidoSshResultDialog(self, result).exec(),
-            history_action="FIDO2 SSH anahtarı üret",
+            history_action=QCoreApplication.translate(
+                "FidoPage", "FIDO2 SSH anahtarı üret"
+            ),
         )
 
     def reset_fido(self) -> None:
         if not confirm_keyword(
             self,
-            "FIDO sıfırlama",
-            "TÜM FIDO verileri (passkey'ler, PIN) silinecek. Geri alınamaz.\n"
-            "İşlem sırasında anahtarı çıkarıp takmanız istenecek.",
-            "SIFIRLA",
+            QCoreApplication.translate("FidoPage", "FIDO sıfırlama"),
+            QCoreApplication.translate(
+                "FidoPage",
+                "TÜM FIDO verileri (passkey'ler, PIN) silinecek. Geri alınamaz.\nİşlem sırasında anahtarı çıkarıp takmanız istenecek.",
+            ),
+            QCoreApplication.translate("FidoPage", "SIFIRLA"),
         ):
             return
 
@@ -449,4 +632,9 @@ class FidoPage(BasePage):
                 with Ctap2Session(conn) as ctap:
                     ctap.reset()
 
-        self.run_op(op, history_action="FIDO2 uygulamasını sıfırla")
+        self.run_op(
+            op,
+            history_action=QCoreApplication.translate(
+                "FidoPage", "FIDO2 uygulamasını sıfırla"
+            ),
+        )

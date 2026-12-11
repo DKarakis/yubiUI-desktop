@@ -4,14 +4,23 @@ Thanks for helping improve yubiUI. Favor small, focused changes with clear secur
 
 ## Development setup
 
-Requirements: macOS 13+, Python 3.13, and uv.
+The application requires macOS 13+, Python 3.13, and uv. The device-free test suite also runs on Ubuntu CI.
 
 ```bash
-uv sync
-.venv/bin/python main.py
+uv sync --frozen
+uv run --frozen python main.py
 ```
 
-The UI language is Turkish. Preserve the existing light/dark themes, scroll containers, 40 px sidebar rows, and macOS menu/template-icon behavior.
+The UI supports Turkish and English. Source strings remain Turkish, `translations/yubiui_en.ts` contains the English catalog, and the compiled `.qm` file is included in the app. Function and variable names, docstrings, and code comments use English. Preserve the light/dark themes, scroll containers, 40 px sidebar rows, and macOS menu/template-icon behavior.
+
+## Pull request workflow
+
+- Discuss significant behavior or dependency changes in an issue first.
+- Create a focused branch and keep unrelated cleanup out of the change.
+- Link the issue, complete the pull request checklist, and include redacted screenshots for visible UI changes.
+- Keep CI green. A maintainer reviews the change before merge; do not bypass failing checks.
+- Update `CHANGELOG.md` for notable user-facing changes and follow `RELEASING.md` for version releases.
+- Follow the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## Before submitting a change
 
@@ -19,18 +28,36 @@ Run:
 
 ```bash
 uv lock --check
-.venv/bin/python -m compileall -q yubiui main.py smoke_test.py screenshot.py packaging/*.py
-.venv/bin/python smoke_test.py
+uv sync --frozen
+uv run --frozen ruff check .
+uv run --frozen ruff format --check .
+uv run --frozen python packaging/update_translations.py
+git diff --exit-code -- translations yubiui/assets/translations
+uv run --frozen python -m compileall -q yubiui main.py smoke_test.py screenshot.py piv_recovery.py apple_passwords_piv.py packaging/*.py
+uv run --frozen python smoke_test.py
 ```
 
-For UI changes, also inspect both themes with real page data:
+For UI changes, inspect both languages and both themes:
 
 ```bash
-YUBIUI_THEME=dark .venv/bin/python screenshot.py
-YUBIUI_THEME=light .venv/bin/python screenshot.py
+YUBIUI_LANGUAGE=en YUBIUI_THEME=dark uv run --frozen python screenshot.py
+YUBIUI_LANGUAGE=en YUBIUI_THEME=light uv run --frozen python screenshot.py
+YUBIUI_LANGUAGE=tr YUBIUI_THEME=dark uv run --frozen python screenshot.py
+YUBIUI_LANGUAGE=tr YUBIUI_THEME=light uv run --frozen python screenshot.py
 ```
 
+The language menu persists `system`, `en`, or `tr` and applies after restart. `YUBIUI_LANGUAGE` overrides the saved choice for development and screenshots without changing it.
+
 For packaging changes, build and launch `dist/yubiUI.app`, then verify the DMG with `hdiutil verify` and a read-only mount. If direct verification fails on a supported macOS release, record the tool error and validate the mounted image and app signature instead. Review the bundled third-party notices and Qt SBOMs; `yubiui/core/notices.py` requires reviewed versions to match `packaging/licenses` and `NOTICE`.
+
+## Translations
+
+- Wrap user-facing text with `QCoreApplication.translate(context, text)`. Use `QT_TRANSLATE_NOOP` for module/class constants and translate them when displayed.
+- Do not translate dictionary keys, `QSettings` keys, object names, file names, protocol values, or test fixtures.
+- Preserve `{0}`-style placeholders, format specifications, newlines, and technical terms. Do not concatenate translated fragments when a complete sentence is required.
+- Run `uv run --frozen python packaging/update_translations.py` after changing source strings. Edit English translations in `translations/yubiui_en.ts` (Qt Linguist works well), rerun the command, and commit both the `.ts` and generated `.qm` files.
+- Empty/unfinished translations and mismatched placeholders fail validation. English runtime tests cover page titles, dynamic device state, dialogs, OTP selection, quick TOTP, and certificate formatting.
+- Adding another language requires a new catalog, loader/menu entries, and an update to the translation build and CI checks.
 
 ## Device safety
 

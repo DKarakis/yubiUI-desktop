@@ -1,4 +1,4 @@
-"""Ana pencere: kenar çubuğu gezinmesi ve cihaz monitörü bağlantısı."""
+"""Main window: sidebar navigation and device-monitor integration."""
 
 import json
 import sys
@@ -6,8 +6,8 @@ from datetime import datetime
 from html import escape
 from pathlib import Path
 
-from PySide6.QtCore import QSettings, QSize, Qt
-from PySide6.QtGui import QAction, QFontDatabase
+from PySide6.QtCore import QCoreApplication, QSettings, QSize, Qt
+from PySide6.QtGui import QAction, QActionGroup, QFontDatabase
 from PySide6.QtWidgets import (
     QApplication,
     QDialog,
@@ -29,6 +29,7 @@ from ..core import worker
 from ..core.clipboard import clear_pending
 from ..core.diagnostics import device_diagnostics, system_diagnostics
 from ..core.history import HistoryStore
+from ..core.i18n import LANGUAGE_SETTING, selected_language
 from ..core.login_item import LoginItemManager
 from ..core.monitor import DeviceMonitor
 from ..core.ops import with_device
@@ -52,7 +53,9 @@ from .widgets import error_box, info_box
 class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("yubiUI — YubiKey Yönetimi")
+        self.setWindowTitle(
+            QCoreApplication.translate("MainWindow", "yubiUI — YubiKey Yönetimi")
+        )
         self.resize(1100, 760)
         self.history = HistoryStore()
         self.login_item = LoginItemManager()
@@ -84,15 +87,17 @@ class MainWindow(QMainWindow):
         sidebar_layout = QVBoxLayout(sidebar_container)
         sidebar_layout.setContentsMargins(0, 0, 0, 0)
         sidebar_layout.setSpacing(0)
-        brand = QLabel("yubiUI")
+        brand = QLabel(QCoreApplication.translate("MainWindow", "yubiUI"))
         brand.setObjectName("sidebarTitle")
         brand.setContentsMargins(22, 22, 12, 0)
         sidebar_layout.addWidget(brand)
-        brand_subtitle = QLabel("YubiKey Yönetimi")
+        brand_subtitle = QLabel(
+            QCoreApplication.translate("MainWindow", "YubiKey Yönetimi")
+        )
         brand_subtitle.setObjectName("sidebarSubtitle")
         brand_subtitle.setContentsMargins(22, 2, 12, 16)
         sidebar_layout.addWidget(brand_subtitle)
-        section_label = QLabel("UYGULAMALAR")
+        section_label = QLabel(QCoreApplication.translate("MainWindow", "UYGULAMALAR"))
         section_label.setObjectName("sidebarSection")
         section_label.setContentsMargins(22, 0, 12, 8)
         sidebar_layout.addWidget(section_label)
@@ -103,7 +108,9 @@ class MainWindow(QMainWindow):
             self.sidebar.addItem(page.title)
             self.sidebar.item(self.sidebar.count() - 1).setSizeHint(QSize(160, 40))
         sidebar_layout.addWidget(self.sidebar, 1)
-        version_label = QLabel(f"Sürüm {__version__}")
+        version_label = QLabel(
+            QCoreApplication.translate("MainWindow", "Sürüm {0}").format(__version__)
+        )
         version_label.setObjectName("sidebarVersion")
         version_label.setContentsMargins(22, 8, 12, 16)
         sidebar_layout.addWidget(version_label)
@@ -132,23 +139,57 @@ class MainWindow(QMainWindow):
         oath.codeCopied.connect(self._code_copied)
 
     def _build_menus(self) -> None:
-        app_menu = self.menuBar().addMenu("yubiUI")
-        about = QAction("yubiUI Hakkında", self)
+        app_menu = self.menuBar().addMenu(
+            QCoreApplication.translate("MainWindow", "yubiUI")
+        )
+        about = QAction(
+            QCoreApplication.translate("MainWindow", "yubiUI Hakkında"), self
+        )
         about.setMenuRole(QAction.MenuRole.AboutRole)
         about.triggered.connect(self._about)
         app_menu.addAction(about)
-        licenses_action = QAction("Üçüncü Taraf Lisansları…", self)
+        licenses_action = QAction(
+            QCoreApplication.translate("MainWindow", "Üçüncü Taraf Lisansları…"), self
+        )
         licenses_action.triggered.connect(self.show_licenses)
         app_menu.addAction(licenses_action)
+        language_menu = app_menu.addMenu(
+            QCoreApplication.translate("MainWindow", "Dil")
+        )
+        self._language_group = QActionGroup(self)
+        self._language_group.setExclusive(True)
+        self._language_actions = {}
+        current_language = selected_language(self._settings)
+        for code, label in (
+            ("system", QCoreApplication.translate("MainWindow", "Sistem varsayılanı")),
+            ("en", "English"),
+            ("tr", "Türkçe"),
+        ):
+            action = QAction(label, self)
+            action.setCheckable(True)
+            action.setChecked(code == current_language)
+            action.triggered.connect(
+                lambda _checked=False, value=code: self._set_language(value)
+            )
+            self._language_group.addAction(action)
+            language_menu.addAction(action)
+            self._language_actions[code] = action
         app_menu.addSeparator()
         if sys.platform == "darwin":
-            self._login_action = QAction("Başlangıçta aç", self)
+            self._login_action = QAction(
+                QCoreApplication.translate("MainWindow", "Başlangıçta aç"), self
+            )
             self._login_action.setCheckable(True)
             self._login_action.setChecked(self.login_item.is_enabled())
             self._login_action.triggered.connect(self.toggle_login_item)
             app_menu.addAction(self._login_action)
             app_menu.addSeparator()
-        self._hide_after_copy_action = QAction("Kod kopyalanınca pencereyi gizle", self)
+        self._hide_after_copy_action = QAction(
+            QCoreApplication.translate(
+                "MainWindow", "Kod kopyalanınca pencereyi gizle"
+            ),
+            self,
+        )
         self._hide_after_copy_action.setCheckable(True)
         self._hide_after_copy_action.setChecked(
             self._settings.value("ui/hide_after_copy", False, type=bool)
@@ -158,13 +199,17 @@ class MainWindow(QMainWindow):
         )
         app_menu.addAction(self._hide_after_copy_action)
         app_menu.addSeparator()
-        quit_action = QAction("yubiUI'den Çık", self)
+        quit_action = QAction(
+            QCoreApplication.translate("MainWindow", "yubiUI'den Çık"), self
+        )
         quit_action.setMenuRole(QAction.MenuRole.QuitRole)
         quit_action.setShortcut("Ctrl+Q")
         quit_action.triggered.connect(self.request_quit)
         app_menu.addAction(quit_action)
 
-        page_menu = self.menuBar().addMenu("Sayfa")
+        page_menu = self.menuBar().addMenu(
+            QCoreApplication.translate("MainWindow", "Sayfa")
+        )
         for index, page in enumerate(self.pages):
             action = QAction(page.title, self)
             action.setShortcut(f"Ctrl+{index + 1}")
@@ -173,39 +218,63 @@ class MainWindow(QMainWindow):
             )
             page_menu.addAction(action)
 
-        device_menu = self.menuBar().addMenu("Cihaz")
-        recovery = QAction("Kurtarma sihirbazı…", self)
+        device_menu = self.menuBar().addMenu(
+            QCoreApplication.translate("MainWindow", "Cihaz")
+        )
+        recovery = QAction(
+            QCoreApplication.translate("MainWindow", "Kurtarma sihirbazı…"), self
+        )
         recovery.triggered.connect(self.show_recovery_wizard)
         device_menu.addAction(recovery)
-        quick_totp = QAction("Hızlı TOTP…", self)
+        quick_totp = QAction(
+            QCoreApplication.translate("MainWindow", "Hızlı TOTP…"), self
+        )
         quick_totp.setShortcut("Ctrl+K")
         quick_totp.triggered.connect(self.show_quick_totp)
         device_menu.addAction(quick_totp)
-        refresh = QAction("Sayfayı yenile", self)
+        refresh = QAction(
+            QCoreApplication.translate("MainWindow", "Sayfayı yenile"), self
+        )
         refresh.setShortcut("Ctrl+R")
         refresh.triggered.connect(
             lambda _checked=False: self.pages[self.stack.currentIndex()].refresh()
         )
         device_menu.addAction(refresh)
         device_menu.addSeparator()
-        history_action = QAction("İşlem geçmişi…", self)
+        history_action = QAction(
+            QCoreApplication.translate("MainWindow", "İşlem geçmişi…"), self
+        )
         history_action.triggered.connect(self.show_history)
         device_menu.addAction(history_action)
-        self._diagnostics_action = QAction("Tanılama raporu dışa aktar…", self)
+        self._diagnostics_action = QAction(
+            QCoreApplication.translate("MainWindow", "Tanılama raporu dışa aktar…"),
+            self,
+        )
         self._diagnostics_action.triggered.connect(self.export_diagnostics)
         device_menu.addAction(self._diagnostics_action)
+
+    def _set_language(self, language: str) -> None:
+        if language == selected_language(self._settings):
+            return
+        self._settings.setValue(LANGUAGE_SETTING, language)
+        self._settings.sync()
+        info_box(
+            self,
+            QCoreApplication.translate("MainWindow", "Dil"),
+            QCoreApplication.translate(
+                "MainWindow",
+                "Dil değişikliği yubiUI yeniden başlatıldığında uygulanacak.",
+            ),
+        )
 
     def _about(self) -> None:
         QMessageBox.about(
             self,
-            "yubiUI",
-            "yubiUI — YubiKey yönetim arayüzü\n\n"
-            "OATH, PIV, OTP, FIDO2 ve OpenPGP için tek cihaz yönetimi.\n"
-            "Güvenlik denetimi ve gelişmiş cihaz yapılandırması içerir.\n"
-            "yubikit + PySide6 ile geliştirildi.\n\n"
-            "Qt/PySide6, LGPLv3 kapsamında değiştirilebilir paylaşımlı "
-            "kütüphaneler olarak kullanılır. Ayrıntılar Üçüncü Taraf "
-            "Lisansları menüsündedir.",
+            QCoreApplication.translate("MainWindow", "yubiUI"),
+            QCoreApplication.translate(
+                "MainWindow",
+                "yubiUI — YubiKey yönetim arayüzü\n\nOATH, PIV, OTP, FIDO2 ve OpenPGP için tek cihaz yönetimi.\nGüvenlik denetimi ve gelişmiş cihaz yapılandırması içerir.\nyubikit + PySide6 ile geliştirildi.\n\nQt/PySide6, LGPLv3 kapsamında değiştirilebilir paylaşımlı kütüphaneler olarak kullanılır. Ayrıntılar Üçüncü Taraf Lisansları menüsündedir.",
+            ),
         )
 
     def show_licenses(self) -> None:
@@ -219,10 +288,18 @@ class MainWindow(QMainWindow):
             if not path.exists():
                 path = collect()
         if not path.is_file():
-            error_box(self, "Lisanslar", "Üçüncü taraf lisans dosyası bulunamadı.")
+            error_box(
+                self,
+                QCoreApplication.translate("MainWindow", "Lisanslar"),
+                QCoreApplication.translate(
+                    "MainWindow", "Üçüncü taraf lisans dosyası bulunamadı."
+                ),
+            )
             return
         dialog = QDialog(self)
-        dialog.setWindowTitle("Üçüncü Taraf Lisansları")
+        dialog.setWindowTitle(
+            QCoreApplication.translate("MainWindow", "Üçüncü Taraf Lisansları")
+        )
         dialog.resize(800, 650)
         layout = QVBoxLayout(dialog)
         text = QPlainTextEdit(dialog)
@@ -238,11 +315,23 @@ class MainWindow(QMainWindow):
     def _set_status(self, device) -> None:
         theme = current_theme()
         if device is None:
-            dot = f'<span style="color:{theme.offline}">●</span>'
-            self.device_status.setText(f"{dot} YubiKey takılı değil")
+            dot = QCoreApplication.translate(
+                "MainWindow", '<span style="color:{0}">●</span>'
+            ).format(theme.offline)
+            self.device_status.setText(
+                QCoreApplication.translate(
+                    "MainWindow", "{0} YubiKey takılı değil"
+                ).format(dot)
+            )
         else:
-            dot = f'<span style="color:{theme.ok}">●</span>'
-            self.device_status.setText(f"{dot} Bağlı: {escape(device.name)}")
+            dot = QCoreApplication.translate(
+                "MainWindow", '<span style="color:{0}">●</span>'
+            ).format(theme.ok)
+            self.device_status.setText(
+                QCoreApplication.translate("MainWindow", "{0} Bağlı: {1}").format(
+                    dot, escape(device.name)
+                )
+            )
 
     def _page_selected(self, index: int) -> None:
         self.stack.setCurrentIndex(index)
@@ -264,7 +353,11 @@ class MainWindow(QMainWindow):
         def fail(message: str) -> None:
             self._login_action.setEnabled(True)
             self._login_action.setChecked(self.login_item.is_enabled())
-            error_box(self, "Başlangıçta açma", message)
+            error_box(
+                self,
+                QCoreApplication.translate("MainWindow", "Başlangıçta açma"),
+                message,
+            )
 
         worker.run_task(lambda: self.login_item.set_enabled(checked), done, fail)
 
@@ -299,7 +392,9 @@ class MainWindow(QMainWindow):
 
         def fail(message: str) -> None:
             self._diagnostics_action.setEnabled(True)
-            error_box(self, "Tanılama", message)
+            error_box(
+                self, QCoreApplication.translate("MainWindow", "Tanılama"), message
+            )
 
         worker.run_task(
             lambda: with_device(device.fingerprint, device_diagnostics), ok, fail
@@ -308,7 +403,10 @@ class MainWindow(QMainWindow):
     def _save_diagnostics(self, report: dict) -> None:
         default_name = f"yubiui-diagnostics-{datetime.now():%Y%m%d-%H%M%S}.json"
         path, _ = QFileDialog.getSaveFileName(
-            self, "Tanılama raporunu kaydet", default_name, "JSON (*.json)"
+            self,
+            QCoreApplication.translate("MainWindow", "Tanılama raporunu kaydet"),
+            default_name,
+            QCoreApplication.translate("MainWindow", "JSON (*.json)"),
         )
         if not path:
             return
@@ -318,9 +416,21 @@ class MainWindow(QMainWindow):
                 encoding="utf-8",
             )
         except OSError as exc:
-            error_box(self, "Tanılama", f"Rapor kaydedilemedi: {exc}")
+            error_box(
+                self,
+                QCoreApplication.translate("MainWindow", "Tanılama"),
+                QCoreApplication.translate(
+                    "MainWindow", "Rapor kaydedilemedi: {0}"
+                ).format(exc),
+            )
             return
-        info_box(self, "Tanılama", f"Rapor kaydedildi:\n{path}")
+        info_box(
+            self,
+            QCoreApplication.translate("MainWindow", "Tanılama"),
+            QCoreApplication.translate("MainWindow", "Rapor kaydedildi:\n{0}").format(
+                path
+            ),
+        )
 
     def request_quit(self) -> None:
         if self._shutting_down:
@@ -329,7 +439,7 @@ class MainWindow(QMainWindow):
         self.shutdown(lambda _completed: QApplication.instance().quit())
 
     def shutdown(self, on_complete=None) -> None:
-        """Geçici verileri temizle; devam eden cihaz işini GUI'de bekletme."""
+        """Clear transient data without blocking the GUI on active device work."""
         if self._shutting_down:
             return
         self._shutting_down = True

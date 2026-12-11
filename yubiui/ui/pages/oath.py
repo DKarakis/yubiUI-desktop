@@ -1,11 +1,18 @@
-"""OATH sayfası: TOTP/HOTP hesapları, kodlar ve erişim parolası."""
+"""OATH page: TOTP/HOTP accounts, codes, and access passwords."""
 
 import base64
 import hashlib
 import time
 
 import zxingcpp
-from PySide6.QtCore import QSettings, Qt, QTimer, Signal
+from PySide6.QtCore import (
+    QT_TRANSLATE_NOOP,
+    QCoreApplication,
+    QSettings,
+    Qt,
+    QTimer,
+    Signal,
+)
 from PySide6.QtGui import QFontDatabase, QImage
 from PySide6.QtWidgets import (
     QAbstractItemView,
@@ -47,7 +54,7 @@ from .base import BasePage
 def decode_otpauth_qr(path: str) -> str:
     image = QImage(path)
     if image.isNull():
-        raise ValueError("Görsel açılamadı.")
+        raise ValueError(QCoreApplication.translate("oath", "Görsel açılamadı."))
     gray = image.convertToFormat(QImage.Format.Format_Grayscale8)
     width, height = gray.width(), gray.height()
     stride = gray.bytesPerLine()
@@ -58,7 +65,11 @@ def decode_otpauth_qr(path: str) -> str:
         formats=zxingcpp.BarcodeFormat.QRCode,
     )
     if barcode is None or not barcode.text.startswith("otpauth://"):
-        raise ValueError("Görselde geçerli bir otpauth:// QR kodu bulunamadı.")
+        raise ValueError(
+            QCoreApplication.translate(
+                "oath", "Görselde geçerli bir otpauth:// QR kodu bulunamadı."
+            )
+        )
     return barcode.text
 
 
@@ -112,7 +123,11 @@ def _authorized(device, access_key: bytes | None, fn):
         with OathSession(conn) as oath:
             if oath.locked:
                 if access_key is None:
-                    raise RuntimeError("Önce OATH erişim parolasıyla kilidi açın.")
+                    raise RuntimeError(
+                        QCoreApplication.translate(
+                            "oath", "Önce OATH erişim parolasıyla kilidi açın."
+                        )
+                    )
                 oath.validate(access_key)
             return fn(oath)
 
@@ -120,61 +135,108 @@ def _authorized(device, access_key: bytes | None, fn):
 def _parse_base32(text: str) -> bytes:
     cleaned = "".join(text.split()).replace("-", "").upper()
     if not cleaned:
-        raise ValueError("Base32 secret boş olamaz.")
+        raise ValueError(
+            QCoreApplication.translate("oath", "Base32 secret boş olamaz.")
+        )
     try:
         return base64.b32decode(cleaned + "=" * (-len(cleaned) % 8), casefold=True)
     except Exception:
-        raise ValueError("Secret geçerli Base32 biçiminde değil.") from None
+        raise ValueError(
+            QCoreApplication.translate("oath", "Secret geçerli Base32 biçiminde değil.")
+        ) from None
 
 
 class AddCredentialDialog(QDialog):
     def __init__(self, parent: QWidget):
         super().__init__(parent)
-        self.setWindowTitle("OATH hesabı ekle")
+        self.setWindowTitle(
+            QCoreApplication.translate("AddCredentialDialog", "OATH hesabı ekle")
+        )
         self.resize(560, 540)
         layout = QVBoxLayout(self)
 
-        uri_group = QGroupBox("QR kod veya otpauth:// URI")
+        uri_group = QGroupBox(
+            QCoreApplication.translate(
+                "AddCredentialDialog", "QR kod veya otpauth:// URI"
+            )
+        )
         uri_layout = QVBoxLayout(uri_group)
         self.uri = QPlainTextEdit()
-        self.uri.setPlaceholderText("otpauth://totp/Example:user?secret=...")
+        self.uri.setPlaceholderText(
+            QCoreApplication.translate(
+                "AddCredentialDialog", "otpauth://totp/Example:user?secret=..."
+            )
+        )
         self.uri.setMaximumHeight(76)
         uri_layout.addWidget(self.uri)
-        qr_btn = QPushButton("QR görseli seç…")
+        qr_btn = QPushButton(
+            QCoreApplication.translate("AddCredentialDialog", "QR görseli seç…")
+        )
         qr_btn.clicked.connect(self._select_qr)
         uri_layout.addWidget(qr_btn, 0, Qt.AlignmentFlag.AlignLeft)
         layout.addWidget(uri_group)
 
-        manual_group = QGroupBox("Veya elle gir")
+        manual_group = QGroupBox(
+            QCoreApplication.translate("AddCredentialDialog", "Veya elle gir")
+        )
         form = QFormLayout(manual_group)
         self.issuer = QLineEdit()
-        form.addRow("Sağlayıcı:", self.issuer)
+        form.addRow(
+            QCoreApplication.translate("AddCredentialDialog", "Sağlayıcı:"), self.issuer
+        )
         self.name = QLineEdit()
-        self.name.setPlaceholderText("örn. kullanici@example.com")
-        form.addRow("Hesap adı:", self.name)
+        self.name.setPlaceholderText(
+            QCoreApplication.translate(
+                "AddCredentialDialog", "örn. kullanici@example.com"
+            )
+        )
+        form.addRow(
+            QCoreApplication.translate("AddCredentialDialog", "Hesap adı:"), self.name
+        )
         self.secret = QLineEdit()
         self.secret.setEchoMode(QLineEdit.EchoMode.Password)
-        form.addRow("Base32 secret:", self.secret)
+        form.addRow(
+            QCoreApplication.translate("AddCredentialDialog", "Base32 secret:"),
+            self.secret,
+        )
         self.oath_type = QComboBox()
         self.oath_type.addItems(["TOTP", "HOTP"])
-        form.addRow("Tip:", self.oath_type)
+        form.addRow(
+            QCoreApplication.translate("AddCredentialDialog", "Tip:"), self.oath_type
+        )
         self.algorithm = QComboBox()
         self.algorithm.addItems(["SHA1", "SHA256", "SHA512"])
-        form.addRow("Algoritma:", self.algorithm)
+        form.addRow(
+            QCoreApplication.translate("AddCredentialDialog", "Algoritma:"),
+            self.algorithm,
+        )
         self.digits = QSpinBox()
         self.digits.setRange(6, 8)
         self.digits.setValue(DEFAULT_DIGITS)
-        form.addRow("Hane:", self.digits)
+        form.addRow(
+            QCoreApplication.translate("AddCredentialDialog", "Hane:"), self.digits
+        )
         self.period = QSpinBox()
         self.period.setRange(1, 300)
         self.period.setValue(DEFAULT_PERIOD)
-        form.addRow("TOTP periyodu (sn):", self.period)
+        form.addRow(
+            QCoreApplication.translate("AddCredentialDialog", "TOTP periyodu (sn):"),
+            self.period,
+        )
         self.counter = QSpinBox()
         self.counter.setRange(0, 2_147_483_647)
-        form.addRow("HOTP sayacı:", self.counter)
+        form.addRow(
+            QCoreApplication.translate("AddCredentialDialog", "HOTP sayacı:"),
+            self.counter,
+        )
         layout.addWidget(manual_group)
 
-        self.touch = QCheckBox("Her kod üretiminde YubiKey'e dokunmayı zorunlu kıl")
+        self.touch = QCheckBox(
+            QCoreApplication.translate(
+                "AddCredentialDialog",
+                "Her kod üretiminde YubiKey'e dokunmayı zorunlu kıl",
+            )
+        )
         layout.addWidget(self.touch)
         buttons = QDialogButtonBox(
             QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel
@@ -185,14 +247,23 @@ class AddCredentialDialog(QDialog):
 
     def _select_qr(self) -> None:
         path, _ = QFileDialog.getOpenFileName(
-            self, "QR görseli seç", "", "Görseller (*.png *.jpg *.jpeg *.bmp *.webp)"
+            self,
+            QCoreApplication.translate("AddCredentialDialog", "QR görseli seç"),
+            "",
+            QCoreApplication.translate(
+                "AddCredentialDialog", "Görseller (*.png *.jpg *.jpeg *.bmp *.webp)"
+            ),
         )
         if not path:
             return
         try:
             self.uri.setPlainText(decode_otpauth_qr(path))
         except ValueError as exc:
-            error_box(self, "QR okunamadı", str(exc))
+            error_box(
+                self,
+                QCoreApplication.translate("AddCredentialDialog", "QR okunamadı"),
+                str(exc),
+            )
 
     def values(self):
         uri = self.uri.toPlainText().strip()
@@ -201,7 +272,11 @@ class AddCredentialDialog(QDialog):
                 data = CredentialData.parse_uri(uri)
             else:
                 if not self.name.text().strip():
-                    raise ValueError("Hesap adı boş olamaz.")
+                    raise ValueError(
+                        QCoreApplication.translate(
+                            "AddCredentialDialog", "Hesap adı boş olamaz."
+                        )
+                    )
                 data = CredentialData(
                     name=self.name.text().strip(),
                     issuer=self.issuer.text().strip() or None,
@@ -213,20 +288,28 @@ class AddCredentialDialog(QDialog):
                     counter=self.counter.value(),
                 )
         except (KeyError, TypeError, ValueError) as exc:
-            raise ValueError(f"OATH bilgileri okunamadı: {exc}") from None
+            raise ValueError(
+                QCoreApplication.translate(
+                    "AddCredentialDialog", "OATH bilgileri okunamadı: {0}"
+                ).format(exc)
+            ) from None
         return data, self.touch.isChecked()
 
 
 class RenameDialog(QDialog):
     def __init__(self, parent: QWidget, issuer: str, name: str):
         super().__init__(parent)
-        self.setWindowTitle("OATH hesabını yeniden adlandır")
+        self.setWindowTitle(
+            QCoreApplication.translate("RenameDialog", "OATH hesabını yeniden adlandır")
+        )
         layout = QVBoxLayout(self)
         form = QFormLayout()
         self.issuer = QLineEdit(issuer)
         self.name = QLineEdit(name)
-        form.addRow("Sağlayıcı:", self.issuer)
-        form.addRow("Hesap adı:", self.name)
+        form.addRow(
+            QCoreApplication.translate("RenameDialog", "Sağlayıcı:"), self.issuer
+        )
+        form.addRow(QCoreApplication.translate("RenameDialog", "Hesap adı:"), self.name)
         layout.addLayout(form)
         buttons = QDialogButtonBox(
             QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel
@@ -237,8 +320,10 @@ class RenameDialog(QDialog):
 
 
 class OathPage(BasePage):
-    title = "Authenticator"
-    subtitle = "YubiKey üzerindeki TOTP/HOTP hesapları ve tek kullanımlık kodlar"
+    title = QT_TRANSLATE_NOOP("OathPage", "Authenticator")
+    subtitle = QT_TRANSLATE_NOOP(
+        "OathPage", "YubiKey üzerindeki TOTP/HOTP hesapları ve tek kullanımlık kodlar"
+    )
     stateChanged = Signal()
     codeCopied = Signal()
 
@@ -250,31 +335,43 @@ class OathPage(BasePage):
         self._settings = QSettings("yubiUI", "yubiUI")
         self._favorites = set(self._settings.value("oath/favorites", [], type=list))
 
-        status_group = QGroupBox("OATH erişimi")
+        status_group = QGroupBox(QCoreApplication.translate("OathPage", "OATH erişimi"))
         status_layout = QHBoxLayout(status_group)
         self.status = QLabel("—")
         self.status.setWordWrap(True)
         status_layout.addWidget(self.status, 1)
-        unlock_btn = QPushButton("Kilidi aç…")
+        unlock_btn = QPushButton(QCoreApplication.translate("OathPage", "Kilidi aç…"))
         unlock_btn.clicked.connect(self.unlock)
         status_layout.addWidget(unlock_btn)
-        password_btn = QPushButton("Parola ayarla / değiştir…")
+        password_btn = QPushButton(
+            QCoreApplication.translate("OathPage", "Parola ayarla / değiştir…")
+        )
         password_btn.clicked.connect(self.set_password)
         status_layout.addWidget(password_btn)
-        remove_password_btn = QPushButton("Parolayı kaldır…")
+        remove_password_btn = QPushButton(
+            QCoreApplication.translate("OathPage", "Parolayı kaldır…")
+        )
         remove_password_btn.clicked.connect(self.remove_password)
         status_layout.addWidget(remove_password_btn)
         layout.addWidget(status_group)
 
-        accounts_group = QGroupBox("Hesaplar")
+        accounts_group = QGroupBox(QCoreApplication.translate("OathPage", "Hesaplar"))
         accounts_layout = QVBoxLayout(accounts_group)
         self.search = QLineEdit()
-        self.search.setPlaceholderText("Sağlayıcı veya hesap ara…")
+        self.search.setPlaceholderText(
+            QCoreApplication.translate("OathPage", "Sağlayıcı veya hesap ara…")
+        )
         self.search.textChanged.connect(self._filter_rows)
         accounts_layout.addWidget(self.search)
         self.table = QTableWidget(0, 5)
         self.table.setHorizontalHeaderLabels(
-            ["Hesap", "Tip", "Kod", "Süre", "Dokunma"]
+            [
+                QCoreApplication.translate("OathPage", "Hesap"),
+                QCoreApplication.translate("OathPage", "Tip"),
+                QCoreApplication.translate("OathPage", "Kod"),
+                QCoreApplication.translate("OathPage", "Süre"),
+                QCoreApplication.translate("OathPage", "Dokunma"),
+            ]
         )
         header = self.table.horizontalHeader()
         header.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
@@ -292,26 +389,47 @@ class OathPage(BasePage):
 
         rows = [
             [
-                ("Hesap ekle…", self.add_credential),
-                ("Yeniden adlandır…", self.rename_credential),
-                ("Sil…", self.delete_credential),
+                (
+                    QCoreApplication.translate("OathPage", "Hesap ekle…"),
+                    self.add_credential,
+                ),
+                (
+                    QCoreApplication.translate("OathPage", "Yeniden adlandır…"),
+                    self.rename_credential,
+                ),
+                (
+                    QCoreApplication.translate("OathPage", "Sil…"),
+                    self.delete_credential,
+                ),
             ],
             [
-                ("Kod üret", self.calculate_selected),
-                ("Kodu kopyala", self.copy_code),
-                ("Favori / favoriden çıkar", self.toggle_favorite),
-                ("Yenile", self.refresh),
+                (
+                    QCoreApplication.translate("OathPage", "Kod üret"),
+                    self.calculate_selected,
+                ),
+                (
+                    QCoreApplication.translate("OathPage", "Kodu kopyala"),
+                    self.copy_code,
+                ),
+                (
+                    QCoreApplication.translate("OathPage", "Favori / favoriden çıkar"),
+                    self.toggle_favorite,
+                ),
+                (QCoreApplication.translate("OathPage", "Yenile"), self.refresh),
             ],
         ]
         for entries in rows:
             row = QHBoxLayout()
             for text, handler in entries:
                 btn = QPushButton(text)
-                if text == "Kod üret":
+                if text == QCoreApplication.translate("OathPage", "Kod üret"):
                     self.calculate_btn = btn
-                if text in ("Hesap ekle…", "Kod üret"):
+                if text in (
+                    QCoreApplication.translate("OathPage", "Hesap ekle…"),
+                    QCoreApplication.translate("OathPage", "Kod üret"),
+                ):
                     btn.setObjectName("primary")
-                if text == "Sil…":
+                if text == QCoreApplication.translate("OathPage", "Sil…"):
                     btn.setObjectName("danger")
                 btn.clicked.connect(handler)
                 row.addWidget(btn)
@@ -341,13 +459,24 @@ class OathPage(BasePage):
         self._locked = state["locked"]
         self._credentials = state["credentials"]
         if state["locked"]:
-            self.status.setText("OATH erişim parolası ayarlı; hesaplar kilitli.")
+            self.status.setText(
+                QCoreApplication.translate(
+                    "OathPage", "OATH erişim parolası ayarlı; hesaplar kilitli."
+                )
+            )
         elif state["has_key"]:
             self.status.setText(
-                "Bu oturumda kilit açık. Parola yalnızca bellekte tutulur ve cihaz çıkınca unutulur."
+                QCoreApplication.translate(
+                    "OathPage",
+                    "Bu oturumda kilit açık. Parola yalnızca bellekte tutulur ve cihaz çıkınca unutulur.",
+                )
             )
         else:
-            self.status.setText("Erişim parolası yok; hesaplar okunabilir.")
+            self.status.setText(
+                QCoreApplication.translate(
+                    "OathPage", "Erişim parolası yok; hesaplar okunabilir."
+                )
+            )
         self._fill_table()
         self.stateChanged.emit()
 
@@ -375,7 +504,9 @@ class OathPage(BasePage):
         )
         self.table.setRowCount(len(credentials))
         for row, credential in enumerate(credentials):
-            favorite = "★ " if self._credential_id(credential) in self._favorites else ""
+            favorite = (
+                "★ " if self._credential_id(credential) in self._favorites else ""
+            )
             label = credential["name"]
             if credential["issuer"]:
                 label = f"{credential['issuer']} · {label}"
@@ -384,7 +515,9 @@ class OathPage(BasePage):
                 credential["type"],
                 credential["code"] or "—",
                 "—",
-                "Gerekli" if credential["touch"] else "—",
+                QCoreApplication.translate("OathPage", "Gerekli")
+                if credential["touch"]
+                else "—",
             ]
             for col, value in enumerate(values):
                 item = QTableWidgetItem(value)
@@ -403,7 +536,9 @@ class OathPage(BasePage):
         needle = self.search.text().strip().lower()
         for row in range(self.table.rowCount()):
             item = self.table.item(row, 0)
-            self.table.setRowHidden(row, bool(needle) and needle not in item.text().lower())
+            self.table.setRowHidden(
+                row, bool(needle) and needle not in item.text().lower()
+            )
 
     def _tick(self) -> None:
         now = int(time.time())
@@ -416,7 +551,9 @@ class OathPage(BasePage):
             valid_to = credential["valid_to"]
             if valid_to:
                 remaining = max(0, valid_to - now)
-                self.table.item(row, 3).setText(f"{remaining} sn")
+                self.table.item(row, 3).setText(
+                    QCoreApplication.translate("OathPage", "{0} sn").format(remaining)
+                )
                 if remaining == 0:
                     self.table.item(row, 2).setText("—")
                     credential["valid_to"] = 0
@@ -428,12 +565,20 @@ class OathPage(BasePage):
     def _selected(self) -> dict | None:
         row = self.table.currentRow()
         if row < 0:
-            error_box(self, "Seçim yok", "Önce bir OATH hesabı seçin.")
+            error_box(
+                self,
+                QCoreApplication.translate("OathPage", "Seçim yok"),
+                QCoreApplication.translate("OathPage", "Önce bir OATH hesabı seçin."),
+            )
             return None
         return self.table.item(row, 0).data(Qt.ItemDataRole.UserRole)
 
     def unlock(self) -> None:
-        password = ask_secret(self, "OATH kilidini aç", "OATH erişim parolası:")
+        password = ask_secret(
+            self,
+            QCoreApplication.translate("OathPage", "OATH kilidini aç"),
+            QCoreApplication.translate("OathPage", "OATH erişim parolası:"),
+        )
         if password is None:
             return
 
@@ -444,14 +589,24 @@ class OathPage(BasePage):
         self.run_op(lambda d: _unlock(d, password), ok)
 
     def set_password(self) -> None:
-        new = ask_new_secret(self, "OATH parolası", "Yeni erişim parolası:", 1, 127)
+        new = ask_new_secret(
+            self,
+            QCoreApplication.translate("OathPage", "OATH parolası"),
+            QCoreApplication.translate("OathPage", "Yeni erişim parolası:"),
+            1,
+            127,
+        )
         if new is None:
             return
 
         def op(device):
             def work(oath):
                 if oath.has_key and self._access_key is None:
-                    raise RuntimeError("Önce mevcut parolayla OATH kilidini açın.")
+                    raise RuntimeError(
+                        QCoreApplication.translate(
+                            "OathPage", "Önce mevcut parolayla OATH kilidini açın."
+                        )
+                    )
                 key = oath.derive_key(new)
                 oath.set_key(key)
                 return key
@@ -460,13 +615,29 @@ class OathPage(BasePage):
 
         def ok(key) -> None:
             self._access_key = key
-            info_box(self, "OATH", "Erişim parolası güncellendi.")
+            info_box(
+                self,
+                QCoreApplication.translate("OathPage", "OATH"),
+                QCoreApplication.translate("OathPage", "Erişim parolası güncellendi."),
+            )
             self.refresh()
 
-        self.run_op(op, ok, history_action="OATH erişim parolasını değiştir")
+        self.run_op(
+            op,
+            ok,
+            history_action=QCoreApplication.translate(
+                "OathPage", "OATH erişim parolasını değiştir"
+            ),
+        )
 
     def remove_password(self) -> None:
-        if not confirm(self, "OATH parolasını kaldır", "Hesapların parola koruması kaldırılsın mı?"):
+        if not confirm(
+            self,
+            QCoreApplication.translate("OathPage", "OATH parolasını kaldır"),
+            QCoreApplication.translate(
+                "OathPage", "Hesapların parola koruması kaldırılsın mı?"
+            ),
+        ):
             return
 
         def op(device):
@@ -474,10 +645,20 @@ class OathPage(BasePage):
 
         def ok(_result) -> None:
             self._access_key = None
-            info_box(self, "OATH", "Erişim parolası kaldırıldı.")
+            info_box(
+                self,
+                QCoreApplication.translate("OathPage", "OATH"),
+                QCoreApplication.translate("OathPage", "Erişim parolası kaldırıldı."),
+            )
             self.refresh()
 
-        self.run_op(op, ok, history_action="OATH erişim parolasını kaldır")
+        self.run_op(
+            op,
+            ok,
+            history_action=QCoreApplication.translate(
+                "OathPage", "OATH erişim parolasını kaldır"
+            ),
+        )
 
     def add_credential(self) -> None:
         dialog = AddCredentialDialog(self)
@@ -486,7 +667,11 @@ class OathPage(BasePage):
         try:
             data, touch = dialog.values()
         except ValueError as exc:
-            error_box(self, "Geçersiz OATH bilgisi", str(exc))
+            error_box(
+                self,
+                QCoreApplication.translate("OathPage", "Geçersiz OATH bilgisi"),
+                str(exc),
+            )
             return
 
         def op(device):
@@ -496,7 +681,10 @@ class OathPage(BasePage):
                 lambda oath: oath.put_credential(data, touch_required=touch),
             )
 
-        self.run_op(op, history_action="OATH hesabı ekle")
+        self.run_op(
+            op,
+            history_action=QCoreApplication.translate("OathPage", "OATH hesabı ekle"),
+        )
 
     def rename_credential(self) -> None:
         credential = self._selected()
@@ -507,7 +695,11 @@ class OathPage(BasePage):
             return
         name = dialog.name.text().strip()
         if not name:
-            error_box(self, "Eksik bilgi", "Hesap adı boş olamaz.")
+            error_box(
+                self,
+                QCoreApplication.translate("OathPage", "Eksik bilgi"),
+                QCoreApplication.translate("OathPage", "Hesap adı boş olamaz."),
+            )
             return
 
         def op(device):
@@ -519,7 +711,12 @@ class OathPage(BasePage):
                 ),
             )
 
-        self.run_op(op, history_action="OATH hesabını yeniden adlandır")
+        self.run_op(
+            op,
+            history_action=QCoreApplication.translate(
+                "OathPage", "OATH hesabını yeniden adlandır"
+            ),
+        )
 
     def delete_credential(self) -> None:
         credential = self._selected()
@@ -527,8 +724,10 @@ class OathPage(BasePage):
             return
         if not confirm(
             self,
-            "OATH hesabını sil",
-            f"{credential['name']} hesabı cihazdan silinsin mi? Bu işlem geri alınamaz.",
+            QCoreApplication.translate("OathPage", "OATH hesabını sil"),
+            QCoreApplication.translate(
+                "OathPage", "{0} hesabı cihazdan silinsin mi? Bu işlem geri alınamaz."
+            ).format(credential["name"]),
             danger=True,
         ):
             return
@@ -540,7 +739,9 @@ class OathPage(BasePage):
                 lambda oath: oath.delete_credential(credential["id"]),
             )
 
-        self.run_op(op, history_action="OATH hesabı sil")
+        self.run_op(
+            op, history_action=QCoreApplication.translate("OathPage", "OATH hesabı sil")
+        )
 
     def calculate_selected(self) -> None:
         credential = self._selected()
@@ -587,7 +788,7 @@ class OathPage(BasePage):
                     self.table.setCurrentCell(row, 0)
                     current_credential = current
                     break
-            self.status.setText("Kod üretildi.")
+            self.status.setText(QCoreApplication.translate("OathPage", "Kod üretildi."))
             self._tick()
             self.stateChanged.emit()
             if copy_after and current_credential is not None:
@@ -596,11 +797,17 @@ class OathPage(BasePage):
         if self.is_connected and not self.is_busy:
             touch = credential["touch"]
             self.status.setText(
-                "YubiKey'e dokunun; kod üretiliyor."
+                QCoreApplication.translate(
+                    "OathPage", "YubiKey'e dokunun; kod üretiliyor."
+                )
                 if touch
-                else "Kod üretiliyor…"
+                else QCoreApplication.translate("OathPage", "Kod üretiliyor…")
             )
-            self.calculate_btn.setText("Dokunun…" if touch else "Üretiliyor…")
+            self.calculate_btn.setText(
+                QCoreApplication.translate("OathPage", "Dokunun…")
+                if touch
+                else QCoreApplication.translate("OathPage", "Üretiliyor…")
+            )
             self.run_op(
                 op,
                 ok,
@@ -610,28 +817,35 @@ class OathPage(BasePage):
             )
 
     def _calculate_finished(self) -> None:
-        self.calculate_btn.setText("Kod üret")
+        self.calculate_btn.setText(QCoreApplication.translate("OathPage", "Kod üret"))
 
     def _calculate_failed(self, _message: str) -> None:
-        self.status.setText("Kod üretilemedi.")
+        self.status.setText(QCoreApplication.translate("OathPage", "Kod üretilemedi."))
 
     def copy_code(self) -> None:
         credential = self._selected()
         if credential is None:
             return
         if not credential["code"] or (
-            credential["type"] == "TOTP"
-            and credential["valid_to"] <= int(time.time())
+            credential["type"] == "TOTP" and credential["valid_to"] <= int(time.time())
         ):
-            error_box(self, "Kod yok", "Önce 'Kod üret' ile geçerli bir kod üretin.")
+            error_box(
+                self,
+                QCoreApplication.translate("OathPage", "Kod yok"),
+                QCoreApplication.translate(
+                    "OathPage", "Önce 'Kod üret' ile geçerli bir kod üretin."
+                ),
+            )
             return
         self._copy_credential(credential)
 
     def _copy_credential(self, credential: dict) -> None:
         delay = copy_one_time_code(credential["code"], credential["valid_to"])
         self.status.setText(
-            f"{credential['name']} için kod panoya kopyalandı; "
-            f"{delay} saniye sonra pano temizlenecek."
+            QCoreApplication.translate(
+                "OathPage",
+                "{0} için kod panoya kopyalandı; {1} saniye sonra pano temizlenecek.",
+            ).format(credential["name"], delay)
         )
         self.codeCopied.emit()
 

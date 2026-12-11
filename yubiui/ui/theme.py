@@ -1,11 +1,10 @@
-"""Açık/koyu tema tanımları ve stil üretimi.
+"""Light/dark theme definitions and stylesheet generation.
 
-Renkler elle ayarlanmıştır; macOS koyu modunda `palette()` rol referanslarının
-soluk sonuç vermesi nedeniyle somut renkler kullanılır. Sistem teması
-değiştiğinde ``apply_theme`` yeniden çağrılarak anlık geçiş yapılır.
+Colors are explicitly tuned because macOS dark mode can produce poor contrast
+with ``palette()`` role references. ``apply_theme`` is called again when the
+system theme changes.
 
-Geliştirme/test için ``YUBIUI_THEME=dark|light`` ortam değişkeniyle tema
-zorlanabilir.
+For development and testing, ``YUBIUI_THEME=dark|light`` overrides the theme.
 """
 
 import os

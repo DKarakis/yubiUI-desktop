@@ -1,10 +1,10 @@
-"""Ortak UI yardımcıları: diyaloglar, bilgi ızgarası, klavye tarama kodları."""
+"""Shared UI helpers: dialogs, information grids, and keyboard scan codes."""
 
 from __future__ import annotations
 
 import sys
 
-from PySide6.QtCore import Qt, QUrl
+from PySide6.QtCore import QT_TRANSLATE_NOOP, QCoreApplication, Qt, QUrl
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (
     QDialog,
@@ -23,9 +23,7 @@ MODHEX_ALPHABET = "cbdefghijklnrtuv"
 
 
 def to_modhex(data: bytes) -> str:
-    return "".join(
-        MODHEX_ALPHABET[b >> 4] + MODHEX_ALPHABET[b & 0xF] for b in data
-    )
+    return "".join(MODHEX_ALPHABET[b >> 4] + MODHEX_ALPHABET[b & 0xF] for b in data)
 
 
 INPUT_MONITORING_SETTINGS_URL = (
@@ -43,26 +41,31 @@ def _is_hid_permission_error(message: str) -> bool:
 def _macos_permission_dialog(parent: QWidget, message: str) -> QMessageBox:
     dialog = QMessageBox(
         QMessageBox.Icon.Warning,
-        "macOS cihaz izni gerekli",
-        "macOS, yubiUI'nin YubiKey USB HID (OTP/FIDO) erişimini engelledi.",
+        QCoreApplication.translate("Widgets", "macOS cihaz izni gerekli"),
+        QCoreApplication.translate(
+            "Widgets",
+            "macOS, yubiUI'nin YubiKey USB HID (OTP/FIDO) erişimini engelledi.",
+        ),
         parent=parent,
     )
     dialog.setInformativeText(
-        "Bu özellikleri kullanmak için Sistem Ayarları → Gizlilik ve Güvenlik → "
-        "Girdi İzleme bölümünde yubiUI'ye izin verin. Ardından uygulamayı ⌘Q ile "
-        "tamamen kapatıp yeniden açın.\n\n"
-        "yubiUI genel bir klavye dinleyicisi kullanmaz. İzin vermezseniz Authenticator "
-        "ve PIV gibi akıllı kart özelliklerini kullanmaya devam edebilirsiniz."
+        QCoreApplication.translate(
+            "Widgets",
+            "Bu özellikleri kullanmak için Sistem Ayarları → Gizlilik ve Güvenlik → Girdi İzleme bölümünde yubiUI'ye izin verin. Ardından uygulamayı ⌘Q ile tamamen kapatıp yeniden açın.\n\nyubiUI genel bir klavye dinleyicisi kullanmaz. İzin vermezseniz Authenticator ve PIV gibi akıllı kart özelliklerini kullanmaya devam edebilirsiniz.",
+        )
     )
     dialog.setDetailedText(message)
     settings_button = dialog.addButton(
-        "Sistem Ayarları'nı aç", QMessageBox.ButtonRole.ActionRole
+        QCoreApplication.translate("Widgets", "Sistem Ayarları'nı aç"),
+        QMessageBox.ButtonRole.ActionRole,
     )
     settings_button.clicked.connect(
         lambda: QDesktopServices.openUrl(QUrl(INPUT_MONITORING_SETTINGS_URL))
     )
     dialog.addButton(QMessageBox.StandardButton.Close)
-    dialog.button(QMessageBox.StandardButton.Close).setText("Kapat")
+    dialog.button(QMessageBox.StandardButton.Close).setText(
+        QCoreApplication.translate("Widgets", "Kapat")
+    )
     dialog.setDefaultButton(QMessageBox.StandardButton.Close)
     return dialog
 
@@ -89,13 +92,19 @@ def confirm(parent: QWidget, title: str, text: str, danger: bool = False) -> boo
     )
     box.setDefaultButton(QMessageBox.StandardButton.Cancel)
     if danger:
-        box.button(QMessageBox.StandardButton.Ok).setText("Evet, devam et")
-    return box.exec() == QMessageBox.DialogCode.Accepted
+        box.button(QMessageBox.StandardButton.Ok).setText(
+            QCoreApplication.translate("Widgets", "Evet, devam et")
+        )
+    return box.exec() == QMessageBox.StandardButton.Ok
 
 
 def confirm_keyword(parent: QWidget, title: str, text: str, keyword: str) -> bool:
     value, ok = QInputDialog.getText(
-        parent, title, f'{text}\n\nOnaylamak için "{keyword}" yazın:'
+        parent,
+        title,
+        QCoreApplication.translate(
+            "Widgets", '{0}\n\nOnaylamak için "{1}" yazın:'
+        ).format(text, keyword),
     )
     return ok and value == keyword
 
@@ -111,7 +120,13 @@ def ask_secret(
             return None
         if min_len <= len(value) <= max_len:
             return value
-        error_box(parent, title, f"Uzunluk {min_len}-{max_len} karakter olmalı.")
+        error_box(
+            parent,
+            title,
+            QCoreApplication.translate(
+                "Widgets", "Uzunluk {0}-{1} karakter olmalı."
+            ).format(min_len, max_len),
+        )
 
 
 def ask_new_secret(
@@ -126,7 +141,7 @@ def ask_new_secret(
     repeat_edit = QLineEdit()
     repeat_edit.setEchoMode(QLineEdit.EchoMode.Password)
     form.addRow(label, new_edit)
-    form.addRow("Tekrar:", repeat_edit)
+    form.addRow(QCoreApplication.translate("Widgets", "Tekrar:"), repeat_edit)
     layout.addLayout(form)
     buttons = QDialogButtonBox(
         QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel
@@ -140,30 +155,51 @@ def ask_new_secret(
             return None
         value = new_edit.text()
         if not min_len <= len(value) <= max_len:
-            error_box(dialog, title, f"Uzunluk {min_len}-{max_len} karakter olmalı.")
+            error_box(
+                dialog,
+                title,
+                QCoreApplication.translate(
+                    "Widgets", "Uzunluk {0}-{1} karakter olmalı."
+                ).format(min_len, max_len),
+            )
             continue
         if value != repeat_edit.text():
-            error_box(dialog, title, "Girilen değerler eşleşmiyor.")
+            error_box(
+                dialog,
+                title,
+                QCoreApplication.translate("Widgets", "Girilen değerler eşleşmiyor."),
+            )
             continue
         return value
 
 
 def parse_hex_key(
-    text: str, allowed_lengths: tuple[int, ...] = (16, 24, 32), what: str = "Anahtar"
+    text: str,
+    allowed_lengths: tuple[int, ...] = (16, 24, 32),
+    what: str = QT_TRANSLATE_NOOP("Widgets", "Anahtar"),
 ) -> bytes:
+    what = QCoreApplication.translate("Widgets", what)
     cleaned = text.strip().replace(" ", "").replace(":", "")
     try:
         raw = bytes.fromhex(cleaned)
     except ValueError:
-        raise ValueError(f"{what}: geçerli bir hex dizisi değil.") from None
+        raise ValueError(
+            QCoreApplication.translate(
+                "Widgets", "{0}: geçerli bir hex dizisi değil."
+            ).format(what)
+        ) from None
     if len(raw) not in allowed_lengths:
         sizes = ", ".join(str(n) for n in allowed_lengths)
-        raise ValueError(f"{what}: {sizes} bayt olmalı ({len(raw)} bayt verildi).")
+        raise ValueError(
+            QCoreApplication.translate(
+                "Widgets", "{0}: {1} bayt olmalı ({2} bayt verildi)."
+            ).format(what, sizes, len(raw))
+        )
     return raw
 
 
 class InfoGrid(QWidget):
-    """Etiket/değer çiftlerini alt alta dizmenin basit yolu."""
+    """Display label/value pairs in consecutive rows."""
 
     def __init__(self, parent: QWidget | None = None):
         super().__init__(parent)
@@ -205,17 +241,34 @@ _SCAN_BASE = {
     "/": 0x38,
 }
 _SHIFTED = {
-    "!": "1", "@": "2", "#": "3", "$": "4", "%": "5",
-    "^": "6", "&": "7", "*": "8", "(": "9", ")": "0",
-    "_": "-", "+": "=", "{": "[", "}": "]", "|": "\\",
-    ":": ";", '"': "'", "~": "`", "<": ",", ">": ".", "?": "/",
+    "!": "1",
+    "@": "2",
+    "#": "3",
+    "$": "4",
+    "%": "5",
+    "^": "6",
+    "&": "7",
+    "*": "8",
+    "(": "9",
+    ")": "0",
+    "_": "-",
+    "+": "=",
+    "{": "[",
+    "}": "]",
+    "|": "\\",
+    ":": ";",
+    '"': "'",
+    "~": "`",
+    "<": ",",
+    ">": ".",
+    "?": "/",
 }
 
 
 def password_to_scan_codes(password: str) -> bytes:
-    """Statik şifreyi US klavye düzeninde HID tarama kodlarına çevirir.
+    """Convert a static password to HID scan codes for a US keyboard layout.
 
-    Baytın 7. biti Shift tuşunu gösterir (YubiKey yapılandırma biçimi).
+    Bit 7 of each byte represents the Shift key in the YubiKey configuration.
     """
     codes = bytearray()
     for ch in password:
@@ -227,9 +280,15 @@ def password_to_scan_codes(password: str) -> bytes:
             codes.append(_SCAN_BASE[ch])
         else:
             raise ValueError(
-                f"Desteklenmeyen karakter: {ch!r} "
-                "(yalnızca US klavye düzenindeki karakterler)"
+                QCoreApplication.translate(
+                    "Widgets",
+                    "Desteklenmeyen karakter: {0!r} (yalnızca US klavye düzenindeki karakterler)",
+                ).format(ch)
             )
     if len(codes) > 38:
-        raise ValueError("Statik şifre en fazla 38 karakter olabilir.")
+        raise ValueError(
+            QCoreApplication.translate(
+                "Widgets", "Statik şifre en fazla 38 karakter olabilir."
+            )
+        )
     return bytes(codes)

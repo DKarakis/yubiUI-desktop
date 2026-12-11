@@ -54,6 +54,7 @@ Build-time components:
 - pyinstaller-hooks-contrib 2026.11: Apache-2.0 OR GPL-2.0-only.
 - altgraph 0.17.5, macholib 1.16.4 and setuptools 84.2.1: MIT.
 - packaging 26.4: Apache-2.0 OR BSD-2-Clause.
+- ruff 0.17.7: MIT; a development-only lint/format tool, not bundled as application code.
 - PySide6-Addons, PySide6-Pdf and PySide6-WebEngine may be installed by the
   PySide6 development dependency but are excluded from the application bundle.
 

@@ -1,6 +1,6 @@
-"""İki YubiKey için salt okunur kurtarma hazırlama sihirbazı."""
+"""Read-only recovery planning wizard for two YubiKeys."""
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QCoreApplication, Qt
 from PySide6.QtWidgets import (
     QLabel,
     QPlainTextEdit,
@@ -21,17 +21,30 @@ class RecoveryDevicePage(QWizardPage):
         self.recovery = wizard
         self.role = role
         source = role == "source"
-        self.setTitle("1. Günlük anahtarı tanı" if source else "2. Yedek anahtarı tanı")
-        self.setSubTitle(
-            "Günlük kullandığın YubiKey'i tak ve bilgilerini oku."
+        self.setTitle(
+            QCoreApplication.translate("RecoveryDevicePage", "1. Günlük anahtarı tanı")
             if source
-            else "Günlük anahtarı çıkarıp yedek anahtarı tak. Aynı cihaz kabul edilmez."
+            else QCoreApplication.translate(
+                "RecoveryDevicePage", "2. Yedek anahtarı tanı"
+            )
+        )
+        self.setSubTitle(
+            QCoreApplication.translate(
+                "RecoveryDevicePage",
+                "Günlük kullandığın YubiKey'i tak ve bilgilerini oku.",
+            )
+            if source
+            else QCoreApplication.translate(
+                "RecoveryDevicePage",
+                "Günlük anahtarı çıkarıp yedek anahtarı tak. Aynı cihaz kabul edilmez.",
+            )
         )
         layout = QVBoxLayout(self)
         explanation = QLabel(
-            "Bu sihirbaz cihazlara yazmaz; PIN, parola veya private key istemez. "
-            "Bilgiler yalnızca bu pencere açıkken bellekte tutulur. Hesap adları "
-            "ve seri numarası kurtarma planına eklenmez."
+            QCoreApplication.translate(
+                "RecoveryDevicePage",
+                "Bu sihirbaz cihazlara yazmaz; PIN, parola veya private key istemez. Bilgiler yalnızca bu pencere açıkken bellekte tutulur. Hesap adları ve seri numarası kurtarma planına eklenmez.",
+            )
         )
         explanation.setWordWrap(True)
         explanation.setObjectName("pageSubtitle")
@@ -40,18 +53,30 @@ class RecoveryDevicePage(QWizardPage):
         self.current.setTextFormat(Qt.TextFormat.PlainText)
         self.current.setWordWrap(True)
         layout.addWidget(self.current)
-        self.profile = QLabel("Henüz cihaz bilgisi alınmadı.")
+        self.profile = QLabel(
+            QCoreApplication.translate(
+                "RecoveryDevicePage", "Henüz cihaz bilgisi alınmadı."
+            )
+        )
         self.profile.setTextFormat(Qt.TextFormat.PlainText)
         self.profile.setWordWrap(True)
         layout.addWidget(self.profile)
-        self.scan_button = QPushButton("Cihaz bilgilerini oku")
+        self.scan_button = QPushButton(
+            QCoreApplication.translate("RecoveryDevicePage", "Cihaz bilgilerini oku")
+        )
         self.scan_button.setObjectName("primary")
         self.scan_button.clicked.connect(lambda: self.recovery.capture(self.role))
         layout.addWidget(self.scan_button, 0, Qt.AlignmentFlag.AlignLeft)
         layout.addStretch(1)
 
     def set_current(self, device) -> None:
-        self.current.setText(f"Takılı: {device.name}" if device else "YubiKey bekleniyor…")
+        self.current.setText(
+            QCoreApplication.translate("RecoveryDevicePage", "Takılı: {0}").format(
+                device.name
+            )
+            if device
+            else QCoreApplication.translate("RecoveryDevicePage", "YubiKey bekleniyor…")
+        )
         self.scan_button.setEnabled(device is not None and not self.recovery.busy)
         self.completeChanged.emit()
 
@@ -63,9 +88,13 @@ class RecoveryDevicePage(QWizardPage):
 
     def set_profile(self, profile: dict | None) -> None:
         self.profile.setText(
-            f"{profile['name']} · {profile['firmware']}\nBilgiler yalnızca bellekte."
+            QCoreApplication.translate(
+                "RecoveryDevicePage", "{0} · {1}\nBilgiler yalnızca bellekte."
+            ).format(profile["name"], profile["firmware"])
             if profile
-            else "Henüz cihaz bilgisi alınmadı."
+            else QCoreApplication.translate(
+                "RecoveryDevicePage", "Henüz cihaz bilgisi alınmadı."
+            )
         )
         self.completeChanged.emit()
 
@@ -79,8 +108,17 @@ class RecoverySummaryPage(QWizardPage):
     def __init__(self, wizard: "RecoveryWizard"):
         super().__init__(wizard)
         self.recovery = wizard
-        self.setTitle("3. Karşılaştırma ve kurtarma planı")
-        self.setSubTitle("Bu adımlar yol gösterir; sihirbaz cihazlara yazmaz.")
+        self.setTitle(
+            QCoreApplication.translate(
+                "RecoverySummaryPage", "3. Karşılaştırma ve kurtarma planı"
+            )
+        )
+        self.setSubTitle(
+            QCoreApplication.translate(
+                "RecoverySummaryPage",
+                "Bu adımlar yol gösterir; sihirbaz cihazlara yazmaz.",
+            )
+        )
         layout = QVBoxLayout(self)
         self.text = QPlainTextEdit()
         self.text.setObjectName("recoveryPlan")
@@ -106,7 +144,9 @@ class RecoveryWizard(QWizard):
         self._busy_role: str | None = None
         self._busy_fingerprint: str | None = None
         self._closing = False
-        self.setWindowTitle("Kurtarma sihirbazı")
+        self.setWindowTitle(
+            QCoreApplication.translate("RecoveryWizard", "Kurtarma sihirbazı")
+        )
         self.setWizardStyle(QWizard.WizardStyle.ClassicStyle)
         self.setOption(QWizard.WizardOption.NoCancelButtonOnLastPage, True)
         self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
@@ -118,10 +158,22 @@ class RecoveryWizard(QWizard):
         self.addPage(self.source_page)
         self.addPage(self.target_page)
         self.addPage(self.summary_page)
-        self.setButtonText(QWizard.WizardButton.NextButton, "İleri")
-        self.setButtonText(QWizard.WizardButton.BackButton, "Geri")
-        self.setButtonText(QWizard.WizardButton.CancelButton, "Kapat")
-        self.setButtonText(QWizard.WizardButton.FinishButton, "Kapat")
+        self.setButtonText(
+            QWizard.WizardButton.NextButton,
+            QCoreApplication.translate("RecoveryWizard", "İleri"),
+        )
+        self.setButtonText(
+            QWizard.WizardButton.BackButton,
+            QCoreApplication.translate("RecoveryWizard", "Geri"),
+        )
+        self.setButtonText(
+            QWizard.WizardButton.CancelButton,
+            QCoreApplication.translate("RecoveryWizard", "Kapat"),
+        )
+        self.setButtonText(
+            QWizard.WizardButton.FinishButton,
+            QCoreApplication.translate("RecoveryWizard", "Kapat"),
+        )
         self.monitor.changed.connect(self._device_changed)
         self.finished.connect(self._mark_closed)
         self.destroyed.connect(self._mark_closed)
@@ -130,9 +182,7 @@ class RecoveryWizard(QWizard):
     def has_two_devices(self) -> bool:
         source = self.profiles.get("source")
         target = self.profiles.get("target")
-        return bool(
-            source and target and source["device_id"] != target["device_id"]
-        )
+        return bool(source and target and source["device_id"] != target["device_id"])
 
     def _device_changed(self, device) -> None:
         if self._closing:
@@ -152,7 +202,9 @@ class RecoveryWizard(QWizard):
             return
         self.profiles.pop(role, None)
         self._pages[role].set_profile(None)
-        self._pages[role].profile.setText("Cihaz okunuyor…")
+        self._pages[role].profile.setText(
+            QCoreApplication.translate("RecoveryWizard", "Cihaz okunuyor…")
+        )
         self._busy_role = role
         self._busy_fingerprint = self.current.fingerprint
         expected = self._busy_fingerprint
@@ -166,16 +218,34 @@ class RecoveryWizard(QWizard):
             self._busy_role = None
             self._busy_fingerprint = None
             if self.current is None or self.current.fingerprint != expected:
-                error_box(self, "Kurtarma sihirbazı", "Cihaz değişti; cihazı yeniden oku.")
-                return
-            if profile.get("device_id") != expected:
-                error_box(self, "Kurtarma sihirbazı", "Okunan cihaz değişti; yeniden dene.")
-                return
-            if role == "target" and self.profiles.get("source", {}).get("device_id") == expected:
                 error_box(
                     self,
-                    "Kurtarma sihirbazı",
-                    "Bu cihaz günlük anahtar olarak seçildi. Yedek YubiKey'i tak.",
+                    QCoreApplication.translate("RecoveryWizard", "Kurtarma sihirbazı"),
+                    QCoreApplication.translate(
+                        "RecoveryWizard", "Cihaz değişti; cihazı yeniden oku."
+                    ),
+                )
+                return
+            if profile.get("device_id") != expected:
+                error_box(
+                    self,
+                    QCoreApplication.translate("RecoveryWizard", "Kurtarma sihirbazı"),
+                    QCoreApplication.translate(
+                        "RecoveryWizard", "Okunan cihaz değişti; yeniden dene."
+                    ),
+                )
+                return
+            if (
+                role == "target"
+                and self.profiles.get("source", {}).get("device_id") == expected
+            ):
+                error_box(
+                    self,
+                    QCoreApplication.translate("RecoveryWizard", "Kurtarma sihirbazı"),
+                    QCoreApplication.translate(
+                        "RecoveryWizard",
+                        "Bu cihaz günlük anahtar olarak seçildi. Yedek YubiKey'i tak.",
+                    ),
                 )
                 return
             self.profiles[role] = profile
@@ -189,11 +259,17 @@ class RecoveryWizard(QWizard):
             self._busy_role = None
             self._busy_fingerprint = None
             if self.current is not None and self.current.fingerprint == expected:
-                error_box(self, "Cihaz okunamadı", message)
+                error_box(
+                    self,
+                    QCoreApplication.translate("RecoveryWizard", "Cihaz okunamadı"),
+                    message,
+                )
 
         from ..core import worker
 
-        worker.run_task(lambda: with_device(expected, read_recovery_profile), done, fail)
+        worker.run_task(
+            lambda: with_device(expected, read_recovery_profile), done, fail
+        )
 
     def _mark_closed(self, *_args) -> None:
         self._closing = True

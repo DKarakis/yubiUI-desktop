@@ -12,6 +12,10 @@ ROOT = Path.cwd()
 datas = [
     (str(ROOT / "yubiui" / "assets" / "icon.png"), "yubiui/assets"),
     (str(ROOT / "yubiui" / "assets" / "trayTemplate.png"), "yubiui/assets"),
+    (
+        str(ROOT / "yubiui" / "assets" / "translations"),
+        "yubiui/assets/translations",
+    ),
     (str(ROOT / "LICENSE"), "."),
     (str(ROOT / "NOTICE"), "."),
     (str(ROOT / "build" / "licenses" / "THIRD_PARTY_NOTICES.txt"), "licenses"),

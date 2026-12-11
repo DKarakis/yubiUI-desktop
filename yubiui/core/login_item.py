@@ -1,10 +1,12 @@
-"""macOS LaunchAgent ile isteğe bağlı başlangıçta açılma."""
+"""Optional login item management through a macOS LaunchAgent."""
 
 import os
 import plistlib
 import subprocess
 import sys
 from pathlib import Path
+
+from PySide6.QtCore import QCoreApplication
 
 LABEL = "app.yubiui.login"
 
@@ -57,7 +59,12 @@ class LoginItemManager:
         self.plist_path.chmod(0o644)
         try:
             self._run(
-                ["launchctl", "bootstrap", f"gui/{self._user_id}", str(self.plist_path)],
+                [
+                    "launchctl",
+                    "bootstrap",
+                    f"gui/{self._user_id}",
+                    str(self.plist_path),
+                ],
                 check=True,
             )
         except Exception:
@@ -79,6 +86,8 @@ class LoginItemManager:
             timeout=10,
         )
         if check and result.returncode:
-            detail = result.stderr.strip() or "launchctl işlemi başarısız."
+            detail = result.stderr.strip() or QCoreApplication.translate(
+                "LoginItemManager", "launchctl işlemi başarısız."
+            )
             raise RuntimeError(detail)
         return result

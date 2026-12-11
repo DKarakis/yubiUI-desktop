@@ -1,4 +1,4 @@
-"""Secret ve kullanıcı metadata'sı içermeyen sınırlı işlem geçmişi."""
+"""Bounded operation history without secrets or user metadata."""
 
 import json
 from datetime import datetime, timezone
