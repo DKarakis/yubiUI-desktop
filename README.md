@@ -5,6 +5,17 @@
 
 A macOS desktop application for managing a selected YubiKey with Turkish and English interfaces, including a read-only two-key recovery wizard. Built with Python 3.13, PySide6, and `yubikit`.
 
+## Preview
+
+<table>
+  <tr>
+    <td><img src="docs/assets/yubiui-overview-light-en.png" alt="yubiUI Overview page in English with synthetic demo data"></td>
+    <td><img src="docs/assets/yubiui-authenticator-dark-tr.png" alt="yubiUI Authenticator page in Turkish with synthetic demo accounts"></td>
+  </tr>
+</table>
+
+English light theme and Turkish dark theme, shown with synthetic data only. No real device serial numbers, accounts, or secrets are included.
+
 ## Status
 
 yubiUI is in **alpha**. Core read-only flows and the macOS UI have been validated with a YubiKey 5C NFC running firmware 5.8.0. Touch-required TOTP generation and PIV key/certificate/CSR generation were also validated on a second test key, including independent signature checks and cleanup. Other destructive or device-writing flows still require validation on a dedicated test key. Use recovery information and a second security key where appropriate.
@@ -88,6 +99,15 @@ YUBIUI_LANGUAGE=tr YUBIUI_THEME=light uv run --frozen python screenshot.py
 CI runs the same lock, lint, translation, compile, and device-free smoke checks on Ubuntu and macOS, then verifies an unsigned macOS package on macOS. No real device or signing credential is required.
 
 Screenshots are written to a temporary `yubiui-screenshots-*` directory. Do not publish screenshots containing real device serial numbers or account metadata.
+
+To regenerate the sanitized preview images used above:
+
+```bash
+YUBIUI_LANGUAGE=en YUBIUI_THEME=light uv run --frozen python screenshot.py --demo --page overview --output docs/assets
+YUBIUI_LANGUAGE=tr YUBIUI_THEME=dark uv run --frozen python screenshot.py --demo --page authenticator --output docs/assets
+```
+
+Demo mode disables device polling and uses only synthetic identities and codes.
 
 Never run automated write or destructive tests on your only YubiKey. Use a test device and verify account recovery first.
 

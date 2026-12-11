@@ -1656,6 +1656,7 @@ Qt/PySide6 is used as replaceable shared libraries under LGPLv3. See Third-Party
 <context>
     <name>OpenPgpPage</name>
     <message>
+        <location filename="../screenshot.py" line="179"/>
         <location filename="../yubiui/ui/pages/openpgp.py" line="45"/>
         <source>İmza</source>
         <translation>Signature</translation>
@@ -1676,6 +1677,7 @@ Qt/PySide6 is used as replaceable shared libraries under LGPLv3. See Third-Party
         <translation>None</translation>
     </message>
     <message>
+        <location filename="../screenshot.py" line="181"/>
         <location filename="../yubiui/ui/pages/openpgp.py" line="53"/>
         <source>Cihazda üretilmiş</source>
         <translation>Generated on device</translation>
@@ -1691,6 +1693,7 @@ Qt/PySide6 is used as replaceable shared libraries under LGPLv3. See Third-Party
         <translation>Off</translation>
     </message>
     <message>
+        <location filename="../screenshot.py" line="185"/>
         <location filename="../yubiui/ui/pages/openpgp.py" line="58"/>
         <source>Her kullanımda</source>
         <translation>Every use</translation>
@@ -3288,7 +3291,7 @@ Information is held only in memory.</translation>
         <translation>Different physical devices must be selected for daily use and backup.</translation>
     </message>
     <message>
-        <location filename="../smoke_test.py" line="1856"/>
+        <location filename="../smoke_test.py" line="1893"/>
         <location filename="../yubiui/core/recovery.py" line="124"/>
         <source>KURTARMA PLANI</source>
         <translation>RECOVERY PLAN</translation>
@@ -3525,11 +3528,13 @@ Information is held only in memory.</translation>
         <translation>Set a custom management key for key and certificate administration.</translation>
     </message>
     <message>
+        <location filename="../screenshot.py" line="60"/>
         <location filename="../yubiui/core/audit.py" line="74"/>
         <source>PIV yönetim anahtarı özel</source>
         <translation>Custom PIV management key</translation>
     </message>
     <message>
+        <location filename="../screenshot.py" line="63"/>
         <location filename="../yubiui/core/audit.py" line="77"/>
         <source>Varsayılan yönetim anahtarı kullanılmıyor.</source>
         <translation>The default management key is not in use.</translation>
@@ -3565,11 +3570,13 @@ Information is held only in memory.</translation>
         <translation>PIV could not be audited</translation>
     </message>
     <message>
+        <location filename="../screenshot.py" line="70"/>
         <location filename="../yubiui/core/audit.py" line="137"/>
         <source>FIDO2 PIN ayarlı</source>
         <translation>FIDO2 PIN is set</translation>
     </message>
     <message>
+        <location filename="../screenshot.py" line="73"/>
         <location filename="../yubiui/core/audit.py" line="138"/>
         <source>Passkey yönetimi PIN ile korunuyor.</source>
         <translation>Passkey management is protected by a PIN.</translation>
@@ -3646,11 +3653,13 @@ Information is held only in memory.</translation>
         <translation>Authenticator accounts are protected by an access password.</translation>
     </message>
     <message>
+        <location filename="../screenshot.py" line="80"/>
         <location filename="../yubiui/core/audit.py" line="229"/>
         <source>OATH erişim parolası yok</source>
         <translation>No OATH access password</translation>
     </message>
     <message>
+        <location filename="../screenshot.py" line="83"/>
         <location filename="../yubiui/core/audit.py" line="232"/>
         <source>Hesap listesine erişimi sınırlamak için parola ayarlanabilir.</source>
         <translation>You can set a password to restrict access to the account list.</translation>

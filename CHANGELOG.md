@@ -10,6 +10,7 @@ Notable changes are documented here. The format follows [Keep a Changelog](https
 - Qt Linguist source and compiled catalogs, translation validation, and English runtime regression coverage.
 - English function/method documentation and code comments.
 - Device-free CI on Ubuntu and macOS, Ruff lint/format checks, translation freshness checks, and unsigned macOS package verification.
+- Reproducible, sanitized README previews using synthetic demo data and a device-free `--demo` screenshot mode.
 - Dependabot updates, issue forms, pull request checklist, code owners, Contributor Covenant, and release guidance.
 
 ### Fixed

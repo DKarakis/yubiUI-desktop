@@ -159,6 +159,43 @@ def check_fido_info_without_pin() -> None:
     print("FIDO2 without PIN avoids ClientPin and shows no retry count: OK")
 
 
+def check_demo_screenshots() -> None:
+    from unittest.mock import patch
+
+    from PySide6.QtGui import QImage
+
+    from screenshot import capture_demo
+    from yubiui.core.i18n import install_translators
+
+    app = QApplication.instance()
+    with (
+        tempfile.TemporaryDirectory() as directory,
+        patch(
+            "yubiui.core.worker.run_task",
+            side_effect=AssertionError("demo capture must not access a device"),
+        ),
+    ):
+        root = Path(directory)
+        with patch.dict(os.environ, {"YUBIUI_LANGUAGE": "en", "YUBIUI_THEME": "light"}):
+            paths = capture_demo(root, "en", "light")
+        assert [path.name for path in paths] == [
+            "yubiui-overview-light-en.png",
+            "yubiui-authenticator-light-en.png",
+        ]
+        with patch.dict(os.environ, {"YUBIUI_LANGUAGE": "tr", "YUBIUI_THEME": "dark"}):
+            paths += capture_demo(root, "tr", "dark")
+        assert paths[-1].name == "yubiui-authenticator-dark-tr.png"
+        assert len(paths) == 4
+        for path in paths:
+            assert path.stat().st_size > 10_000
+            image = QImage(str(path))
+            assert not image.isNull()
+            assert image.width() == 980
+            assert image.height() == 640
+    install_translators(app, "tr")
+    print("Sanitized demo screenshots without device I/O: OK")
+
+
 def check_apple_passwords_csv() -> None:
     import csv
     import stat
@@ -1867,6 +1904,7 @@ def main() -> int:
 
     app = QApplication(sys.argv)
     check_english_ui()
+    check_demo_screenshots()
     check_device_identity()
     check_device_permission_error()
     check_openpgp_show()

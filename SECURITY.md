@@ -37,6 +37,7 @@ Use a dedicated test YubiKey and synthetic credentials. Never demonstrate an iss
 - Treat every new device-writing operation as security-sensitive and require explicit user approval in tests.
 - Keep CI device-free and workflow permissions read-only. Pin third-party actions to full commit SHAs, review Dependabot pull requests, and do not add signing, notarization, release, or repository-visibility changes to automated workflows without explicit approval.
 - Keep user-facing translations free of secrets and real account/device metadata. Validate that source and translated placeholders match and that dictionary/settings keys remain untranslated.
+- Publish only synthetic demo screenshots generated with `screenshot.py --demo`; never publish real user-device screenshots, serial numbers, account metadata, or secrets.
 
 ## Cryptography and distribution
 

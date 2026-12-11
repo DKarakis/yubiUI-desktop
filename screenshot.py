@@ -1,27 +1,284 @@
 """Generate page screenshots for design review using the offscreen backend."""
 
+import argparse
 import os
 import sys
 import tempfile
 import time
 from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from PySide6.QtCore import QTimer
+from PySide6.QtCore import QCoreApplication, QTimer
 from PySide6.QtWidgets import QApplication
+from yubikit.core import TRANSPORT
+from yubikit.management import CAPABILITY
+from yubikit.openpgp import KEY_REF, PIN_POLICY, PwStatus
 
 from yubiui.core.i18n import install_translators
+from yubiui.core.monitor import ConnectedDevice
 from yubiui.ui.main_window import MainWindow
+from yubiui.ui.pages.piv import SLOTS
 from yubiui.ui.theme import apply_theme
 
 
+def populate_demo(window: MainWindow) -> None:
+    """Fill every page with synthetic data and never access a real device."""
+    dashboard, security, oath, piv, otp, fido, openpgp, advanced = window.pages
+    demo_device = ConnectedDevice("demo-device", "YubiKey 5C NFC")
+    window.monitor._device = demo_device
+    window.monitor.changed.emit(demo_device)
+
+    capabilities = (
+        CAPABILITY.OTP
+        | CAPABILITY.U2F
+        | CAPABILITY.FIDO2
+        | CAPABILITY.OATH
+        | CAPABILITY.PIV
+        | CAPABILITY.OPENPGP
+    )
+    usb_capabilities = capabilities | int(CAPABILITY.HSMAUTH | CAPABILITY.FIDO_CCID)
+    info = SimpleNamespace(
+        serial="00000000",
+        version_name="5.8.0",
+        form_factor=SimpleNamespace(name="USB_C_KEYCHAIN"),
+        is_fips=False,
+        pin_complexity=False,
+        supported_capabilities={
+            TRANSPORT.USB: usb_capabilities,
+            TRANSPORT.NFC: capabilities,
+        },
+    )
+    dashboard._show((demo_device.name, info))
+
+    security._show(
+        [
+            {
+                "level": "good",
+                "title": QCoreApplication.translate(
+                    "SecurityAudit", "PIV yönetim anahtarı özel"
+                ),
+                "detail": QCoreApplication.translate(
+                    "SecurityAudit", "Varsayılan yönetim anahtarı kullanılmıyor."
+                ),
+                "target": "PIV",
+            },
+            {
+                "level": "good",
+                "title": QCoreApplication.translate(
+                    "SecurityAudit", "FIDO2 PIN ayarlı"
+                ),
+                "detail": QCoreApplication.translate(
+                    "SecurityAudit", "Passkey yönetimi PIN ile korunuyor."
+                ),
+                "target": "FIDO2",
+            },
+            {
+                "level": "info",
+                "title": QCoreApplication.translate(
+                    "SecurityAudit", "OATH erişim parolası yok"
+                ),
+                "detail": QCoreApplication.translate(
+                    "SecurityAudit",
+                    "Hesap listesine erişimi sınırlamak için parola ayarlanabilir.",
+                ),
+                "target": "Authenticator",
+            },
+        ]
+    )
+
+    now = int(time.time())
+    oath._favorites = {oath._credential_id({"id": b"demo-personal"})}
+    oath._show(
+        {
+            "device_id": demo_device.fingerprint,
+            "has_key": False,
+            "locked": False,
+            "credentials": [
+                {
+                    "id": b"demo-personal",
+                    "issuer": "Example",
+                    "name": "demo@example.com",
+                    "type": "TOTP",
+                    "period": 30,
+                    "touch": False,
+                    "code": "123456",
+                    "valid_to": now + 25,
+                },
+                {
+                    "id": b"demo-workstation",
+                    "issuer": "Example",
+                    "name": "workstation",
+                    "type": "TOTP",
+                    "period": 30,
+                    "touch": True,
+                    "code": "654321",
+                    "valid_to": now + 18,
+                },
+            ],
+        }
+    )
+
+    pin = SimpleNamespace(attempts_remaining=3, total_attempts=3, default_value=False)
+    management = SimpleNamespace(
+        key_type=SimpleNamespace(name="AES256"), default_value=False
+    )
+    certificates = []
+    for index, (_slot, label) in enumerate(SLOTS):
+        occupied = index == 0
+        certificates.append(
+            (
+                QCoreApplication.translate("PivPage", label),
+                "CN=yubiUI Demo" if occupied else None,
+                "2028-01-01" if occupied else None,
+                600 if occupied else None,
+            )
+        )
+    piv._show((pin, pin, management, certificates))
+    otp._show(("5.8.0", [(True, True), (False, False)]))
+
+    fido._show(
+        (
+            {
+                "versions": ["FIDO_2_0", "FIDO_2_1"],
+                "options": {"clientPin": True, "rk": True},
+            },
+            (8, 8),
+        )
+    )
+    fido._fill_tree(
+        [
+            {
+                "rp_id": "example.com",
+                "user_name": "demo@example.com",
+                "display_name": "Demo User",
+                "cred_id": b"demo-credential",
+            }
+        ]
+    )
+
+    status = PwStatus(
+        pin_policy_user=PIN_POLICY.ONCE,
+        max_len_user=127,
+        max_len_reset=127,
+        max_len_admin=127,
+        attempts_user=3,
+        attempts_reset=3,
+        attempts_admin=3,
+    )
+    openpgp._show(
+        (
+            (3, 4),
+            status,
+            12,
+            [
+                {
+                    "ref": KEY_REF.SIG,
+                    "label": QCoreApplication.translate("OpenPgpPage", "İmza"),
+                    "occupied": True,
+                    "status": QCoreApplication.translate(
+                        "OpenPgpPage", "Cihazda üretilmiş"
+                    ),
+                    "algorithm": "Ed25519",
+                    "touch": QCoreApplication.translate(
+                        "OpenPgpPage", "Her kullanımda"
+                    ),
+                    "fingerprint": "AB" * 20,
+                    "created": "2026-01-01",
+                }
+            ],
+            {
+                "name": "yubiUI Demo",
+                "login": "demo@example.com",
+                "url": "https://example.com",
+            },
+        )
+    )
+
+    advanced._show(
+        (
+            {
+                "version": "5.8.0",
+                "locked": False,
+                "supported": {
+                    TRANSPORT.USB.name: usb_capabilities,
+                    TRANSPORT.NFC.name: capabilities,
+                },
+                "enabled": {
+                    TRANSPORT.USB.name: usb_capabilities,
+                    TRANSPORT.NFC.name: capabilities,
+                },
+            },
+            {
+                "options": {"alwaysUv": False, "clientPin": True},
+                "min_pin_length": 4,
+            },
+        )
+    )
+
+
+def capture_demo(
+    output_dir: Path, language: str, theme: str, page_name: str | None = None
+) -> list[Path]:
+    """Capture sanitized English/Turkish preview images without device access."""
+    app = QApplication.instance()
+    if app is None:
+        raise RuntimeError("A QApplication instance is required")
+    install_translators(app, language)
+    apply_theme(app)
+    output_dir.mkdir(parents=True, exist_ok=True)
+    with patch("yubiui.ui.main_window.DeviceMonitor.start", lambda self: None):
+        window = MainWindow()
+    for page in window.pages:
+        page.refresh = lambda: None
+    populate_demo(window)
+    window.resize(980, 640)
+    window.show()
+    app.processEvents()
+
+    targets = ((0, "overview"), (2, "authenticator"))
+    if page_name is not None:
+        targets = tuple((index, name) for index, name in targets if name == page_name)
+    paths = []
+    for index, name in targets:
+        window.sidebar.setCurrentRow(index)
+        app.processEvents()
+        path = output_dir / f"yubiui-{name}-{theme}-{language}.png"
+        if not window.grab().save(str(path)):
+            raise RuntimeError(f"Could not save demo screenshot: {path}")
+        paths.append(path)
+    window.shutdown()
+    window.close()
+    return paths
+
+
 def main() -> int:
-    output_dir = Path(tempfile.mkdtemp(prefix="yubiui-screenshots-"))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--demo",
+        action="store_true",
+        help="capture two sanitized preview images without accessing a YubiKey",
+    )
+    parser.add_argument("--output", type=Path, help="directory for generated images")
+    parser.add_argument(
+        "--page",
+        choices=("overview", "authenticator"),
+        help="capture only one preview page (default: both)",
+    )
+    args = parser.parse_args()
+    output_dir = args.output or Path(tempfile.mkdtemp(prefix="yubiui-screenshots-"))
     app = QApplication(sys.argv)
     app.setApplicationName("yubiUI")
-    install_translators(app)
+    language = install_translators(app)
+    theme = os.environ.get("YUBIUI_THEME", "auto")
     apply_theme(app)
+    if args.demo:
+        for path in capture_demo(output_dir, language, theme, args.page):
+            print(path)
+        return 0
+
     window = MainWindow()
     window.resize(980, 640)
     window.show()

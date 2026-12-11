@@ -48,6 +48,15 @@ YUBIUI_LANGUAGE=tr YUBIUI_THEME=light uv run --frozen python screenshot.py
 
 The language menu persists `system`, `en`, or `tr` and applies after restart. `YUBIUI_LANGUAGE` overrides the saved choice for development and screenshots without changing it.
 
+For public README previews, use only the synthetic demo mode. It disables device polling and fills every page with reserved example identities, `00000000`, and synthetic codes:
+
+```bash
+YUBIUI_LANGUAGE=en YUBIUI_THEME=light uv run --frozen python screenshot.py --demo --page overview --output docs/assets
+YUBIUI_LANGUAGE=tr YUBIUI_THEME=dark uv run --frozen python screenshot.py --demo --page authenticator --output docs/assets
+```
+
+Never publish screenshots from a real user device. The demo capture is also exercised in `smoke_test.py` with device I/O explicitly blocked.
+
 For packaging changes, build and launch `dist/yubiUI.app`, then verify the DMG with `hdiutil verify` and a read-only mount. If direct verification fails on a supported macOS release, record the tool error and validate the mounted image and app signature instead. Review the bundled third-party notices and Qt SBOMs; `yubiui/core/notices.py` requires reviewed versions to match `packaging/licenses` and `NOTICE`.
 
 ## Translations
