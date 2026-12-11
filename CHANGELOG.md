@@ -12,6 +12,7 @@ Notable changes are documented here. The format follows [Keep a Changelog](https
 - Device-free CI on Ubuntu and macOS, Ruff lint/format checks, translation freshness checks, and unsigned macOS package verification.
 - Reproducible, sanitized README previews using synthetic demo data and a device-free `--demo` screenshot mode.
 - Dependabot updates, issue forms, pull request checklist, code owners, Contributor Covenant, and release guidance.
+- Public repository protections for `main`: required Ubuntu/macOS CI checks, CODEOWNERS reviews, private vulnerability reporting, and Dependabot security updates.
 
 ### Changed
 

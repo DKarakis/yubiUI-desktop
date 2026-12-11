@@ -57,6 +57,8 @@ CI is triggered on pushes to `main`, pull requests, and manual dispatch. It uses
 
 No real device access, Developer ID signing, Apple upload, notarization, release publication, or repository-visibility change is part of CI.
 
+`main` is protected with required Ubuntu/macOS checks, CODEOWNERS reviews, and conversation resolution. Force pushes and branch deletion are blocked; administrators retain a bypass for the single-maintainer workflow. Private vulnerability reporting, Dependabot alerts, and automated security fixes are enabled.
+
 ## Validated hardware scenarios
 
 The following were validated with a YubiKey 5C NFC running firmware 5.8.0 and, where noted, a separate test key:
