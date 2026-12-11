@@ -8,7 +8,7 @@ requires-python = ">=3.13"
 dependencies = [
     "yubikit==1.0.0b0",
     "PySide6>=6.8",
-    "zxing-cpp>=2.3,<3",
+    "zxing-cpp>=2.3,<4",
 ]
 
 [tool.uv]
