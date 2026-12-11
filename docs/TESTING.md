@@ -53,7 +53,7 @@ Demo mode disables device polling and uses only `00000000`, `Example`, `demo@exa
 
 ## GitHub Actions
 
-CI is triggered on pushes to `main`, pull requests, and manual dispatch. It uses read-only permissions and full commit-SHA-pinned actions. It performs lockfile verification, dependency installation, Ruff, translation freshness, compile checks, and smoke tests. The macOS job additionally builds and verifies an unsigned `.app` and DMG.
+CI is triggered on pushes to `main`, pull requests, and manual dispatch. It uses read-only permissions and full commit-SHA-pinned actions. It performs lockfile verification, dependency installation, Ruff, translation freshness, compile checks, and smoke tests. The macOS job additionally builds and verifies an unsigned `.app` and DMG. It uses `macos-15-intel` because `macos-latest` jobs were repeatedly canceled while queued without starting; the CI-only x86_64 artifact is not a release artifact and does not change the arm64 distribution build.
 
 No real device access, Developer ID signing, Apple upload, notarization, release publication, or repository-visibility change is part of CI.
 

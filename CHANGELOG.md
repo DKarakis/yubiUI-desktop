@@ -26,3 +26,4 @@ Notable changes are documented here. The format follows [Keep a Changelog](https
 - Dynamic messages, dictionary keys, file names, and certificate number formatting remain correct when English is active.
 - Devices without a FIDO2 PIN no longer open `ClientPin` during read-only page refreshes or block offscreen screenshots with a `PinNotSet` dialog.
 - The login-item action is now guarded on non-macOS platforms; simulated macOS and Linux tests cover both paths.
+- CI package verification uses `macos-15-intel` to avoid repeated `macos-latest` queue cancellations without skipping the unsigned macOS build.
