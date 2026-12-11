@@ -16,6 +16,8 @@ Notable changes are documented here. The format follows [Keep a Changelog](https
 ### Changed
 
 - Moved optional recovery and diagnostic utilities into `tools/`, generalized device labels, and documented cleanup after interrupted Apple Passwords imports.
+- Split durable architecture and validation guidance into `docs/ARCHITECTURE.md` and `docs/TESTING.md` instead of maintaining an internal handoff log.
+- The current DMG is now Developer ID signed, accepted by Apple notarization, and stapled; Gatekeeper accepted the mounted app as Notarized Developer ID.
 
 ### Fixed
 

@@ -1,0 +1,98 @@
+# Testing and validation
+
+## Standard local checks
+
+Run these checks before submitting a change:
+
+```bash
+uv lock --check
+uv sync --frozen
+uv run --frozen ruff check .
+uv run --frozen ruff format --check .
+uv run --frozen python packaging/update_translations.py
+git diff --exit-code -- translations yubiui/assets/translations
+uv run --frozen python -m compileall -q yubiui main.py smoke_test.py screenshot.py tools/*.py packaging/*.py
+uv run --frozen python smoke_test.py
+```
+
+`actionlint` validates GitHub Actions locally when installed. CI runs the same checks on Ubuntu and macOS with `QT_QPA_PLATFORM=offscreen` and no physical YubiKey.
+
+The smoke suite covers, among other behavior:
+
+- Page transitions and device connect/disconnect placeholders
+- Device identity and ambiguous-match rejection
+- OATH touch metadata, clipboard expiry, and quick TOTP
+- PIV slot-state guards and generation rollback
+- FIDO2 SSH PIN file-descriptor transport and publish guards
+- Confirmation accept/cancel behavior and worker shutdown
+- Non-macOS login-action guards
+- English translations, dynamic messages, OTP selection, and certificate formatting
+- Synthetic demo screenshots with device I/O explicitly blocked
+
+Tests use fakes, temporary directories, and isolated `launchctl` runners. They never intentionally write to a real device.
+
+## Visual validation
+
+For real-device read-only screenshots:
+
+```bash
+YUBIUI_LANGUAGE=en YUBIUI_THEME=dark uv run --frozen python screenshot.py
+YUBIUI_LANGUAGE=tr YUBIUI_THEME=light uv run --frozen python screenshot.py
+```
+
+These files can contain real serial numbers or account metadata and must not be published.
+
+For public preview images, use only synthetic demo mode:
+
+```bash
+YUBIUI_LANGUAGE=en YUBIUI_THEME=light uv run --frozen python screenshot.py --demo --page overview --output docs/assets
+YUBIUI_LANGUAGE=tr YUBIUI_THEME=dark uv run --frozen python screenshot.py --demo --page authenticator --output docs/assets
+```
+
+Demo mode disables device polling and uses only `00000000`, `Example`, `demo@example.com`, and synthetic codes.
+
+## GitHub Actions
+
+CI is triggered on pushes to `main`, pull requests, and manual dispatch. It uses read-only permissions and full commit-SHA-pinned actions. It performs lockfile verification, dependency installation, Ruff, translation freshness, compile checks, and smoke tests. The macOS job additionally builds and verifies an unsigned `.app` and DMG.
+
+No real device access, Developer ID signing, Apple upload, notarization, release publication, or repository-visibility change is part of CI.
+
+## Validated hardware scenarios
+
+The following were validated with a YubiKey 5C NFC running firmware 5.8.0 and, where noted, a separate test key:
+
+- Read-only refresh across all eight pages and both interface languages/themes
+- Physical remove/reconnect detection and transient-data clearing
+- Touch-required temporary TOTP generation with independent HMAC-SHA1 verification and cleanup
+- PIV 9A Ed25519 key, self-signed certificate, and CSR generation, with independent signature and OpenSSL checks and cleanup
+- Two-device read-only recovery comparison using serial-derived identities without reporting serials
+- PIV PIN/PUK and AES-256 management-key rotation on the second test key; PIN and management-key authentication, metadata for PUK, full retry counts, empty PIV slots, no OATH accounts, and no FIDO2 PIN
+- FIDO2 behavior when no PIN is set, avoiding `ClientPin` during read-only refresh
+
+No real secret, PIN, management key, passkey, account name, or serial number is included in this document.
+
+## Distribution validation
+
+The current `dist/yubiUI-0.1.0.dmg` is Developer ID signed, accepted by Apple, and stapled. Validation included:
+
+- `codesign --verify --deep --strict`
+- `stapler staple` and `stapler validate`
+- Gatekeeper acceptance of the app inside a read-only mounted DMG as **Notarized Developer ID**
+- `hdiutil verify`
+- Clean source-archive dependency installation and the complete smoke suite
+
+The initial direct DMG preflight timed out without creating a submission. ZIP notarization succeeded but did not provide a ticket for the DMG hash. Direct DMG submission with `--no-s3-acceleration --force` was then accepted, after which stapling and Gatekeeper verification passed. This is not yet a default in `build_macos.py`.
+
+## Remaining manual and dependency work
+
+- Real LaunchAgent enable/disable and login-session behavior
+- Remaining write flows only on a dedicated test YubiKey, with explicit approval and a recovery path
+- OATH access-password, rename, and HOTP flows
+- OTP slot configuration/deletion/swap
+- FIDO2 SSH generation and authentication on a test server
+- FIDO2 PIN/passkey/reset/policy writes
+- PIV certificate import and real-service verification
+- OpenPGP usage and USB/NFC capability writes
+- Upgrade to zxing-cpp 3.2.2 or a later fixed release, updating `pyproject.toml`, `uv.lock`, `EXPECTED_VERSIONS`, `NOTICE`, license inventory, and persistent QR regression coverage together
+
+The original/daily YubiKey is never used for automated write tests. A dependency PR is not merged while its checks are failing.

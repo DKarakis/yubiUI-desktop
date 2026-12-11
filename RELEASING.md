@@ -6,7 +6,7 @@ Releases are manual maintainer actions. CI never publishes a release, changes re
 
 - Update the version consistently in `pyproject.toml` and `yubiui/__init__.py`.
 - Move relevant entries from **Unreleased** in `CHANGELOG.md` into the new version.
-- Update `README.md`, `HANDOFF.md`, and `BACKLOG.md` when behavior or remaining work changes.
+- Update `README.md`, `docs/ARCHITECTURE.md`, `docs/TESTING.md`, and `BACKLOG.md` when behavior, validation results, or remaining work changes.
 - Refresh `translations/yubiui_en.ts` and the compiled `.qm` catalog.
 - Review dependency updates and the notices in `NOTICE` and `packaging/licenses`.
 - Review the complete desktop-only history for iOS files, secrets, private device metadata, and temporary artifacts.
@@ -49,6 +49,8 @@ uv run --frozen python packaging/build_macos.py
 Public distribution requires the maintainer's Developer ID and a separate, explicit decision to submit the DMG to Apple for notarization. Use a signing identity SHA-1 if its localized name is not accepted. Do not store signing credentials in the repository or workflow logs.
 
 Verify the final `.app` and DMG, including `codesign --verify --deep --strict`, `hdiutil verify`, and notarization/stapler results when applicable. Launch the delivered app in both languages and perform read-only device checks.
+
+If `notarytool submit` stalls before creating a submission, inspect `notarytool history`, network/DNS behavior, and S3 acceleration rather than retrying blindly. In this environment, direct DMG submission with `--no-s3-acceleration --force` was required and accepted. Treat `--force` as a reviewed, opt-in fallback for a confirmed local preflight issue, not as a default or a way to bypass Apple server-side validation. Confirm that no earlier submission exists before retrying to avoid duplicates.
 
 ## 4. Tag and publish
 

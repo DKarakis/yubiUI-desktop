@@ -20,7 +20,7 @@ English light theme and Turkish dark theme, shown with synthetic data only. No r
 
 yubiUI is in **alpha**. Core read-only flows and the macOS UI have been validated with a YubiKey 5C NFC running firmware 5.8.0. Touch-required TOTP generation and PIV key/certificate/CSR generation were also validated on a second test key, including independent signature checks and cleanup. Other destructive or device-writing flows still require validation on a dedicated test key. Use recovery information and a second security key where appropriate.
 
-Local `.app` and DMG builds are development artifacts, not production releases. Local Developer ID signing has been validated. Third-party notices and the official Qt SBOMs are bundled; notarization is still required for a normal public binary installation.
+Local `.app` and DMG builds are development artifacts, not versioned GitHub Releases yet. The current DMG is Developer ID signed, notarized by Apple, and stapled; Gatekeeper accepted the app inside the mounted image as **Notarized Developer ID**. Third-party notices and the official Qt SBOMs are bundled.
 
 ## Features
 
@@ -166,7 +166,7 @@ The application menu includes **Üçüncü Taraf Lisansları…**, with the bund
 - Private keys and passkeys generated on the YubiKey cannot be exported. Prefer registering a second key with each service rather than “backing up” a hardware private key.
 - FIDO2 SSH generation requires exactly the selected YubiKey before and after `ssh-keygen`. Output files are staged locally and published without overwriting existing files only after the device check. OpenSSH selects the authenticator itself, so keep only that YubiKey connected throughout generation. A disconnect/swap between checks that is undone before the post-check cannot be ruled out by these guards.
 
-See [SECURITY.md](SECURITY.md) for reporting guidance and [HANDOFF.md](HANDOFF.md) for detailed architecture notes.
+See [SECURITY.md](SECURITY.md) for reporting guidance, [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for architecture notes, and [docs/TESTING.md](docs/TESTING.md) for validation details.
 
 ## Contributing
 

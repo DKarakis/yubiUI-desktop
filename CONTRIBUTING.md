@@ -89,7 +89,7 @@ Diagnostics must not include serial numbers, fingerprints, identities, credentia
 
 Add regression coverage to `smoke_test.py` for behavior changes. Tests must not write to a real device; use fakes, temporary directories, and isolated `launchctl` runners.
 
-Update `HANDOFF.md` when architecture, validation status, commands, or security rules change. Update `BACKLOG.md` when remaining work changes.
+Update `docs/ARCHITECTURE.md` when architecture or security rules change, and `docs/TESTING.md` when validation commands or results change. Update `BACKLOG.md` when remaining work changes.
 
 ## License and attribution
 
