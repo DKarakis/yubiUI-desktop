@@ -1,7 +1,7 @@
 [project]
 name = "yubiui"
 version = "0.1.0"
-description = "Tek cihaz YubiKey yönetimi: OATH, PIV, OTP, FIDO2, OpenPGP ve güvenlik denetimi"
+description = "Single-device YubiKey management for macOS: OATH, PIV, OTP, FIDO2, OpenPGP, and security audits"
 readme = "README.md"
 license = "Apache-2.0"
 requires-python = ">=3.13"
@@ -17,4 +17,18 @@ package = false
 [dependency-groups]
 dev = [
     "pyinstaller>=6.22.3",
+    "ruff>=0.17.7",
 ]
+
+[tool.ruff]
+target-version = "py313"
+line-length = 88
+extend-exclude = ["build", "dist"]
+lint.select = ["E4", "E7", "E9", "F", "I"]
+lint.isort.known-first-party = ["yubiui"]
+format.quote-style = "double"
+
+[tool.ruff.lint.extend-per-file-ignores]
+"smoke_test.py" = ["E402"]
+"screenshot.py" = ["E402"]
+"packaging/build_macos.py" = ["E402"]

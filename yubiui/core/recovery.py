@@ -1,5 +1,6 @@
-"""Kurtarma sihirbazı için secret içermeyen, salt okunur cihaz profili."""
+"""Secret-free, read-only device profiles for the recovery wizard."""
 
+from PySide6.QtCore import QCoreApplication
 from yubikit.core import TRANSPORT
 from yubikit.core.fido import FidoConnection
 from yubikit.core.smartcard import SW, ApduError, SmartCardConnection
@@ -32,12 +33,12 @@ def _slot_state(piv: PivSession, slot: SLOT) -> str:
     has_key = _is_present(piv, "get_slot_metadata", slot)
     has_certificate = _is_present(piv, "get_certificate", slot)
     if has_key and has_certificate:
-        return "Anahtar + sertifika"
+        return QCoreApplication.translate("RecoveryWizard", "Anahtar + sertifika")
     if has_key:
-        return "Yalnızca anahtar"
+        return QCoreApplication.translate("RecoveryWizard", "Yalnızca anahtar")
     if has_certificate:
-        return "Yalnızca sertifika"
-    return "Boş"
+        return QCoreApplication.translate("RecoveryWizard", "Yalnızca sertifika")
+    return QCoreApplication.translate("RecoveryWizard", "Boş")
 
 
 def read_recovery_profile(device) -> dict:
@@ -84,82 +85,154 @@ def read_recovery_profile(device) -> dict:
 
 def _device_line(profile: dict) -> str:
     capabilities = ", ".join(profile["capabilities"].get("USB", [])) or "—"
-    return f"{profile['name']} · {profile['firmware']} · USB: {capabilities}"
+    return QCoreApplication.translate("RecoveryWizard", "{0} · {1} · USB: {2}").format(
+        profile["name"], profile["firmware"], capabilities
+    )
 
 
 def _oath_line(profile: dict) -> str:
     if not profile["oath_available"]:
-        return "OATH kapalı"
+        return QCoreApplication.translate("RecoveryWizard", "OATH kapalı")
     if profile["oath_locked"]:
-        return "OATH kilitli; parola istenmedi"
-    return f"{profile['oath_count']} OATH hesabı"
+        return QCoreApplication.translate(
+            "RecoveryWizard", "OATH kilitli; parola istenmedi"
+        )
+    return QCoreApplication.translate("RecoveryWizard", "{0} OATH hesabı").format(
+        profile["oath_count"]
+    )
 
 
 def _fido_line(profile: dict) -> str:
     if not profile["fido_available"]:
-        return "FIDO2 kapalı"
-    return "FIDO2 PIN ayarlı" if profile["fido_pin_set"] else "FIDO2 PIN ayarlı değil"
+        return QCoreApplication.translate("RecoveryWizard", "FIDO2 kapalı")
+    return (
+        QCoreApplication.translate("RecoveryWizard", "FIDO2 PIN ayarlı")
+        if profile["fido_pin_set"]
+        else QCoreApplication.translate("RecoveryWizard", "FIDO2 PIN ayarlı değil")
+    )
 
 
 def recovery_plan(source: dict, target: dict) -> str:
     if source["device_id"] == target["device_id"]:
-        raise ValueError("Günlük ve yedek olarak farklı fiziksel cihazlar seçilmeli.")
+        raise ValueError(
+            QCoreApplication.translate(
+                "RecoveryWizard",
+                "Günlük ve yedek olarak farklı fiziksel cihazlar seçilmeli.",
+            )
+        )
     lines = [
-        "KURTARMA PLANI",
-        "Salt okunur karşılaştırma; cihazlara yazılmadı.",
+        QCoreApplication.translate("RecoveryWizard", "KURTARMA PLANI"),
+        QCoreApplication.translate(
+            "RecoveryWizard", "Salt okunur karşılaştırma; cihazlara yazılmadı."
+        ),
         "",
-        "CİHAZLAR",
-        f"Günlük: {_device_line(source)}",
-        f"Yedek: {_device_line(target)}",
+        QCoreApplication.translate("RecoveryWizard", "CİHAZLAR"),
+        QCoreApplication.translate("RecoveryWizard", "Günlük: {0}").format(
+            _device_line(source)
+        ),
+        QCoreApplication.translate("RecoveryWizard", "Yedek: {0}").format(
+            _device_line(target)
+        ),
         "",
-        "KARŞILAŞTIRMA",
+        QCoreApplication.translate("RecoveryWizard", "KARŞILAŞTIRMA"),
     ]
     if (source["name"], source["firmware"]) == (target["name"], target["firmware"]):
-        lines.append("• Model ve firmware aynı.")
+        lines.append(
+            QCoreApplication.translate("RecoveryWizard", "• Model ve firmware aynı.")
+        )
     else:
         lines.append(
-            "• Model veya firmware farklı. Yeni anahtar üretmeden önce algoritma "
-            "ve politika desteğini kontrol et."
+            QCoreApplication.translate(
+                "RecoveryWizard",
+                "• Model veya firmware farklı. Yeni anahtar üretmeden önce algoritma ve politika desteğini kontrol et.",
+            )
         )
     if source["capabilities"] != target["capabilities"]:
-        lines.append("• Etkin uygulamalar farklı; ayarları otomatik eşitleme.")
+        lines.append(
+            QCoreApplication.translate(
+                "RecoveryWizard",
+                "• Etkin uygulamalar farklı; ayarları otomatik eşitleme.",
+            )
+        )
     else:
-        lines.append("• Etkin uygulamalar aynı.")
+        lines.append(
+            QCoreApplication.translate("RecoveryWizard", "• Etkin uygulamalar aynı.")
+        )
     lines.extend(
         [
-            f"• Günlük: {_oath_line(source)} · {_fido_line(source)}",
-            f"• Yedek: {_oath_line(target)} · {_fido_line(target)}",
+            QCoreApplication.translate("RecoveryWizard", "• Günlük: {0} · {1}").format(
+                _oath_line(source), _fido_line(source)
+            ),
+            QCoreApplication.translate("RecoveryWizard", "• Yedek: {0} · {1}").format(
+                _oath_line(target), _fido_line(target)
+            ),
         ]
     )
     source_count = source["oath_count"]
     target_count = target["oath_count"]
     if source_count is not None and target_count is not None:
         if source_count != target_count:
-            lines.append("• OATH hesap sayıları farklı; hesap adları bu rapora alınmadı.")
+            lines.append(
+                QCoreApplication.translate(
+                    "RecoveryWizard",
+                    "• OATH hesap sayıları farklı; hesap adları bu rapora alınmadı.",
+                )
+            )
         else:
-            lines.append("• OATH hesap sayıları eşit; hesap içeriklerinin aynı olduğu kanıtlanmaz.")
+            lines.append(
+                QCoreApplication.translate(
+                    "RecoveryWizard",
+                    "• OATH hesap sayıları eşit; hesap içeriklerinin aynı olduğu kanıtlanmaz.",
+                )
+            )
     else:
-        lines.append("• En az bir OATH oturumu kapalı veya kilitli; hesap karşılaştırması eksik.")
+        lines.append(
+            QCoreApplication.translate(
+                "RecoveryWizard",
+                "• En az bir OATH oturumu kapalı veya kilitli; hesap karşılaştırması eksik.",
+            )
+        )
     for _slot, label in SLOT_LABELS:
-        source_state = source["piv_slots"].get(label, "PIV kapalı")
-        target_state = target["piv_slots"].get(label, "PIV kapalı")
+        source_state = source["piv_slots"].get(
+            label, QCoreApplication.translate("RecoveryWizard", "PIV kapalı")
+        )
+        target_state = target["piv_slots"].get(
+            label, QCoreApplication.translate("RecoveryWizard", "PIV kapalı")
+        )
         if source_state != target_state:
-            lines.append(f"• PIV {label}: günlük {source_state} · yedek {target_state}")
+            lines.append(
+                QCoreApplication.translate(
+                    "RecoveryWizard", "• PIV {0}: günlük {1} · yedek {2}"
+                ).format(label, source_state, target_state)
+            )
     lines.extend(
         [
-            "• PIV dolulukları aynı olsa bile anahtar ve sertifikaların aynı olduğu kanıtlanmaz.",
+            QCoreApplication.translate(
+                "RecoveryWizard",
+                "• PIV dolulukları aynı olsa bile anahtar ve sertifikaların aynı olduğu kanıtlanmaz.",
+            ),
             "",
-            "KURTARMA ADIMLARI",
-            "1. Her cihazın PIN, PUK ve PIV yönetim anahtarını ayrı parola yöneticisi "
-            "kaydında ve çevrimdışı kurtarma kopyasında sakla.",
-            "2. Mevcut TOTP hesapları için servisin QR/kurtarma akışını kullan. "
-            "YubiKey'den secret okunamaz; bu sihirbaz hesap veya secret yazmaz.",
-            "3. Yedek cihazı her servise bağımsız bir passkey olarak kaydet. "
-            "Passkey ve private key kopyalanamaz.",
-            "4. PIV/SSH için iki cihazda bağımsız anahtar üret; iki public key'i "
-            "de servise ekle. Eski erişimi kaldırmadan önce yeni cihazı dene.",
-            "5. İkinci cihazla girişi ve kurtarma kayıtlarına erişimi test etmeden "
-            "hazırlığı tamamlanmış sayma.",
+            QCoreApplication.translate("RecoveryWizard", "KURTARMA ADIMLARI"),
+            QCoreApplication.translate(
+                "RecoveryWizard",
+                "1. Her cihazın PIN, PUK ve PIV yönetim anahtarını ayrı parola yöneticisi kaydında ve çevrimdışı kurtarma kopyasında sakla.",
+            ),
+            QCoreApplication.translate(
+                "RecoveryWizard",
+                "2. Mevcut TOTP hesapları için servisin QR/kurtarma akışını kullan. YubiKey'den secret okunamaz; bu sihirbaz hesap veya secret yazmaz.",
+            ),
+            QCoreApplication.translate(
+                "RecoveryWizard",
+                "3. Yedek cihazı her servise bağımsız bir passkey olarak kaydet. Passkey ve private key kopyalanamaz.",
+            ),
+            QCoreApplication.translate(
+                "RecoveryWizard",
+                "4. PIV/SSH için iki cihazda bağımsız anahtar üret; iki public key'i de servise ekle. Eski erişimi kaldırmadan önce yeni cihazı dene.",
+            ),
+            QCoreApplication.translate(
+                "RecoveryWizard",
+                "5. İkinci cihazla girişi ve kurtarma kayıtlarına erişimi test etmeden hazırlığı tamamlanmış sayma.",
+            ),
         ]
     )
     return "\n".join(lines)

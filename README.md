@@ -1,15 +1,19 @@
 # yubiUI
 
-A macOS desktop application for managing a selected YubiKey with a Turkish-language interface, including a read-only two-key recovery wizard. Built with Python 3.13, PySide6, and `yubikit`.
+[![CI](https://github.com/DKarakis/yubiUI/actions/workflows/ci.yml/badge.svg)](https://github.com/DKarakis/yubiUI/actions/workflows/ci.yml)
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+
+A macOS desktop application for managing a selected YubiKey with Turkish and English interfaces, including a read-only two-key recovery wizard. Built with Python 3.13, PySide6, and `yubikit`.
 
 ## Status
 
-yubiUI is in **alpha**. Core read-only flows and the macOS UI have been validated with a YubiKey 5C NFC running firmware 5.8.0. Many destructive or device-writing flows still require validation on a dedicated test key. Use recovery information and a second security key where appropriate.
+yubiUI is in **alpha**. Core read-only flows and the macOS UI have been validated with a YubiKey 5C NFC running firmware 5.8.0. Touch-required TOTP generation and PIV key/certificate/CSR generation were also validated on a second test key, including independent signature checks and cleanup. Other destructive or device-writing flows still require validation on a dedicated test key. Use recovery information and a second security key where appropriate.
 
 Local `.app` and DMG builds are development artifacts, not production releases. Local Developer ID signing has been validated. Third-party notices and the official Qt SBOMs are bundled; notarization is still required for a normal public binary installation.
 
 ## Features
 
+- Turkish and English interfaces with system-locale detection and a persistent language menu
 - Device overview and read-only security audit
 - Read-only recovery wizard for comparing two YubiKeys and planning independent recovery access
 - OATH TOTP/HOTP accounts, QR/URI/manual enrollment, favorites, access-password support, and a ⌘K quick-copy palette
@@ -36,16 +40,30 @@ The project intentionally pins `yubikit==1.0.0b0`. Review OATH, PIV CSR, OpenPGP
 ## Run from source
 
 ```bash
-uv sync
-.venv/bin/python main.py
+uv sync --frozen
+uv run --frozen python main.py
 ```
 
 Force a theme when needed:
 
 ```bash
-YUBIUI_THEME=dark .venv/bin/python main.py
-YUBIUI_THEME=light .venv/bin/python main.py
+YUBIUI_THEME=dark uv run --frozen python main.py
+YUBIUI_THEME=light uv run --frozen python main.py
 ```
+
+## Languages
+
+Choose **yubiUI → Dil / Language** to select **System default**, **English**, or **Türkçe**. The choice is persisted and takes effect after restarting yubiUI. Turkish is used on Turkish systems; other system locales default to English.
+
+For development and screenshots, `YUBIUI_LANGUAGE=en`, `tr`, or `system` overrides the saved choice without changing it. The app uses the standard Qt Linguist workflow: `QCoreApplication.translate`, `QT_TRANSLATE_NOOP`, `pyside6-lupdate`, and `pyside6-lrelease`.
+
+Update and validate the translation catalog with:
+
+```bash
+uv run --frozen python packaging/update_translations.py
+```
+
+See [Contributing](CONTRIBUTING.md#translations) for translation guidelines.
 
 ## macOS USB HID permission
 
@@ -57,11 +75,17 @@ Permissions are evaluated per application, so running from a terminal and runnin
 
 ```bash
 uv lock --check
-.venv/bin/python -m compileall -q yubiui main.py smoke_test.py screenshot.py packaging/*.py
-.venv/bin/python smoke_test.py
-YUBIUI_THEME=dark .venv/bin/python screenshot.py
-YUBIUI_THEME=light .venv/bin/python screenshot.py
+uv sync --frozen
+uv run --frozen ruff check .
+uv run --frozen ruff format --check .
+uv run --frozen python packaging/update_translations.py
+uv run --frozen python -m compileall -q yubiui main.py smoke_test.py screenshot.py piv_recovery.py apple_passwords_piv.py packaging/*.py
+uv run --frozen python smoke_test.py
+YUBIUI_LANGUAGE=en YUBIUI_THEME=dark uv run --frozen python screenshot.py
+YUBIUI_LANGUAGE=tr YUBIUI_THEME=light uv run --frozen python screenshot.py
 ```
+
+CI runs the same lock, lint, translation, compile, and device-free smoke checks on Ubuntu and macOS, then verifies an unsigned macOS package on macOS. No real device or signing credential is required.
 
 Screenshots are written to a temporary `yubiui-screenshots-*` directory. Do not publish screenshots containing real device serial numbers or account metadata.
 
@@ -70,7 +94,7 @@ Never run automated write or destructive tests on your only YubiKey. Use a test 
 ## Build a local macOS package
 
 ```bash
-.venv/bin/python packaging/build_macos.py
+uv run --frozen python packaging/build_macos.py
 ```
 
 Outputs:
@@ -101,6 +125,10 @@ Open **Cihaz → Kurtarma sihirbazı…** or use the button on the overview page
 
 The wizard does not clone private keys, passkeys, or OATH secrets. It guides you to use service QR/recovery flows for existing TOTP accounts, register a separate passkey for the backup key, and generate independent PIV/SSH keys. Two successful access tests are required before treating the backup as ready.
 
+To generate recovery values for the second test key without touching a device, run `.venv/bin/python piv_recovery.py`. It creates distinct 8-digit PIN/PUK values and a 32-byte (64 hexadecimal character) AES-256 management key. Values are hidden by default, are not written to files or logs, and values copied with the **Kopyala** buttons are cleared from the clipboard after 60 seconds. Store them in your password manager before approving any rotation.
+
+To import those values into Apple Passwords, run `.venv/bin/python apple_passwords_piv.py`. Enter the three values at the hidden prompts. The script creates three entries in a `0600` temporary CSV and opens Passwords and Finder. Choose **File → Import Passwords from File**, select the displayed CSV, and confirm the import. Press Enter afterward to delete the temporary file. `http://localhost` is only an import-field placeholder, not a real web account. The script uses [Apple's official CSV import flow](https://support.apple.com/guide/passwords/import-passwords-mchl2f1a184c/mac), not a private Keychain API, and never receives secrets as command-line arguments.
+
 ## Third-party licenses and Qt replacement
 
 The application menu includes **Üçüncü Taraf Lisansları…**, with the bundled third-party license texts and source references. Packaged apps also contain the official Qt SPDX/CycloneDX inventories under `Contents/Resources/licenses`. Qt/PySide6 6.12.1 is used under LGPLv3 as unmodified shared libraries. The source revisions and instructions for replacing a compatible Qt library and re-signing a local test build are documented in [NOTICE](NOTICE).
@@ -122,7 +150,9 @@ See [SECURITY.md](SECURITY.md) for reporting guidance and [HANDOFF.md](HANDOFF.m
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). Small, reviewable changes with device-safe tests are preferred.
+See [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md). Small, reviewable changes with device-safe tests are preferred. Use the issue forms and pull request checklist, and keep CI green.
+
+Notable changes are recorded in [CHANGELOG.md](CHANGELOG.md); maintainers use [RELEASING.md](RELEASING.md) for manual, reviewed releases.
 
 ## License
 

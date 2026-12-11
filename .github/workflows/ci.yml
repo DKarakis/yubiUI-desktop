@@ -1,0 +1,93 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  QT_QPA_PLATFORM: offscreen
+  YUBIUI_LANGUAGE: tr
+
+jobs:
+  test:
+    name: Test and package (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up uv and Python 3.13
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.13"
+          enable-cache: true
+
+      - name: Install Linux Qt runtime libraries
+        if: matrix.os == 'ubuntu-latest'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libdbus-1-3 \
+            libegl1 \
+            libfontconfig1 \
+            libgl1 \
+            libpcsclite1 \
+            libxcb-cursor0 \
+            libxcb-icccm4 \
+            libxcb-image0 \
+            libxcb-keysyms1 \
+            libxcb-render-util0 \
+            libxcb-shape0 \
+            libxcb-xinerama0 \
+            libxcb-xkb1 \
+            libxkbcommon-x11-0
+
+      - name: Verify lockfile
+        run: uv lock --check
+
+      - name: Install dependencies
+        run: uv sync --frozen
+
+      - name: Check Python formatting and lint
+        run: |
+          uv run --frozen ruff check .
+          uv run --frozen ruff format --check .
+
+      - name: Verify translation catalogs are current
+        run: |
+          uv run --frozen python packaging/update_translations.py
+          git diff --exit-code -- translations yubiui/assets/translations
+
+      - name: Compile Python sources
+        run: >-
+          uv run --frozen python -m compileall -q
+          yubiui main.py smoke_test.py screenshot.py
+          piv_recovery.py apple_passwords_piv.py packaging/*.py
+
+      - name: Run device-free smoke tests
+        run: uv run --frozen python smoke_test.py
+
+      - name: Build an unsigned macOS package
+        if: matrix.os == 'macos-latest'
+        run: uv run --frozen python packaging/build_macos.py
+
+      - name: Verify the macOS package
+        if: matrix.os == 'macos-latest'
+        run: |
+          codesign --verify --deep --strict dist/yubiUI.app
+          hdiutil verify dist/yubiUI-*-unsigned.dmg

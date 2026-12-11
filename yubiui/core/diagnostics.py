@@ -1,4 +1,4 @@
-"""Kimlik, secret ve cihaz seri numarası içermeyen tanılama raporu."""
+"""Diagnostic reports without identities, secrets, or device serial numbers."""
 
 import platform
 from datetime import datetime, timezone
@@ -67,7 +67,11 @@ def device_diagnostics(device) -> dict:
     try:
         checks = security_audit(device)
         findings = [
-            {"level": check["level"], "title": check["title"], "target": check["target"]}
+            {
+                "level": check["level"],
+                "title": check["title"],
+                "target": check["target"],
+            }
             for check in checks
         ]
     except Exception as exc:

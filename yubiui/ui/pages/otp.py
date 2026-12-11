@@ -1,7 +1,8 @@
-"""OTP sayfası: Yubico OTP slotlarının yapılandırılması."""
+"""OTP page: Yubico OTP slot configuration."""
 
 import secrets
 
+from PySide6.QtCore import QT_TRANSLATE_NOOP, QCoreApplication
 from PySide6.QtWidgets import (
     QCheckBox,
     QDialog,
@@ -29,7 +30,6 @@ from ...core.clipboard import copy_sensitive
 from ..widgets import (
     InfoGrid,
     ask_new_secret,
-    ask_secret,
     confirm,
     error_box,
     info_box,
@@ -41,8 +41,8 @@ from .base import BasePage
 SLOT_CHOICES = [(SLOT.ONE, "Slot 1"), (SLOT.TWO, "Slot 2")]
 
 CONFIG_TYPES = [
-    "Yubico OTP (rastgele üret)",
-    "Statik şifre",
+    QT_TRANSLATE_NOOP("OtpPage", "Yubico OTP (rastgele üret)"),
+    QT_TRANSLATE_NOOP("OtpPage", "Statik şifre"),
     "HMAC-SHA1 challenge-response",
     "HOTP",
 ]
@@ -51,36 +51,49 @@ CONFIG_TYPES = [
 class OtpBackupDialog(QDialog):
     def __init__(self, parent, public_id: str, private_id: str, aes_key: str):
         super().__init__(parent)
-        self.setWindowTitle("Yubico OTP yedeği")
+        self.setWindowTitle(
+            QCoreApplication.translate("OtpBackupDialog", "Yubico OTP yedeği")
+        )
         self.resize(600, 360)
         layout = QVBoxLayout(self)
         warning = QLabel(
-            "Bu üç değer doğrulama sunucusuna kayıt ve kurtarma için gereklidir. "
-            "Cihaza yazdıktan sonra özel kimlik ve AES anahtarı geri okunamaz."
+            QCoreApplication.translate(
+                "OtpBackupDialog",
+                "Bu üç değer doğrulama sunucusuna kayıt ve kurtarma için gereklidir. Cihaza yazdıktan sonra özel kimlik ve AES anahtarı geri okunamaz.",
+            )
         )
         warning.setWordWrap(True)
         layout.addWidget(warning)
-        self.backup_text = (
-            f"Genel kimlik (modhex): {public_id}\n"
-            f"Özel kimlik (hex): {private_id}\n"
-            f"AES anahtarı (hex): {aes_key}"
-        )
+        self.backup_text = QCoreApplication.translate(
+            "OtpBackupDialog",
+            "Genel kimlik (modhex): {0}\nÖzel kimlik (hex): {1}\nAES anahtarı (hex): {2}",
+        ).format(public_id, private_id, aes_key)
         text = QPlainTextEdit()
         text.setReadOnly(True)
         text.setPlainText(self.backup_text)
         layout.addWidget(text)
-        copy_btn = QPushButton("Yedek bilgilerini parola yöneticisine kopyala")
+        copy_btn = QPushButton(
+            QCoreApplication.translate(
+                "OtpBackupDialog", "Yedek bilgilerini parola yöneticisine kopyala"
+            )
+        )
         layout.addWidget(copy_btn, 0)
         self.copy_status = QLabel("")
         self.copy_status.setObjectName("pageSubtitle")
         layout.addWidget(self.copy_status)
-        self.saved = QCheckBox("Bu bilgileri güvenli bir yere kaydettim.")
+        self.saved = QCheckBox(
+            QCoreApplication.translate(
+                "OtpBackupDialog", "Bu bilgileri güvenli bir yere kaydettim."
+            )
+        )
         layout.addWidget(self.saved)
         buttons = QDialogButtonBox(
             QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel
         )
         self.write_button = buttons.button(QDialogButtonBox.StandardButton.Ok)
-        self.write_button.setText("Cihaza yaz")
+        self.write_button.setText(
+            QCoreApplication.translate("OtpBackupDialog", "Cihaza yaz")
+        )
         self.write_button.setEnabled(False)
         self.saved.toggled.connect(self.write_button.setEnabled)
         buttons.accepted.connect(self.accept)
@@ -91,7 +104,10 @@ class OtpBackupDialog(QDialog):
     def _copy_backup(self) -> None:
         delay = copy_sensitive(self.backup_text, clear_after=60)
         self.copy_status.setText(
-            f"Yedek kopyalandı; {delay} saniye sonra pano temizlenecek."
+            QCoreApplication.translate(
+                "OtpBackupDialog",
+                "Yedek kopyalandı; {0} saniye sonra pano temizlenecek.",
+            ).format(delay)
         )
 
 
@@ -106,38 +122,55 @@ def _read_state(device):
                 if configured:
                     try:
                         touch = state.is_touch_triggered(slot)
-                    except Exception:  # noqa: BLE001 - eski firmware desteklemez
+                    except Exception:  # noqa: BLE001 - older firmware does not support this
                         pass
                 slots.append((configured, touch))
             return str(state.version), slots
 
 
 class OtpPage(BasePage):
-    title = "OTP"
-    subtitle = "Yubico OTP slotları: dokunmatik yanıt, statik şifre, challenge-response"
+    title = QT_TRANSLATE_NOOP("OtpPage", "OTP")
+    subtitle = QT_TRANSLATE_NOOP(
+        "OtpPage",
+        "Yubico OTP slotları: dokunmatik yanıt, statik şifre, challenge-response",
+    )
 
     def __init__(self, parent=None):
         super().__init__(parent)
         self._configured: list[bool] | None = None
 
     def build_ui(self, layout: QVBoxLayout) -> None:
-        status_group = QGroupBox("Durum")
+        status_group = QGroupBox(QCoreApplication.translate("OtpPage", "Durum"))
         status_layout = QVBoxLayout(status_group)
         self.info = InfoGrid()
-        self.version_v = self.info.add("Yubico OTP sürümü")
+        self.version_v = self.info.add(
+            QCoreApplication.translate("OtpPage", "Yubico OTP sürümü")
+        )
         self.slot1_v = self.info.add("Slot 1")
         self.slot2_v = self.info.add("Slot 2")
         status_layout.addWidget(self.info)
         layout.addWidget(status_group)
 
-        ops_group = QGroupBox("İşlemler")
+        ops_group = QGroupBox(QCoreApplication.translate("OtpPage", "İşlemler"))
         ops_layout = QVBoxLayout(ops_group)
         row = QHBoxLayout()
         for text, handler, danger in [
-            ("Yenile", self.refresh, False),
-            ("Slot yapılandır…", self.configure_slot, False),
-            ("Slot sil…", self.delete_slot, True),
-            ("Slotları takas et", self.swap_slots, False),
+            (QCoreApplication.translate("OtpPage", "Yenile"), self.refresh, False),
+            (
+                QCoreApplication.translate("OtpPage", "Slot yapılandır…"),
+                self.configure_slot,
+                False,
+            ),
+            (
+                QCoreApplication.translate("OtpPage", "Slot sil…"),
+                self.delete_slot,
+                True,
+            ),
+            (
+                QCoreApplication.translate("OtpPage", "Slotları takas et"),
+                self.swap_slots,
+                False,
+            ),
         ]:
             btn = QPushButton(text)
             if danger:
@@ -167,8 +200,11 @@ class OtpPage(BasePage):
             return True
         error_box(
             self,
-            "Cihaz durumu yenilenmeli",
-            "Güncel slot durumu okunmadan yazma işlemi yapılamaz. Sayfayı yenileyin.",
+            QCoreApplication.translate("OtpPage", "Cihaz durumu yenilenmeli"),
+            QCoreApplication.translate(
+                "OtpPage",
+                "Güncel slot durumu okunmadan yazma işlemi yapılamaz. Sayfayı yenileyin.",
+            ),
         )
         return False
 
@@ -176,17 +212,20 @@ class OtpPage(BasePage):
         version, slots = result
         self.version_v.setText(version)
         self._configured = [configured for configured, _touch in slots]
-        for label, (configured, touch) in zip(
-            (self.slot1_v, self.slot2_v), slots
-        ):
+        for label, (configured, touch) in zip((self.slot1_v, self.slot2_v), slots):
             if configured:
                 label.setText(
-                    "Yapılandırılmış" + (" (dokunarak tetiklenir)" if touch else "")
+                    QCoreApplication.translate("OtpPage", "Yapılandırılmış")
+                    + (
+                        QCoreApplication.translate("OtpPage", " (dokunarak tetiklenir)")
+                        if touch
+                        else ""
+                    )
                 )
             else:
-                label.setText("Boş")
+                label.setText(QCoreApplication.translate("OtpPage", "Boş"))
 
-    # -- yardımcılar --
+    # -- Helpers --
 
     def _choose_slot(self, title: str):
         labels = [label for _slot, label in SLOT_CHOICES]
@@ -201,9 +240,11 @@ class OtpPage(BasePage):
             return
         if self._configured[slot_index] and not confirm(
             self,
-            "Üzerine yaz",
-            f"Slot {slot_index + 1} zaten yapılandırılmış. "
-            "Mevcut yapılandırma silinip üzerine yazılsın mı?",
+            QCoreApplication.translate("OtpPage", "Üzerine yaz"),
+            QCoreApplication.translate(
+                "OtpPage",
+                "Slot {0} zaten yapılandırılmış. Mevcut yapılandırma silinip üzerine yazılsın mı?",
+            ).format(slot_index + 1),
             danger=True,
         ):
             return
@@ -214,29 +255,44 @@ class OtpPage(BasePage):
                     otp.put_configuration(slot_enum, config)
 
         def ok(_result) -> None:
-            info_box(self, "OTP", done_message)
+            info_box(self, QCoreApplication.translate("OtpPage", "OTP"), done_message)
             self.refresh()
 
         self.run_op(
-            op, ok, history_action=f"OTP slot {slot_index + 1} yapılandır"
+            op,
+            ok,
+            history_action=QCoreApplication.translate(
+                "OtpPage", "OTP slot {0} yapılandır"
+            ).format(slot_index + 1),
         )
 
-    # -- işlemler --
+    # -- Operations --
 
     def configure_slot(self) -> None:
         if not self._ready():
             return
-        chosen = self._choose_slot("Slot yapılandır")
+        chosen = self._choose_slot(
+            QCoreApplication.translate("OtpPage", "Slot yapılandır")
+        )
         if chosen is None:
             return
         slot_enum, slot_index = chosen
+        config_labels = [
+            QCoreApplication.translate("OtpPage", label) for label in CONFIG_TYPES
+        ]
         config_type, ok = QInputDialog.getItem(
-            self, "Yapılandırma tipi", "Tip:", CONFIG_TYPES, 0, False
+            self,
+            QCoreApplication.translate("OtpPage", "Yapılandırma tipi"),
+            QCoreApplication.translate("OtpPage", "Tip:"),
+            config_labels,
+            0,
+            False,
         )
         if not ok:
             return
+        config_index = config_labels.index(config_type)
 
-        if config_type == CONFIG_TYPES[0]:
+        if config_index == 0:
             fixed = secrets.token_bytes(6)
             private_id = secrets.token_bytes(6)
             aes_key = secrets.token_bytes(16)
@@ -250,57 +306,75 @@ class OtpPage(BasePage):
                 slot_enum,
                 slot_index,
                 config,
-                "Yubico OTP yapılandırıldı.\n\n"
-                f"Genel kimlik (modhex): {to_modhex(fixed)}\n"
-                "Özel kimlik ve AES anahtarı cihazdan geri okunamaz.",
+                QCoreApplication.translate(
+                    "OtpPage",
+                    "Yubico OTP yapılandırıldı.\n\nGenel kimlik (modhex): {0}\nÖzel kimlik ve AES anahtarı cihazdan geri okunamaz.",
+                ).format(to_modhex(fixed)),
             )
-        elif config_type == CONFIG_TYPES[1]:
+        elif config_index == 1:
             password = ask_new_secret(
-                self, "Statik şifre", "Şifre:", min_len=1, max_len=38
+                self,
+                QCoreApplication.translate("OtpPage", "Statik şifre"),
+                QCoreApplication.translate("OtpPage", "Şifre:"),
+                min_len=1,
+                max_len=38,
             )
             if password is None:
                 return
             try:
                 scan_codes = password_to_scan_codes(password)
             except ValueError as exc:
-                error_box(self, "Geçersiz şifre", str(exc))
+                error_box(
+                    self,
+                    QCoreApplication.translate("OtpPage", "Geçersiz şifre"),
+                    str(exc),
+                )
                 return
             self._program(
                 slot_enum,
                 slot_index,
                 StaticPasswordSlotConfiguration(scan_codes),
-                "Statik şifre yapılandırıldı.",
+                QCoreApplication.translate("OtpPage", "Statik şifre yapılandırıldı."),
             )
-        elif config_type == CONFIG_TYPES[2]:
-            key = self._ask_hmac_key("HMAC-SHA1 anahtarı")
+        elif config_index == 2:
+            key = self._ask_hmac_key(
+                QCoreApplication.translate("OtpPage", "HMAC-SHA1 anahtarı")
+            )
             if key is None:
                 return
             self._program(
                 slot_enum,
                 slot_index,
                 HmacSha1SlotConfiguration(key),
-                "HMAC-SHA1 challenge-response yapılandırıldı.\n\n"
-                f"Anahtar (hex): {key.hex()}\n"
-                "Bu anahtarı güvenli yerde saklayın; cihazdan geri okunamaz.",
+                QCoreApplication.translate(
+                    "OtpPage",
+                    "HMAC-SHA1 challenge-response yapılandırıldı.\n\nAnahtar (hex): {0}\nBu anahtarı güvenli yerde saklayın; cihazdan geri okunamaz.",
+                ).format(key.hex()),
             )
         else:
-            key = self._ask_hmac_key("HOTP anahtarı")
+            key = self._ask_hmac_key(
+                QCoreApplication.translate("OtpPage", "HOTP anahtarı")
+            )
             if key is None:
                 return
             self._program(
                 slot_enum,
                 slot_index,
                 HotpSlotConfiguration(key),
-                "HOTP yapılandırıldı.\n\n"
-                f"Anahtar (hex): {key.hex()}\n"
-                "Bu anahtarı güvenli yerde saklayın; cihazdan geri okunamaz.",
+                QCoreApplication.translate(
+                    "OtpPage",
+                    "HOTP yapılandırıldı.\n\nAnahtar (hex): {0}\nBu anahtarı güvenli yerde saklayın; cihazdan geri okunamaz.",
+                ).format(key.hex()),
             )
 
     def _ask_hmac_key(self, title: str) -> bytes | None:
         value, ok = QInputDialog.getText(
             self,
             title,
-            "20 baytlık anahtar (40 hex karakter).\nBoş bırakılırsa rastgele üretilir:",
+            QCoreApplication.translate(
+                "OtpPage",
+                "20 baytlık anahtar (40 hex karakter).\nBoş bırakılırsa rastgele üretilir:",
+            ),
             QLineEdit.EchoMode.Password,
         )
         if not ok:
@@ -311,24 +385,36 @@ class OtpPage(BasePage):
         try:
             key = bytes.fromhex(value)
         except ValueError:
-            error_box(self, title, "Geçerli bir hex dizisi girin.")
+            error_box(
+                self,
+                title,
+                QCoreApplication.translate("OtpPage", "Geçerli bir hex dizisi girin."),
+            )
             return None
         if len(key) != 20:
-            error_box(self, title, f"Anahtar 20 bayt olmalı ({len(key)} bayt verildi).")
+            error_box(
+                self,
+                title,
+                QCoreApplication.translate(
+                    "OtpPage", "Anahtar 20 bayt olmalı ({0} bayt verildi)."
+                ).format(len(key)),
+            )
             return None
         return key
 
     def delete_slot(self) -> None:
         if not self._ready():
             return
-        chosen = self._choose_slot("Slot sil")
+        chosen = self._choose_slot(QCoreApplication.translate("OtpPage", "Slot sil"))
         if chosen is None:
             return
         slot_enum, slot_index = chosen
         if not confirm(
             self,
-            "Slot sil",
-            f"Slot {slot_index + 1} yapılandırması silinsin mi?",
+            QCoreApplication.translate("OtpPage", "Slot sil"),
+            QCoreApplication.translate(
+                "OtpPage", "Slot {0} yapılandırması silinsin mi?"
+            ).format(slot_index + 1),
             danger=True,
         ):
             return
@@ -338,13 +424,22 @@ class OtpPage(BasePage):
                 with YubiOtpSession(conn) as otp:
                     otp.delete_slot(slot_enum)
 
-        self.run_op(op, history_action=f"OTP slot {slot_index + 1} sil")
+        self.run_op(
+            op,
+            history_action=QCoreApplication.translate(
+                "OtpPage", "OTP slot {0} sil"
+            ).format(slot_index + 1),
+        )
 
     def swap_slots(self) -> None:
         if not self._ready():
             return
         if not confirm(
-            self, "Slotları takas et", "Slot 1 ve Slot 2 yapılandırmaları takas edilsin mi?"
+            self,
+            QCoreApplication.translate("OtpPage", "Slotları takas et"),
+            QCoreApplication.translate(
+                "OtpPage", "Slot 1 ve Slot 2 yapılandırmaları takas edilsin mi?"
+            ),
         ):
             return
 
@@ -353,4 +448,9 @@ class OtpPage(BasePage):
                 with YubiOtpSession(conn) as otp:
                     otp.swap_slots()
 
-        self.run_op(op, history_action="OTP slotlarını takas et")
+        self.run_op(
+            op,
+            history_action=QCoreApplication.translate(
+                "OtpPage", "OTP slotlarını takas et"
+            ),
+        )

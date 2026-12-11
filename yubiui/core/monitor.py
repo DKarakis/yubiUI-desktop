@@ -1,13 +1,13 @@
-"""YubiKey takma/çıkarma algılama.
+"""YubiKey insertion and removal detection.
 
-Periyodik yoklama worker havuzu üzerinden yapılır; böylece süren bir cihaz
-işlemiyle çakışmaz. Cihaz kimliği (fingerprint) değiştiğinde ``changed``
-sinyali yayılır.
+Periodic polling runs through the worker pool so it cannot overlap an active
+device operation. The ``changed`` signal is emitted when the device fingerprint
+changes.
 
-ÖNEMLİ: yubikit'in cihaz nesneleri PyO3 ``unsendable``dır — yalnızca
-oluşturuldukları thread'de kullanılabilir ve düşürülebilirler. Bu yüzden
-monitör GUI'ye cihaz nesnesi yerine düz veri (ConnectedDevice) döndürür;
-sayfalar her işlemde cihazı worker thread'de yeniden numaralandırır.
+IMPORTANT: yubikit device objects are PyO3 ``unsendable`` objects. They must be
+used and dropped only on the thread that created them. The monitor therefore
+returns plain ``ConnectedDevice`` data to the GUI, and pages re-enumerate the
+device inside the worker thread for every operation.
 """
 
 from dataclasses import dataclass

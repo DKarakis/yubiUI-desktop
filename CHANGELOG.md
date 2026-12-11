@@ -1,0 +1,20 @@
+# Changelog
+
+Notable changes are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and release versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+### Added
+
+- Turkish and English interfaces, system-locale detection, a persistent language menu, and a `YUBIUI_LANGUAGE` development override.
+- Qt Linguist source and compiled catalogs, translation validation, and English runtime regression coverage.
+- English function/method documentation and code comments.
+- Device-free CI on Ubuntu and macOS, Ruff lint/format checks, translation freshness checks, and unsigned macOS package verification.
+- Dependabot updates, issue forms, pull request checklist, code owners, Contributor Covenant, and release guidance.
+
+### Fixed
+
+- Accepted confirmation dialogs no longer cancel silently on macOS.
+- PIV recovery helpers now generate and require 32-byte AES-256 management keys.
+- Dynamic messages, dictionary keys, file names, and certificate number formatting remain correct when English is active.
+- Devices without a FIDO2 PIN no longer open `ClientPin` during read-only page refreshes or block offscreen screenshots with a `PinNotSet` dialog.

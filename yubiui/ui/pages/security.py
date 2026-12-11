@@ -1,6 +1,6 @@
-"""Uygulamaların güvenlik durumunu bir araya getiren denetim sayfası."""
+"""Audit page combining security status across applications."""
 
-from PySide6.QtCore import Qt, Signal
+from PySide6.QtCore import QT_TRANSLATE_NOOP, QCoreApplication, Signal
 from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (
     QAbstractItemView,
@@ -19,29 +19,48 @@ from ..theme import current_theme
 from ..widgets import error_box
 from .base import BasePage
 
-LEVEL_TR = {"risk": "Risk", "warning": "Uyarı", "info": "Bilgi", "good": "İyi"}
+LEVEL_LABELS = {
+    "risk": QT_TRANSLATE_NOOP("SecurityPage", "Risk"),
+    "warning": QT_TRANSLATE_NOOP("SecurityPage", "Uyarı"),
+    "info": QT_TRANSLATE_NOOP("SecurityPage", "Bilgi"),
+    "good": QT_TRANSLATE_NOOP("SecurityPage", "İyi"),
+}
 
 
 class SecurityPage(BasePage):
-    title = "Güvenlik Denetimi"
-    subtitle = "PIN'ler, anahtarlar, sertifikalar ve kullanıcı doğrulama ayarları"
+    title = QT_TRANSLATE_NOOP("SecurityPage", "Güvenlik Denetimi")
+    subtitle = QT_TRANSLATE_NOOP(
+        "SecurityPage",
+        "PIN'ler, anahtarlar, sertifikalar ve kullanıcı doğrulama ayarları",
+    )
     navigateRequested = Signal(str)
 
     def build_ui(self, layout: QVBoxLayout) -> None:
-        summary_group = QGroupBox("Özet")
+        summary_group = QGroupBox(QCoreApplication.translate("SecurityPage", "Özet"))
         summary_layout = QHBoxLayout(summary_group)
-        self.summary = QLabel("Denetim bekleniyor…")
+        self.summary = QLabel(
+            QCoreApplication.translate("SecurityPage", "Denetim bekleniyor…")
+        )
         self.summary.setWordWrap(True)
         summary_layout.addWidget(self.summary, 1)
-        refresh_btn = QPushButton("Yeniden denetle")
+        refresh_btn = QPushButton(
+            QCoreApplication.translate("SecurityPage", "Yeniden denetle")
+        )
         refresh_btn.clicked.connect(self.refresh)
         summary_layout.addWidget(refresh_btn)
         layout.addWidget(summary_group)
 
-        checks_group = QGroupBox("Bulgular")
+        checks_group = QGroupBox(QCoreApplication.translate("SecurityPage", "Bulgular"))
         checks_layout = QVBoxLayout(checks_group)
         self.table = QTableWidget(0, 4)
-        self.table.setHorizontalHeaderLabels(["Durum", "Kontrol", "Açıklama", "Sayfa"])
+        self.table.setHorizontalHeaderLabels(
+            [
+                QCoreApplication.translate("SecurityPage", "Durum"),
+                QCoreApplication.translate("SecurityPage", "Kontrol"),
+                QCoreApplication.translate("SecurityPage", "Açıklama"),
+                QCoreApplication.translate("SecurityPage", "Sayfa"),
+            ]
+        )
         header = self.table.horizontalHeader()
         header.setSectionResizeMode(0, QHeaderView.ResizeMode.ResizeToContents)
         header.setSectionResizeMode(1, QHeaderView.ResizeMode.ResizeToContents)
@@ -57,7 +76,9 @@ class SecurityPage(BasePage):
         self.table.setMinimumHeight(360)
         checks_layout.addWidget(self.table)
         row = QHBoxLayout()
-        open_btn = QPushButton("İlgili ayarlara git")
+        open_btn = QPushButton(
+            QCoreApplication.translate("SecurityPage", "İlgili ayarlara git")
+        )
         open_btn.clicked.connect(self.open_settings)
         row.addWidget(open_btn)
         row.addStretch(1)
@@ -68,11 +89,14 @@ class SecurityPage(BasePage):
         self.run_op(security_audit, self._show)
 
     def _show(self, checks: list[dict]) -> None:
-        counts = {level: sum(c["level"] == level for c in checks) for level in LEVEL_TR}
+        counts = {
+            level: sum(c["level"] == level for c in checks) for level in LEVEL_LABELS
+        }
         self.summary.setText(
-            f"{counts['risk']} risk · {counts['warning']} uyarı · "
-            f"{counts['info']} bilgi · {counts['good']} iyi durumda\n"
-            "Denetim PIN denemesi yapmaz ve cihaz yapılandırmasını değiştirmez."
+            QCoreApplication.translate(
+                "SecurityPage",
+                "{0} risk · {1} uyarı · {2} bilgi · {3} iyi durumda\nDenetim PIN denemesi yapmaz ve cihaz yapılandırmasını değiştirmez.",
+            ).format(counts["risk"], counts["warning"], counts["info"], counts["good"])
         )
         theme = current_theme()
         colors = {
@@ -83,7 +107,10 @@ class SecurityPage(BasePage):
         }
         self.table.setRowCount(len(checks))
         for row, check in enumerate(checks):
-            values = [LEVEL_TR[check["level"]], check["title"], check["detail"], check["target"]]
+            level = QCoreApplication.translate(
+                "SecurityPage", LEVEL_LABELS[check["level"]]
+            )
+            values = [level, check["title"], check["detail"], check["target"]]
             for col, value in enumerate(values):
                 item = QTableWidgetItem(value)
                 if col == 0:
@@ -96,6 +123,12 @@ class SecurityPage(BasePage):
     def open_settings(self) -> None:
         row = self.table.currentRow()
         if row < 0:
-            error_box(self, "Seçim yok", "Önce bir denetim bulgusu seçin.")
+            error_box(
+                self,
+                QCoreApplication.translate("SecurityPage", "Seçim yok"),
+                QCoreApplication.translate(
+                    "SecurityPage", "Önce bir denetim bulgusu seçin."
+                ),
+            )
             return
         self.navigateRequested.emit(self.table.item(row, 3).text())

@@ -1,4 +1,4 @@
-"""OpenSSH security-key üretimi; PIN askpass için ayrılmış dosya tanıtıcısında taşınır."""
+"""Generate OpenSSH security keys; pass PINs through a dedicated askpass FD."""
 
 import os
 import re
@@ -7,18 +7,39 @@ import subprocess
 import tempfile
 from pathlib import Path
 
+from PySide6.QtCore import QCoreApplication
 from yubikit.device import list_all_devices
 
 from .ops import device_fingerprint
 
 
-def build_sk_command(key_type: str, path: Path, comment: str, application: str, resident: bool, verify_required: bool) -> list[str]:
+def build_sk_command(
+    key_type: str,
+    path: Path,
+    comment: str,
+    application: str,
+    resident: bool,
+    verify_required: bool,
+) -> list[str]:
     if key_type not in ("ed25519-sk", "ecdsa-sk"):
-        raise ValueError("Desteklenmeyen FIDO2 SSH anahtar tipi.")
+        raise ValueError(
+            QCoreApplication.translate(
+                "SshKeyGeneration", "Desteklenmeyen FIDO2 SSH anahtar tipi."
+            )
+        )
     if not re.fullmatch(r"[A-Za-z0-9._@-]+", application):
-        raise ValueError("Uygulama adı yalnızca harf, sayı ve . _ @ - içerebilir.")
+        raise ValueError(
+            QCoreApplication.translate(
+                "SshKeyGeneration",
+                "Uygulama adı yalnızca harf, sayı ve . _ @ - içerebilir.",
+            )
+        )
     if "\n" in comment or "\r" in comment:
-        raise ValueError("SSH yorumu satır sonu içeremez.")
+        raise ValueError(
+            QCoreApplication.translate(
+                "SshKeyGeneration", "SSH yorumu satır sonu içeremez."
+            )
+        )
     command = [
         "ssh-keygen",
         "-q",
@@ -44,8 +65,10 @@ def _require_selected_device(fingerprint: str) -> None:
     devices = list_all_devices()
     if len(devices) != 1 or device_fingerprint(devices[0]) != fingerprint:
         raise RuntimeError(
-            "FIDO2 SSH üretimi için yalnızca işlemi başlatan YubiKey takılı kalmalı. "
-            "Bağlı cihaz değiştiği için işlem durduruldu."
+            QCoreApplication.translate(
+                "SshKeyGeneration",
+                "FIDO2 SSH üretimi için yalnızca işlemi başlatan YubiKey takılı kalmalı. Bağlı cihaz değiştiği için işlem durduruldu.",
+            )
         )
 
 
@@ -55,7 +78,12 @@ def generate_fido_ssh_key(device, values: dict, pin: str) -> dict:
     path = Path(values["path"]).expanduser().absolute()
     public_path = Path(str(path) + ".pub")
     if path.exists() or public_path.exists():
-        raise RuntimeError("Hedef private key veya .pub dosyası zaten var; üzerine yazılmadı.")
+        raise RuntimeError(
+            QCoreApplication.translate(
+                "SshKeyGeneration",
+                "Hedef private key veya .pub dosyası zaten var; üzerine yazılmadı.",
+            )
+        )
     try:
         path.parent.mkdir(parents=True, mode=0o700, exist_ok=False)
     except FileExistsError:
@@ -64,7 +92,9 @@ def generate_fido_ssh_key(device, values: dict, pin: str) -> dict:
     else:
         path.parent.chmod(0o700)
 
-    with tempfile.TemporaryDirectory(prefix=".yubiui-ssh-", dir=path.parent) as staging_dir:
+    with tempfile.TemporaryDirectory(
+        prefix=".yubiui-ssh-", dir=path.parent
+    ) as staging_dir:
         staged_path = Path(staging_dir) / "credential"
         staged_public_path = Path(str(staged_path) + ".pub")
         command = build_sk_command(
@@ -110,16 +140,33 @@ def generate_fido_ssh_key(device, values: dict, pin: str) -> dict:
                     pass_fds=(read_fd,),
                 )
             except subprocess.TimeoutExpired:
-                raise RuntimeError("ssh-keygen zaman aşımına uğradı; cihaz dokunması/PIN'i tamamlanmadı.") from None
+                raise RuntimeError(
+                    QCoreApplication.translate(
+                        "SshKeyGeneration",
+                        "ssh-keygen zaman aşımına uğradı; cihaz dokunması/PIN'i tamamlanmadı.",
+                    )
+                ) from None
             finally:
                 os.close(read_fd)
             if completed.returncode != 0:
                 output = completed.stdout.strip()
-                raise RuntimeError(f"ssh-keygen anahtar üretemedi:\n{output or 'Bilinmeyen OpenSSH hatası'}")
+                error = output or QCoreApplication.translate(
+                    "SshKeyGeneration", "Bilinmeyen OpenSSH hatası"
+                )
+                raise RuntimeError(
+                    QCoreApplication.translate(
+                        "SshKeyGeneration", "ssh-keygen anahtar üretemedi:\n{0}"
+                    ).format(error)
+                )
 
         _require_selected_device(expected_fingerprint)
         if not staged_path.is_file():
-            raise RuntimeError("ssh-keygen private key referansını oluşturmadı.")
+            raise RuntimeError(
+                QCoreApplication.translate(
+                    "SshKeyGeneration",
+                    "ssh-keygen private key referansını oluşturmadı.",
+                )
+            )
         staged_path.chmod(stat.S_IRUSR | stat.S_IWUSR)
         public_key = staged_public_path.read_text(encoding="utf-8").strip()
         published_public = False
@@ -136,22 +183,28 @@ def generate_fido_ssh_key(device, values: dict, pin: str) -> dict:
                     cleanup_error = unlink_error
             if cleanup_error is not None:
                 raise RuntimeError(
-                    "Anahtar dosyaları hedefe aktarılamadı; oluşturulan .pub "
-                    f"dosyası da temizlenemedi. Elle kaldırın: {public_path}"
+                    QCoreApplication.translate(
+                        "SshKeyGeneration",
+                        "Anahtar dosyaları hedefe aktarılamadı; oluşturulan .pub dosyası da temizlenemedi. Elle kaldırın: {0}",
+                    ).format(public_path)
                 ) from cleanup_error
             if isinstance(exc, FileExistsError):
                 raise RuntimeError(
-                    "Hedef dosya işlem sırasında oluşturuldu; üzerine yazılmadı."
+                    QCoreApplication.translate(
+                        "SshKeyGeneration",
+                        "Hedef dosya işlem sırasında oluşturuldu; üzerine yazılmadı.",
+                    )
                 ) from None
             raise
 
-    config = (
+    config = QCoreApplication.translate(
+        "SshKeyGeneration",
         "Host sunucu-adiniz\n"
         "    HostName sunucu.example.com\n"
         "    User kullanici\n"
-        f"    IdentityFile {path}\n"
-        "    IdentitiesOnly yes"
-    )
+        "    IdentityFile {0}\n"
+        "    IdentitiesOnly yes",
+    ).format(path)
     return {
         "path": str(path),
         "public_path": str(public_path),

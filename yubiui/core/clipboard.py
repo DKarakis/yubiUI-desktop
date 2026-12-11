@@ -1,10 +1,9 @@
-"""Tek kullanımlık kodlar ve diğer secret'lar için süreli pano temizliği."""
+"""Timed clipboard clearing for one-time codes and other secrets."""
 
 import time
 
 from PySide6.QtCore import QTimer
 from PySide6.QtGui import QGuiApplication
-
 
 _pending: dict[str, int] = {}
 

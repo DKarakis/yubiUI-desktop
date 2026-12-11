@@ -6,8 +6,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from yubiui.core.notices import collect
 from yubiui import __version__
+from yubiui.core.notices import collect
 
 DIST = ROOT / "dist"
 APP = DIST / "yubiUI.app"
@@ -19,7 +19,9 @@ def run(arguments: list[str]) -> None:
 
 
 def validate_bundle() -> None:
-    broken = [path for path in APP.rglob("*") if path.is_symlink() and not path.exists()]
+    broken = [
+        path for path in APP.rglob("*") if path.is_symlink() and not path.exists()
+    ]
     if broken:
         raise RuntimeError(f"Pakette hedefsiz sembolik bağ var: {broken[0].name}")
     notices = APP / "Contents/Resources/licenses/THIRD_PARTY_NOTICES.txt"
@@ -35,6 +37,7 @@ def main() -> int:
     if notary_profile and not identity:
         raise RuntimeError("Notarization için CODESIGN_IDENTITY de gerekli.")
 
+    run([sys.executable, ROOT / "packaging" / "update_translations.py"])
     collect()
     run([sys.executable, "-m", "PyInstaller", "--noconfirm", "--clean", "yubiui.spec"])
     validate_bundle()
@@ -90,7 +93,9 @@ def main() -> int:
     print(f"Uygulama: {APP}")
     print(f"DMG: {dmg}")
     if not identity:
-        print("Paket imzasızdır; dağıtım için CODESIGN_IDENTITY ve NOTARY_PROFILE gerekir.")
+        print(
+            "Paket imzasızdır; dağıtım için CODESIGN_IDENTITY ve NOTARY_PROFILE gerekir."
+        )
     return 0
 
 

@@ -1,6 +1,6 @@
-"""Cihazsız duman testi: GUI oluşumu, sayfa geçişleri, yapılandırma kurucuları.
+"""Device-free smoke tests: GUI construction, page navigation, and configuration.
 
-QT_QPA_PLATFORM=offscreen ile çalıştırılır; fiziksel YubiKey gerekmez.
+Run with QT_QPA_PLATFORM=offscreen; no physical YubiKey is required.
 """
 
 import json
@@ -35,7 +35,9 @@ def check_config_constructors() -> None:
         YubiOtpSlotConfiguration,
     )
 
-    YubiOtpSlotConfiguration(secrets.token_bytes(6), secrets.token_bytes(6), secrets.token_bytes(16))
+    YubiOtpSlotConfiguration(
+        secrets.token_bytes(6), secrets.token_bytes(6), secrets.token_bytes(16)
+    )
     StaticPasswordSlotConfiguration(password_to_scan_codes("Test123!"))
     HmacSha1SlotConfiguration(secrets.token_bytes(20))
     HotpSlotConfiguration(secrets.token_bytes(20))
@@ -59,9 +61,7 @@ def check_device_permission_error() -> None:
     )
     assert _is_hid_permission_error(message)
     assert not _is_hid_permission_error("OSError: dosya yazılamadı: not permitted")
-    assert not _is_hid_permission_error(
-        "OSError: /tmp/hid-notes/dosya: not permitted"
-    )
+    assert not _is_hid_permission_error("OSError: /tmp/hid-notes/dosya: not permitted")
     with (
         patch("yubiui.ui.widgets.sys.platform", "darwin"),
         patch("yubiui.ui.widgets._macos_permission_dialog") as permission_dialog,
@@ -72,7 +72,9 @@ def check_device_permission_error() -> None:
         permission_dialog.return_value.exec.assert_called_once_with()
         critical.assert_not_called()
         error_box(None, "İşlem başarısız", "Başka bir cihaz hatası")
-        critical.assert_called_once_with(None, "İşlem başarısız", "Başka bir cihaz hatası")
+        critical.assert_called_once_with(
+            None, "İşlem başarısız", "Başka bir cihaz hatası"
+        )
 
     dialog = _macos_permission_dialog(None, message)
     assert dialog.detailedText() == message
@@ -116,15 +118,173 @@ def check_openpgp_show() -> None:
         "fingerprint": "AB" * 20,
         "created": "2026-01-01",
     }
-    page._show(
-        ((3, 4), status, 7, [row], {"name": "", "login": "", "url": ""})
-    )
+    page._show(((3, 4), status, 7, [row], {"name": "", "login": "", "url": ""}))
     assert page.signature_pin_v.text() == str(PIN_POLICY.ONCE)
     assert page.attempts_v.text() == "3 / 3 / 3"
     assert page.table.rowCount() == 1
     assert page.table.item(0, 2).text() == "Ed25519"
     assert page._occupied == {KEY_REF.SIG}
     print("OpenPGP durum görünümü: OK")
+
+
+def check_fido_info_without_pin() -> None:
+    from contextlib import nullcontext
+    from unittest.mock import MagicMock, patch
+
+    from yubiui.ui.pages.fido import FidoPage, _read_info
+
+    info = {
+        "versions": ["FIDO_2_0"],
+        "options": {"clientPin": False, "rk": True},
+    }
+    session = MagicMock()
+    session.__enter__.return_value = session
+    session.get_info.return_value = info
+    device = SimpleNamespace(open_connection=lambda _connection: nullcontext(object()))
+    with (
+        patch("yubiui.ui.pages.fido.Ctap2Session", return_value=session),
+        patch(
+            "yubiui.ui.pages.fido.ClientPin",
+            side_effect=AssertionError("ClientPin must not open without a PIN"),
+        ),
+    ):
+        result = _read_info(device)
+    assert result == (info, (None, None))
+
+    page = FidoPage()
+    page._show(result)
+    assert page.retries_v.text() == "—"
+    assert page.pin_state_v.text() == "Ayarlı değil"
+    page.close()
+    print("FIDO2 without PIN avoids ClientPin and shows no retry count: OK")
+
+
+def check_apple_passwords_csv() -> None:
+    import csv
+    import stat
+    from unittest.mock import patch
+
+    import apple_passwords_piv as helper
+
+    values = {
+        "pin": "12345678",
+        "puk": "87654321",
+        "management_key": "ab" * 32,
+    }
+    with tempfile.TemporaryDirectory() as directory:
+        path = Path(directory) / "import.csv"
+        helper.write_recovery_csv(path, values)
+        assert stat.S_IMODE(path.stat().st_mode) == 0o600
+        raw = path.read_bytes()
+        assert not raw.startswith(b"\xef\xbb\xbf")
+        assert raw.count(b"\r\n") == 4
+        with path.open(encoding="utf-8", newline="") as csv_file:
+            reader = csv.DictReader(csv_file)
+            assert reader.fieldnames == helper.CSV_FIELDS
+            rows = list(reader)
+        assert [row["Password"] for row in rows] == list(values.values())
+        assert len({row["Username"] for row in rows}) == 3
+        assert all(row["URL"] == helper.PLACEHOLDER_URL for row in rows)
+        assert all(row["OTPAuth"] == "" for row in rows)
+        try:
+            helper.write_recovery_csv(path, values)
+        except FileExistsError:
+            pass
+        else:
+            raise AssertionError("mevcut CSV'nin üzerine yazıldı")
+
+    invalid = [
+        {**values, "pin": "123"},
+        {**values, "puk": values["pin"]},
+        {**values, "management_key": "zz"},
+        {**values, "management_key": "ab" * 24},
+        {**values, "pin": "１２３４５６７８"},
+    ]
+    for values_to_reject in invalid:
+        try:
+            helper.validate_recovery_values(values_to_reject)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("geçersiz recovery değeri kabul edildi")
+
+    with (
+        patch.object(helper, "open_import") as open_mock,
+        patch.object(helper, "install_translators", return_value="tr"),
+        patch("getpass.getpass", side_effect=list(values.values())),
+        patch("builtins.input", return_value=""),
+        patch("sys.stdin.isatty", return_value=True),
+        patch("sys.stdout.isatty", return_value=True),
+    ):
+        assert helper.main() == 0
+        path = open_mock.call_args.args[0]
+        assert not path.exists(), "geçici CSV silinmedi"
+        assert not path.parent.exists(), "geçici CSV klasörü silinmedi"
+    print("Apple Passwords CSV biçimi, izinler ve geçici dosya temizliği: OK")
+
+
+def check_piv_recovery_values() -> None:
+    from PySide6.QtWidgets import QLineEdit
+
+    from piv_recovery import RecoveryValuesWindow, generate_recovery_values
+
+    values = generate_recovery_values()
+    assert len(values["pin"]) == 8 and values["pin"].isdigit()
+    assert len(values["puk"]) == 8 and values["puk"].isdigit()
+    assert values["pin"] != values["puk"]
+    assert len(bytes.fromhex(values["management_key"])) == 32
+    window = RecoveryValuesWindow()
+    try:
+        for field in window.fields.values():
+            assert field.echoMode() == QLineEdit.EchoMode.Password
+        window.show_buttons["pin"].click()
+        assert window.fields["pin"].echoMode() == QLineEdit.EchoMode.Normal
+        window.show_buttons["pin"].click()
+        assert window.fields["pin"].echoMode() == QLineEdit.EchoMode.Password
+        window.copy_buttons["management_key"].click()
+        app = QApplication.instance()
+        assert app.clipboard().text() == window.fields["management_key"].text()
+        window._regenerate()
+        assert app.clipboard().text() == "", "yeni üretimde eski secret panoda kaldı"
+        window.copy_buttons["pin"].click()
+        assert app.clipboard().text() == window.fields["pin"].text()
+        window.clear()
+        assert app.clipboard().text() == ""
+        assert all(not field.text() for field in window.fields.values())
+    finally:
+        window.clear()
+        window.close()
+    print("PIV recovery üretimi, gizleme ve pano temizliği: OK")
+
+
+def check_confirmation_dialog() -> None:
+    from unittest.mock import patch
+
+    from PySide6.QtCore import QTimer
+    from PySide6.QtWidgets import QMessageBox
+
+    from yubiui.ui.widgets import confirm
+
+    original_exec = QMessageBox.exec
+    for standard_button, expected in (
+        (QMessageBox.StandardButton.Ok, True),
+        (QMessageBox.StandardButton.Cancel, False),
+    ):
+        observed = []
+
+        def click_and_observe(box):
+            QTimer.singleShot(0, box.button(standard_button).click)
+            result = original_exec(box)
+            observed.append(result)
+            return result
+
+        with patch.object(QMessageBox, "exec", click_and_observe):
+            accepted = confirm(
+                None, "Onay testi", "Cihaz işlemi yapılmaz.", danger=True
+            )
+        assert accepted is expected
+        assert observed == [standard_button]
+    print("onay ve vazgeçme düğmelerinin diyalog sonucu: OK")
 
 
 def check_management_key_dialog() -> None:
@@ -454,6 +614,7 @@ def check_piv_error_handling() -> None:
     assert _slot_is_empty(EmptySession(), SLOT.AUTHENTICATION)
     for metadata_sw in (SW.FILE_NOT_FOUND, SW.REFERENCE_DATA_NOT_FOUND):
         for certificate_sw in (SW.FILE_NOT_FOUND, SW.REFERENCE_DATA_NOT_FOUND):
+
             class BothMissing:
                 def get_slot_metadata(self, _slot):
                     raise ApduError(b"", metadata_sw)
@@ -621,7 +782,9 @@ def check_piv_generation_rollback() -> None:
             patch(
                 "yubiui.ui.pages.piv.generate_self_signed_certificate",
                 return_value=certificate_result,
-                side_effect=None if put_failure else RuntimeError("simulated signing failure"),
+                side_effect=None
+                if put_failure
+                else RuntimeError("simulated signing failure"),
             ),
         ):
             try:
@@ -745,7 +908,9 @@ def check_ssh_fd_error_cleanup() -> None:
         with (
             patch("yubiui.core.ssh.list_all_devices", return_value=[device]),
             patch("yubiui.core.ssh.os.pipe", return_value=(read_fd, write_fd)),
-            patch("yubiui.core.ssh.os.write", side_effect=OSError("test write failure")),
+            patch(
+                "yubiui.core.ssh.os.write", side_effect=OSError("test write failure")
+            ),
             patch("yubiui.core.ssh.subprocess.run") as run,
         ):
             try:
@@ -816,7 +981,9 @@ def check_ssh_device_and_publish_guards() -> None:
             except RuntimeError as exc:
                 assert "cihaz değişti" in str(exc)
         assert not path.exists() and not Path(str(path) + ".pub").exists()
-        assert not list(path.parent.glob(".yubiui-ssh-*")), "geçici anahtar dizini kaldı"
+        assert not list(path.parent.glob(".yubiui-ssh-*")), (
+            "geçici anahtar dizini kaldı"
+        )
 
         connected[0] = device
 
@@ -828,7 +995,9 @@ def check_ssh_device_and_publish_guards() -> None:
 
         with (
             patch("yubiui.core.ssh.list_all_devices", side_effect=lambda: connected),
-            patch("yubiui.core.ssh.subprocess.run", side_effect=create_destination_race),
+            patch(
+                "yubiui.core.ssh.subprocess.run", side_effect=create_destination_race
+            ),
         ):
             try:
                 generate_fido_ssh_key(device, values, "test-pin")
@@ -1263,8 +1432,7 @@ def check_history_store() -> None:
         assert events[0]["status"] == "failure"
         assert events[1]["status"] == "success"
         assert all(
-            set(event) == {"timestamp", "page", "action", "status"}
-            for event in events
+            set(event) == {"timestamp", "page", "action", "status"} for event in events
         )
         store.clear()
         assert store.events() == []
@@ -1458,13 +1626,243 @@ def check_login_item() -> None:
     print("başlangıç LaunchAgent yapılandırması: OK")
 
 
+def check_english_ui() -> None:
+    import re
+    import xml.etree.ElementTree as ET
+    from collections import Counter
+    from unittest.mock import patch
+
+    from PySide6.QtCore import QCoreApplication, QObject, Signal
+    from PySide6.QtWidgets import QDialog, QPlainTextEdit, QPushButton
+    from yubikit.core import TRANSPORT
+    from yubikit.management import CAPABILITY
+    from yubikit.yubiotp import SLOT
+
+    from yubiui.core.i18n import (
+        LANGUAGE_SETTING,
+        install_translators,
+        resolve_language,
+        selected_language,
+        translation_directory,
+    )
+    from yubiui.ui.pages.advanced import AdvancedPage
+    from yubiui.ui.pages.fido import FidoSshResultDialog
+    from yubiui.ui.pages.otp import OtpPage
+    from yubiui.ui.pages.piv import show_certificate_details
+    from yubiui.ui.quick_totp import QuickTotpDialog
+    from yubiui.ui.widgets import parse_hex_key
+
+    catalog = translation_directory().parents[2] / "translations" / "yubiui_en.ts"
+    root = ET.parse(catalog).getroot()
+    assert root.get("language") == "en"
+    assert root.get("sourcelanguage") == "tr"
+    messages = root.findall(".//message")
+    assert messages
+    for message in messages:
+        source = message.findtext("source", "")
+        translation = message.find("translation")
+        text = translation.text or ""
+        assert text and translation.get("type") != "unfinished", source
+        pattern = r"\{\d+(?:![rsa])?(?::[^{}]*)?\}"
+        assert Counter(re.findall(pattern, source)) == Counter(
+            re.findall(pattern, text)
+        ), source
+        assert not re.search(r"[İıŞşĞğÜüÖöÇç]", text), source
+    assert (translation_directory() / "yubiui_en.qm").stat().st_size > 0
+
+    with (
+        tempfile.TemporaryDirectory() as directory,
+        patch.dict(os.environ) as environment,
+    ):
+        environment.pop("YUBIUI_LANGUAGE", None)
+        settings = QSettings(str(Path(directory) / "settings.ini"), QSettings.IniFormat)
+        assert selected_language(settings) == "system"
+        settings.setValue(LANGUAGE_SETTING, "en")
+        assert selected_language(settings) == "en"
+        settings.setValue(LANGUAGE_SETTING, "invalid")
+        assert selected_language(settings) == "system"
+    assert resolve_language("tr") == "tr"
+    assert resolve_language("unsupported") == "en"
+    with patch.dict(os.environ, {"YUBIUI_LANGUAGE": "en"}):
+        assert selected_language() == "en"
+
+    app = QApplication.instance()
+    try:
+        assert install_translators(app, "en") == "en"
+        with patch("yubiui.ui.main_window.DeviceMonitor.start", lambda self: None):
+            window = MainWindow()
+        assert window.windowTitle() == "yubiUI — YubiKey Management"
+        expected = [
+            "Overview",
+            "Security Audit",
+            "Authenticator",
+            "PIV",
+            "OTP",
+            "FIDO2",
+            "OpenPGP",
+            "Advanced",
+        ]
+        assert [page.title for page in window.pages] == expected
+        assert [
+            window.sidebar.item(i).text() for i in range(window.sidebar.count())
+        ] == expected
+        assert window.menu_bar.status_action.text() == "No YubiKey connected"
+        assert set(window._language_actions) == {"system", "en", "tr"}
+        with (
+            tempfile.TemporaryDirectory() as directory,
+            patch("yubiui.ui.main_window.info_box") as language_notice,
+            patch.dict(os.environ) as environment,
+        ):
+            environment.pop("YUBIUI_LANGUAGE", None)
+            window._settings = QSettings(
+                str(Path(directory) / "language.ini"), QSettings.IniFormat
+            )
+            window._set_language("en")
+            assert window._settings.value(LANGUAGE_SETTING) == "en"
+            language_notice.assert_called_once()
+            window._set_language("en")
+            language_notice.assert_called_once()
+        window.shutdown()
+        window.close()
+
+        advanced = AdvancedPage()
+        advanced._show(
+            (
+                {
+                    "version": "5.8.0",
+                    "locked": False,
+                    "supported": {TRANSPORT.USB.name: int(CAPABILITY.OTP)},
+                    "enabled": {TRANSPORT.USB.name: int(CAPABILITY.OTP)},
+                },
+                {"options": {}, "min_pin_length": 4},
+            )
+        )
+        assert advanced.lock_v.text() == "Unlocked"
+        advanced.close()
+
+        result = {
+            "public_key": "ssh-ed25519-test",
+            "config": "Host example",
+            "path": "/tmp/test",
+            "public_path": "/tmp/test.pub",
+            "resident": True,
+        }
+        dialog = FidoSshResultDialog(None, result)
+        for button in dialog.findChildren(QPushButton):
+            if button.text() == "Copy public key":
+                button.click()
+                assert app.clipboard().text() == result["public_key"]
+            if button.text() == "Copy configuration":
+                button.click()
+                assert app.clipboard().text() == result["config"]
+        dialog.close()
+
+        otp = OtpPage()
+        with (
+            patch.object(otp, "_ready", return_value=True),
+            patch.object(otp, "_choose_slot", return_value=(SLOT.ONE, 0)),
+            patch("yubiui.ui.pages.otp.QInputDialog.getItem") as get_item,
+            patch(
+                "yubiui.ui.pages.otp.OtpBackupDialog.exec",
+                return_value=QDialog.DialogCode.Rejected,
+            ),
+        ):
+            get_item.side_effect = lambda _parent, _title, _label, items, *_args: (
+                items[0],
+                True,
+            )
+            otp.configure_slot()
+            items = get_item.call_args.args[3]
+            assert items[0] == "Yubico OTP (generate randomly)"
+        otp.close()
+
+        class OathStub(QObject):
+            stateChanged = Signal()
+            codeCopied = Signal()
+            is_connected = True
+            is_busy = False
+            _locked = False
+            _favorites = set()
+
+            def quick_credentials(self):
+                return [
+                    {
+                        "id": b"test",
+                        "issuer": "Example",
+                        "name": "Test",
+                        "code": "",
+                        "touch": True,
+                        "valid_to": int(time.time()) + 20,
+                    }
+                ]
+
+            def _credential_id(self, _credential):
+                return "test"
+
+            def quick_totp(self, _credential):
+                return None
+
+        quick = QuickTotpDialog(None, OathStub())
+        text = quick.list.item(0).text()
+        assert "touch required" in text and "sn" not in text
+        quick._timer.stop()
+        quick.close()
+
+        try:
+            parse_hex_key("zz")
+        except ValueError as exc:
+            assert str(exc).startswith("Key:"), str(exc)
+        else:
+            raise AssertionError("invalid key accepted")
+
+        name = SimpleNamespace(rfc4514_string=lambda: "CN=Test")
+        cert = SimpleNamespace(
+            subject=name,
+            issuer=name,
+            serial_number=0xAB,
+            not_valid_before_utc=SimpleNamespace(
+                isoformat=lambda: "2026-01-01T00:00:00+00:00"
+            ),
+            not_valid_after_utc=SimpleNamespace(
+                isoformat=lambda: "2027-01-01T00:00:00+00:00"
+            ),
+            fingerprint=lambda _hash: b"\xab" * 32,
+            extensions=[],
+            public_key=lambda: object(),
+        )
+        metadata = SimpleNamespace(
+            key_type=SimpleNamespace(name="Ed25519"),
+            pin_policy=SimpleNamespace(name="DEFAULT"),
+            touch_policy=SimpleNamespace(name="NEVER"),
+        )
+        created = []
+        with patch.object(QDialog, "exec", lambda self: created.append(self) or 0):
+            show_certificate_details(None, "9A", cert, metadata)
+        text = created[0].findChild(QPlainTextEdit).toPlainText()
+        assert "Serial: AB" in text, text
+        created[0].close()
+        assert (
+            QCoreApplication.translate("RecoveryWizard", "KURTARMA PLANI")
+            == "RECOVERY PLAN"
+        )
+    finally:
+        install_translators(app, "tr")
+        app.clipboard().clear()
+    print("English catalog, runtime UI, dynamic messages, and language settings: OK")
+
+
 def main() -> int:
     check_config_constructors()
 
     app = QApplication(sys.argv)
+    check_english_ui()
     check_device_identity()
     check_device_permission_error()
     check_openpgp_show()
+    check_fido_info_without_pin()
+    check_apple_passwords_csv()
+    check_piv_recovery_values()
+    check_confirmation_dialog()
     check_management_key_dialog()
     check_oath_snapshot_touch()
     check_oath_calculate_ui()
@@ -1494,7 +1892,7 @@ def main() -> int:
     window = MainWindow()
     window.show()
 
-    # Monitörün ilk yoklaması için olay döngüsüne zaman tanı
+    # Give the event loop time for the monitor's first poll.
     from PySide6.QtCore import QTimer
 
     exit_code = 0
@@ -1528,7 +1926,9 @@ def main() -> int:
             assert window.sidebar.item(0).sizeHint().height() == 40
             piv_page = next(page for page in window.pages if page.title == "PIV")
             assert piv_page.table.columnWidth(2) == 120
-            oath_page = next(page for page in window.pages if page.title == "Authenticator")
+            oath_page = next(
+                page for page in window.pages if page.title == "Authenticator"
+            )
             assert oath_page.calculate_btn.objectName() == "primary"
             print("kenar çubuğu + PIV sütunu + ana eylem stilleri: OK")
             app.processEvents()
@@ -1544,7 +1944,9 @@ def main() -> int:
             )
             assert not window.menu_bar.tray.icon().isNull()
             assert window.menu_bar.tray.icon().isMask()
-            oath_page = next(page for page in window.pages if page.title == "Authenticator")
+            oath_page = next(
+                page for page in window.pages if page.title == "Authenticator"
+            )
             oath_page._connected = ConnectedDevice("menu-test", "Test")
             oath_page._show(
                 {
@@ -1572,14 +1974,16 @@ def main() -> int:
                 assert "654321" in quick_action.text(), quick_action.text()
                 quick_action.setEnabled(True)
                 quick_action.trigger()
-                assert app.clipboard().text() == "654321", "hızlı TOTP panoya kopyalanmadı"
+                assert app.clipboard().text() == "654321", (
+                    "hızlı TOTP panoya kopyalanmadı"
+                )
                 window.menu_bar._toggle_show_codes(False)
                 assert "654321" not in window.menu_bar.totp_menu.actions()[0].text()
             finally:
                 window.menu_bar._toggle_show_codes(show_codes)
             print("menü çubuğu durumu + hızlı TOTP kopyalama ve gizleme: OK")
 
-            # Cihaz çıkarılınca PIN/parola ile görülen geçici veriler temizlenmeli
+            # Device removal must clear transient PIN/password-protected data.
             fido_page = next(page for page in window.pages if page.title == "FIDO2")
             fido_page._fill_tree(
                 [
@@ -1596,14 +2000,16 @@ def main() -> int:
             assert fido_page.tree.topLevelItemCount() == 0, (
                 "cihaz çıkarılınca passkey ağacı temizlenmeli"
             )
-            oath_page = next(page for page in window.pages if page.title == "Authenticator")
+            oath_page = next(
+                page for page in window.pages if page.title == "Authenticator"
+            )
             oath_page._access_key = b"transient-key"
             oath_page.set_device(None)
             assert oath_page._access_key is None, "OATH erişim anahtarı unutulmalı"
             menu_actions = window.menu_bar.totp_menu.actions()
-            assert menu_actions and menu_actions[0].text() == "YubiKey takılı değil", (
-                [action.text() for action in menu_actions]
-            )
+            assert menu_actions and menu_actions[0].text() == "YubiKey takılı değil", [
+                action.text() for action in menu_actions
+            ]
             pgp_page = next(page for page in window.pages if page.title == "OpenPGP")
             pgp_page._occupied.add(1)
             pgp_page.set_device(None)
@@ -1617,7 +2023,9 @@ def main() -> int:
         finally:
             window.shutdown()
             if exit_code == 0:
-                assert app.clipboard().text() == "", "kapanışta hassas pano temizlenmedi"
+                assert app.clipboard().text() == "", (
+                    "kapanışta hassas pano temizlenmedi"
+                )
             app.quit()
 
     QTimer.singleShot(2500, exercise)

@@ -1,15 +1,21 @@
-"""Tek iş parçacıklı havuzda cihaz işlemleri.
+"""Device operations on a single-threaded pool.
 
-Tüm YubiKey I/O'su tek bir worker thread'inde sırayla çalışır; böylece PC/SC
-kanalı asla eşzamanlı iki işlem tarafından paylaşılmaz. Sonuçlar sinyaller
-üzerinden GUI thread'ine döner.
+All YubiKey I/O runs sequentially on one worker thread so concurrent operations
+never share the PC/SC channel. Results return to the GUI thread through signals.
 """
 
 import sys
 from collections.abc import Callable
 from typing import Any
 
-from PySide6.QtCore import QObject, QRunnable, QThreadPool, QTimer, Signal
+from PySide6.QtCore import (
+    QCoreApplication,
+    QObject,
+    QRunnable,
+    QThreadPool,
+    QTimer,
+    Signal,
+)
 
 
 class _Signals(QObject):
@@ -26,7 +32,7 @@ class _Job(QRunnable):
     def run(self) -> None:
         try:
             result = self.fn()
-        except Exception as exc:  # noqa: BLE001 - hata GUI'ye metin olarak iletilir
+        except Exception as exc:  # noqa: BLE001 - forward errors as text to the GUI
             self._emit(self.signals.failed, f"{type(exc).__name__}: {exc}")
         else:
             self._emit(self.signals.finished, result)
@@ -36,7 +42,7 @@ class _Job(QRunnable):
         try:
             signal.emit(*args)
         except RuntimeError:
-            pass  # uygulama kapanıyor; sinyali alacak nesne kalmadı
+            pass  # The application is closing; no signal receiver remains.
 
 
 _pool = QThreadPool()
@@ -47,7 +53,7 @@ _active: set[_Job] = set()
 def shutdown(
     timeout_ms: int = 5000, on_complete: Callable[[bool], None] | None = None
 ) -> None:
-    """Cihaz işlerini GUI thread'ini bekletmeden izle; süresi dolarsa False bildir."""
+    """Monitor device work without blocking the GUI; report False on timeout."""
     elapsed = 0
 
     def check() -> None:
@@ -57,7 +63,12 @@ def shutdown(
                 on_complete(True)
             return
         if elapsed >= timeout_ms:
-            print("Devam eden cihaz işlemi kapanış süresini aştı.", file=sys.stderr)
+            print(
+                QCoreApplication.translate(
+                    "Worker", "Devam eden cihaz işlemi kapanış süresini aştı."
+                ),
+                file=sys.stderr,
+            )
             if on_complete is not None:
                 on_complete(False)
             return
@@ -76,7 +87,7 @@ def run_task(
     on_result: Callable[[Any], None] | None = None,
     on_error: Callable[[str], None] | None = None,
 ) -> None:
-    """fn()'i worker thread'de çalıştır; geri çağrılar GUI thread'inde tetiklenir."""
+    """Run ``fn`` on the worker and invoke callbacks on the GUI thread."""
     job = _Job(fn)
     _active.add(job)
 

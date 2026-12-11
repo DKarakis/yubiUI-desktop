@@ -1,7 +1,7 @@
-"""Passkey listeleme tanı aracı (salt-okunur, cihazda değişiklik yapmaz).
+"""Read-only passkey listing diagnostic; does not modify the device.
 
-Kullanım:  .venv/bin/python debug_passkeys.py
-Çıktıyı yapıştırın; ayrıştırma kodu bu yapıya göre düzeltilecek.
+Usage: .venv/bin/python debug_passkeys.py
+The diagnostic output follows the structure handled by the parser.
 """
 
 import getpass
@@ -18,7 +18,7 @@ from yubiui.core.ops import with_first_device
 
 
 def shorten(obj):
-    """Uzun byte dizilerini kısaltarak yapıyı okunur tutar."""
+    """Keep the structure readable by shortening long byte arrays."""
     if isinstance(obj, bytes):
         if len(obj) > 12:
             return f"<bytes[{len(obj)}] {obj[:8].hex()}…>"

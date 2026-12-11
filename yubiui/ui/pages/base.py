@@ -1,9 +1,9 @@
-"""Tüm sayfaların tabanı: cihaz durumu, yer tutucu ve işlem çalıştırma."""
+"""Base page: device state, placeholders, and operation execution."""
 
 from collections.abc import Callable
 from typing import Any
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QCoreApplication, Qt
 from PySide6.QtGui import QGuiApplication
 from PySide6.QtWidgets import (
     QLabel,
@@ -28,6 +28,9 @@ class BasePage(QWidget):
 
     def __init__(self, parent: QWidget | None = None):
         super().__init__(parent)
+        context = type(self).__name__
+        self.title = QCoreApplication.translate(context, self.title)
+        self.subtitle = QCoreApplication.translate(context, self.subtitle)
         self._connected: ConnectedDevice | None = None
         self._busy = False
         self.history: HistoryStore | None = None
@@ -48,7 +51,10 @@ class BasePage(QWidget):
         root.addWidget(self.stack, 1)
 
         self.placeholder = QLabel(
-            "YubiKey takılı değil.\nCihazı bağladığınızda bu sayfa otomatik yenilenir."
+            QCoreApplication.translate(
+                "BasePage",
+                "YubiKey takılı değil.\nCihazı bağladığınızda bu sayfa otomatik yenilenir.",
+            )
         )
         self.placeholder.setObjectName("placeholder")
         self.placeholder.setAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -60,8 +66,8 @@ class BasePage(QWidget):
         self.content_layout = QVBoxLayout(self.content)
         self.build_ui(self.content_layout)
 
-        # QStackedWidget sayfayı minimum yüksekliğin altına sıkıştırabilir;
-        # kaydırma alanı, yer yetmediğinde çakışma yerine kaydırma çubuğu sağlar.
+        # QStackedWidget can compress a page below its minimum height;
+        # use a scroll area to prevent overlap when space is limited.
         self.scroll = QScrollArea()
         self.scroll.setWidgetResizable(True)
         self.scroll.setFrameShape(QScrollArea.Shape.NoFrame)
@@ -95,11 +101,13 @@ class BasePage(QWidget):
                 self.refresh()
 
     def reset_transient(self) -> None:
-        """Cihaz çıkarıldığında/değiştiğinde PIN doğrulamasıyla görüntülenen
-        geçici verileri temizler. Alt sınıflar gerektiğinde doldurur."""
+        """Clear transient PIN-protected data after device removal or change.
+
+        Subclasses override this when they hold sensitive transient state.
+        """
 
     def refresh(self) -> None:
-        """Sayfa içeriğini cihazdan yeniden okur. Alt sınıflar doldurur."""
+        """Reload page content from the device; implemented by subclasses."""
 
     def run_op(
         self,
@@ -110,12 +118,11 @@ class BasePage(QWidget):
         on_finish: Callable[[], None] | None = None,
         on_error: Callable[[str], None] | None = None,
     ) -> None:
-        """fn(device)'i worker thread'de çalıştırır; işlem sürerken butonlar
-        kilitlenir (içerik okunabilir kalır).
+        """Run ``fn(device)`` on the worker and disable buttons while busy.
 
-        Cihaz nesnesi worker thread'de taze olarak numaralandırılır ve yine
-        orada düşürülür. on_result verilmezse başarıda sayfa yenilenir;
-        hatalar kullanıcıya hata kutusu olarak gösterilir.
+        The device is freshly enumerated and dropped inside the worker thread.
+        Without ``on_result``, success refreshes the page. Errors are shown in
+        an error dialog; page content remains readable during the operation.
         """
         if self._connected is None or self._busy:
             return
@@ -164,13 +171,12 @@ class BasePage(QWidget):
                 if current_fingerprint is not None:
                     self.refresh()
                 return
-            if (
-                history_action is not None
-                and self.history is not None
-            ):
+            if history_action is not None and self.history is not None:
                 self.history.record(self.title, history_action, False)
             if on_error is not None:
                 on_error(message)
-            error_box(self, "İşlem başarısız", message)
+            error_box(
+                self, QCoreApplication.translate("BasePage", "İşlem başarısız"), message
+            )
 
         run_task(lambda: with_device(expected_fingerprint, fn), ok, fail)

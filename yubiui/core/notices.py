@@ -2,6 +2,8 @@ import shutil
 from importlib.metadata import distribution, version
 from pathlib import Path
 
+from PySide6.QtCore import QCoreApplication
+
 ROOT = Path(__file__).resolve().parents[2]
 OUTPUT = ROOT / "build" / "licenses"
 STATIC = ROOT / "packaging" / "licenses"
@@ -30,7 +32,9 @@ def distribution_notices(name: str) -> list[tuple[Path, str]]:
         path = Path(item)
         if ".dist-info/" not in str(path):
             continue
-        if not any(word in path.name.upper() for word in ("LICENSE", "COPYING", "NOTICE")):
+        if not any(
+            word in path.name.upper() for word in ("LICENSE", "COPYING", "NOTICE")
+        ):
             continue
         source = Path(dist.locate_file(item))
         if source.is_file():
@@ -54,7 +58,10 @@ def collect() -> Path:
     for name, expected in EXPECTED_VERSIONS.items():
         if version(name) != expected:
             raise RuntimeError(
-                f"{name} sürümü değişti; packaging/licenses ve NOTICE güncellenmeli."
+                QCoreApplication.translate(
+                    "ThirdPartyNotices",
+                    "{0} sürümü değişti; packaging/licenses ve NOTICE güncellenmeli.",
+                ).format(name)
             )
     if OUTPUT.exists():
         shutil.rmtree(OUTPUT)
@@ -63,7 +70,9 @@ def collect() -> Path:
     for name in DISTRIBUTIONS:
         entries.extend(distribution_notices(name))
         entries.extend(official_sboms(name))
-    entries.extend((path, path.name) for path in sorted(STATIC.iterdir()) if path.is_file())
+    entries.extend(
+        (path, path.name) for path in sorted(STATIC.iterdir()) if path.is_file()
+    )
     for source, destination in entries:
         target = OUTPUT / destination
         target.parent.mkdir(parents=True, exist_ok=True)
@@ -80,7 +89,9 @@ def collect() -> Path:
     for source, destination in entries:
         if source.suffix.lower() in {".json", ".spdx"}:
             continue
-        sections.append(f"===== {destination} =====\n\n{source.read_text(encoding='utf-8')}")
+        sections.append(
+            f"===== {destination} =====\n\n{source.read_text(encoding='utf-8')}"
+        )
     report = OUTPUT / "THIRD_PARTY_NOTICES.txt"
     report.write_text("\n\n".join(sections), encoding="utf-8")
     return report

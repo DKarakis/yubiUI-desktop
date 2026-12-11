@@ -1,0 +1,67 @@
+name: Bug report
+description: Report a reproducible desktop application problem.
+title: "[Bug]: "
+labels: [bug, needs-triage]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use synthetic accounts and a dedicated test YubiKey. Do not attach PINs, PUKs, passwords, OATH secrets, management keys, private keys, passkey metadata, real account names, or device serial numbers.
+
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Describe the problem and what you expected instead.
+      placeholder: The English PIV page shows ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to reproduce
+      description: Use the smallest non-destructive reproduction you can.
+      value: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: macOS version, yubiUI version or commit, and Python version if running from source.
+      placeholder: macOS 15.2, yubiUI 0.1.0, Python 3.13
+    validations:
+      required: true
+
+  - type: input
+    id: device
+    attributes:
+      label: Test device and firmware (optional)
+      description: Model and firmware only; do not include a serial number.
+      placeholder: YubiKey 5C NFC, firmware 5.8.0
+
+  - type: input
+    id: language
+    attributes:
+      label: Interface language and theme (optional)
+      placeholder: English, dark
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant redacted output (optional)
+      description: Remove secrets, account metadata, file paths that identify you, and serial numbers.
+      render: text
+
+  - type: checkboxes
+    id: safety
+    attributes:
+      label: Safety check
+      options:
+        - label: I removed sensitive data and did not run a write/reset/delete test on my only YubiKey.
+          required: true
