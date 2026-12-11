@@ -1,6 +1,6 @@
 """Read-only passkey listing diagnostic; does not modify the device.
 
-Usage: .venv/bin/python debug_passkeys.py
+Usage: uv run --frozen python tools/debug_passkeys.py
 The diagnostic output follows the structure handled by the parser.
 """
 

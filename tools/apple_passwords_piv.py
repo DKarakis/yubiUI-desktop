@@ -84,13 +84,13 @@ def prompt_recovery_values() -> dict[str, str]:
 def write_recovery_csv(path: Path, values: dict[str, str]) -> None:
     values = validate_recovery_values(values)
     entries = (
-        ("pin", "PIV PIN", "YubiKey 2 - PIV PIN"),
-        ("puk", "PIV PUK", "YubiKey 2 - PIV PUK"),
+        ("pin", "PIV PIN", "YubiKey - PIV PIN"),
+        ("puk", "PIV PUK", "YubiKey - PIV PUK"),
         (
             "management_key",
             QCoreApplication.translate("ApplePasswordsImport", "PIV yönetim anahtarı"),
             QCoreApplication.translate(
-                "ApplePasswordsImport", "YubiKey 2 - PIV yönetim anahtarı"
+                "ApplePasswordsImport", "YubiKey - PIV yönetim anahtarı"
             ),
         ),
     )
@@ -103,12 +103,12 @@ def write_recovery_csv(path: Path, values: dict[str, str]) -> None:
                 {
                     "Title": title,
                     "URL": PLACEHOLDER_URL,
-                    "Username": f"YubiKey2-{label.replace(' ', '-')}",
+                    "Username": f"YubiKey-{label.replace(' ', '-')}",
                     "Password": values[key],
                     "Notes": (
                         QCoreApplication.translate(
                             "ApplePasswordsImport",
-                            "İkinci test YubiKey için {0}. Web hesabı değildir; localhost yalnızca içe aktarma alanını doldurur.",
+                            "YubiKey PIV kurtarma bilgisi: {0}. Web hesabı değildir; localhost yalnızca içe aktarma alanını doldurur.",
                         ).format(label)
                     ),
                     "OTPAuth": "",

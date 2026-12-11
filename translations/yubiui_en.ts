@@ -323,97 +323,97 @@
 <context>
     <name>ApplePasswordsImport</name>
     <message>
-        <location filename="../apple_passwords_piv.py" line="25"/>
+        <location filename="../tools/apple_passwords_piv.py" line="25"/>
         <source>PIV PIN 8 rakamdan oluşmalı.</source>
         <translation>The PIV PIN must contain 8 digits.</translation>
     </message>
     <message>
-        <location filename="../apple_passwords_piv.py" line="31"/>
+        <location filename="../tools/apple_passwords_piv.py" line="31"/>
         <source>PIV PUK 8 rakamdan oluşmalı.</source>
         <translation>The PIV PUK must contain 8 digits.</translation>
     </message>
     <message>
-        <location filename="../apple_passwords_piv.py" line="37"/>
+        <location filename="../tools/apple_passwords_piv.py" line="37"/>
         <source>PIN ve PUK farklı olmalı.</source>
         <translation>The PIN and PUK must be different.</translation>
     </message>
     <message>
-        <location filename="../apple_passwords_piv.py" line="45"/>
+        <location filename="../tools/apple_passwords_piv.py" line="45"/>
         <source>Yönetim anahtarı hexadecimal olmalı.</source>
         <translation>The management key must be hexadecimal.</translation>
     </message>
     <message>
-        <location filename="../apple_passwords_piv.py" line="51"/>
+        <location filename="../tools/apple_passwords_piv.py" line="51"/>
         <source>Yönetim anahtarı 32 bayt / 64 hexadecimal karakter olmalı.</source>
         <translation>The management key must be 32 bytes / 64 hexadecimal characters.</translation>
     </message>
     <message>
-        <location filename="../apple_passwords_piv.py" line="62"/>
+        <location filename="../tools/apple_passwords_piv.py" line="62"/>
         <source>Değerler yalnızca etkileşimli terminalde gizli girişle alınır.</source>
         <translation>Values can only be entered through hidden input in an interactive terminal.</translation>
     </message>
     <message>
-        <location filename="../apple_passwords_piv.py" line="70"/>
+        <location filename="../tools/apple_passwords_piv.py" line="70"/>
         <source>PIV PIN (gizli): </source>
         <translation>PIV PIN (hidden): </translation>
     </message>
     <message>
-        <location filename="../apple_passwords_piv.py" line="73"/>
+        <location filename="../tools/apple_passwords_piv.py" line="73"/>
         <source>PIV PUK (gizli): </source>
         <translation>PIV PUK (hidden): </translation>
     </message>
     <message>
-        <location filename="../apple_passwords_piv.py" line="76"/>
+        <location filename="../tools/apple_passwords_piv.py" line="76"/>
         <source>AES-256 yönetim anahtarı (gizli): </source>
         <translation>AES-256 management key (hidden): </translation>
     </message>
     <message>
-        <location filename="../apple_passwords_piv.py" line="91"/>
+        <location filename="../tools/apple_passwords_piv.py" line="91"/>
         <source>PIV yönetim anahtarı</source>
         <translation>PIV management key</translation>
     </message>
     <message>
-        <location filename="../apple_passwords_piv.py" line="92"/>
-        <source>YubiKey 2 - PIV yönetim anahtarı</source>
-        <translation>YubiKey 2 - PIV management key</translation>
+        <location filename="../tools/apple_passwords_piv.py" line="92"/>
+        <source>YubiKey - PIV yönetim anahtarı</source>
+        <translation>YubiKey - PIV management key</translation>
     </message>
     <message>
-        <location filename="../apple_passwords_piv.py" line="109"/>
-        <source>İkinci test YubiKey için {0}. Web hesabı değildir; localhost yalnızca içe aktarma alanını doldurur.</source>
-        <translation>{0} for the second test YubiKey. This is not a web account; localhost only fills the import field.</translation>
+        <location filename="../tools/apple_passwords_piv.py" line="109"/>
+        <source>YubiKey PIV kurtarma bilgisi: {0}. Web hesabı değildir; localhost yalnızca içe aktarma alanını doldurur.</source>
+        <translation>PIV recovery information for YubiKey: {0}. This is not a web account; localhost only fills the import field.</translation>
     </message>
     <message>
-        <location filename="../apple_passwords_piv.py" line="132"/>
+        <location filename="../tools/apple_passwords_piv.py" line="132"/>
         <source>İptal edildi; CSV oluşturulmadı.</source>
         <translation>Canceled; no CSV was created.</translation>
     </message>
     <message>
-        <location filename="../apple_passwords_piv.py" line="143"/>
+        <location filename="../tools/apple_passwords_piv.py" line="143"/>
         <source>Apple Passwords açıldı. File → Import Passwords from File adımını seçip Finder&apos;da gösterilen yubiui-piv-recovery.csv dosyasını içe aktarın.</source>
         <translation>Apple Passwords is open. Choose File → Import Passwords from File and import yubiui-piv-recovery.csv, which is selected in Finder.</translation>
     </message>
     <message>
-        <location filename="../apple_passwords_piv.py" line="149"/>
+        <location filename="../tools/apple_passwords_piv.py" line="149"/>
         <source>localhost yalnızca içe aktarma alanıdır; web hesabı değildir.</source>
         <translation>localhost is only an import-field placeholder, not a web account.</translation>
     </message>
     <message>
-        <location filename="../apple_passwords_piv.py" line="155"/>
+        <location filename="../tools/apple_passwords_piv.py" line="155"/>
         <source>İçe aktarma tamamlandıysa Enter&apos;a basın; geçici CSV silinecek: </source>
         <translation>Press Enter after completing the import; the temporary CSV will be deleted: </translation>
     </message>
     <message>
-        <location filename="../apple_passwords_piv.py" line="160"/>
+        <location filename="../tools/apple_passwords_piv.py" line="160"/>
         <source>Geçici CSV silindi.</source>
         <translation>Temporary CSV deleted.</translation>
     </message>
     <message>
-        <location filename="../apple_passwords_piv.py" line="164"/>
+        <location filename="../tools/apple_passwords_piv.py" line="164"/>
         <source>Apple Passwords açılamadı: {0}</source>
         <translation>Apple Passwords could not be opened: {0}</translation>
     </message>
     <message>
-        <location filename="../apple_passwords_piv.py" line="171"/>
+        <location filename="../tools/apple_passwords_piv.py" line="171"/>
         <source>Kullanıcı iptal etti; geçici CSV silinecek.</source>
         <translation>The user canceled; the temporary CSV will be deleted.</translation>
     </message>
@@ -3181,49 +3181,49 @@ Information is held only in memory.</translation>
 <context>
     <name>RecoveryValuesWindow</name>
     <message>
-        <location filename="../piv_recovery.py" line="39"/>
+        <location filename="../tools/piv_recovery.py" line="39"/>
         <source>PIV kurtarma değerleri</source>
         <translation>PIV recovery values</translation>
     </message>
     <message>
-        <location filename="../piv_recovery.py" line="46"/>
-        <source>Bu değerler yalnızca ikinci test cihazı içindir. Cihaza yazılmaz, dosyaya veya loglara kaydedilmez. Değerleri parola yöneticisine kaydettikten sonra pencereyi kapatın.</source>
-        <translation>These values are only for the second test device. They are not written to the device, files, or logs. Close the window after saving them in your password manager.</translation>
+        <location filename="../tools/piv_recovery.py" line="46"/>
+        <source>Bu değerler seçtiğiniz bir YubiKey için üretilir. Cihaza yazılmaz, dosyaya veya loglara kaydedilmez. Değerleri parola yöneticisine kaydettikten sonra pencereyi kapatın.</source>
+        <translation>These values are generated for a YubiKey of your choice. They are not written to the device, files, or logs. Close the window after saving them in your password manager.</translation>
     </message>
     <message>
-        <location filename="../piv_recovery.py" line="63"/>
+        <location filename="../tools/piv_recovery.py" line="63"/>
         <source>AES-256 yönetim anahtarı</source>
         <translation>AES-256 management key</translation>
     </message>
     <message>
-        <location filename="../piv_recovery.py" line="74"/>
+        <location filename="../tools/piv_recovery.py" line="74"/>
         <source>Kopyala</source>
         <translation>Copy</translation>
     </message>
     <message>
-        <location filename="../piv_recovery.py" line="79"/>
-        <location filename="../piv_recovery.py" line="107"/>
-        <location filename="../piv_recovery.py" line="125"/>
+        <location filename="../tools/piv_recovery.py" line="79"/>
+        <location filename="../tools/piv_recovery.py" line="107"/>
+        <location filename="../tools/piv_recovery.py" line="125"/>
         <source>Göster</source>
         <translation>Show</translation>
     </message>
     <message>
-        <location filename="../piv_recovery.py" line="94"/>
+        <location filename="../tools/piv_recovery.py" line="94"/>
         <source>Yeni değerler üret</source>
         <translation>Generate new values</translation>
     </message>
     <message>
-        <location filename="../piv_recovery.py" line="110"/>
+        <location filename="../tools/piv_recovery.py" line="110"/>
         <source>Değerler üretildi; önce parola yöneticisine kaydedin.</source>
         <translation>Values generated; save them in your password manager first.</translation>
     </message>
     <message>
-        <location filename="../piv_recovery.py" line="123"/>
+        <location filename="../tools/piv_recovery.py" line="123"/>
         <source>Gizle</source>
         <translation>Hide</translation>
     </message>
     <message>
-        <location filename="../piv_recovery.py" line="131"/>
+        <location filename="../tools/piv_recovery.py" line="131"/>
         <source>Kopyalandı; {0} saniye sonra pano temizlenecek. Şimdi parola yöneticisine yapıştırın.</source>
         <translation>Copied; the clipboard will be cleared in {0} seconds. Paste it into your password manager now.</translation>
     </message>
@@ -3291,7 +3291,7 @@ Information is held only in memory.</translation>
         <translation>Different physical devices must be selected for daily use and backup.</translation>
     </message>
     <message>
-        <location filename="../smoke_test.py" line="1893"/>
+        <location filename="../smoke_test.py" line="1900"/>
         <location filename="../yubiui/core/recovery.py" line="124"/>
         <source>KURTARMA PLANI</source>
         <translation>RECOVERY PLAN</translation>

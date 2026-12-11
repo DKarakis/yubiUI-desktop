@@ -201,7 +201,7 @@ def check_apple_passwords_csv() -> None:
     import stat
     from unittest.mock import patch
 
-    import apple_passwords_piv as helper
+    from tools import apple_passwords_piv as helper
 
     values = {
         "pin": "12345678",
@@ -220,6 +220,13 @@ def check_apple_passwords_csv() -> None:
             assert reader.fieldnames == helper.CSV_FIELDS
             rows = list(reader)
         assert [row["Password"] for row in rows] == list(values.values())
+        assert [row["Title"] for row in rows] == [
+            "YubiKey - PIV PIN",
+            "YubiKey - PIV PUK",
+            "YubiKey - PIV yönetim anahtarı",
+        ]
+        assert all(not row["Title"].startswith("YubiKey 2") for row in rows)
+        assert all(row["Username"].startswith("YubiKey-") for row in rows)
         assert len({row["Username"] for row in rows}) == 3
         assert all(row["URL"] == helper.PLACEHOLDER_URL for row in rows)
         assert all(row["OTPAuth"] == "" for row in rows)
@@ -263,7 +270,7 @@ def check_apple_passwords_csv() -> None:
 def check_piv_recovery_values() -> None:
     from PySide6.QtWidgets import QLineEdit
 
-    from piv_recovery import RecoveryValuesWindow, generate_recovery_values
+    from tools.piv_recovery import RecoveryValuesWindow, generate_recovery_values
 
     values = generate_recovery_values()
     assert len(values["pin"]) == 8 and values["pin"].isdigit()

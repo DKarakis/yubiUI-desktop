@@ -24,9 +24,7 @@ def source_files() -> list[Path]:
         ROOT / "main.py",
         ROOT / "smoke_test.py",
         ROOT / "screenshot.py",
-        ROOT / "debug_passkeys.py",
-        ROOT / "piv_recovery.py",
-        ROOT / "apple_passwords_piv.py",
+        ROOT / "tools",
         ROOT / "yubiui",
         ROOT / "packaging",
     ]

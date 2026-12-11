@@ -13,6 +13,10 @@ Notable changes are documented here. The format follows [Keep a Changelog](https
 - Reproducible, sanitized README previews using synthetic demo data and a device-free `--demo` screenshot mode.
 - Dependabot updates, issue forms, pull request checklist, code owners, Contributor Covenant, and release guidance.
 
+### Changed
+
+- Moved optional recovery and diagnostic utilities into `tools/`, generalized device labels, and documented cleanup after interrupted Apple Passwords imports.
+
 ### Fixed
 
 - Accepted confirmation dialogs no longer cancel silently on macOS.

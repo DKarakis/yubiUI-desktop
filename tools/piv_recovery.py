@@ -45,7 +45,7 @@ class RecoveryValuesWindow(QMainWindow):
         explanation = QLabel(
             QCoreApplication.translate(
                 "RecoveryValuesWindow",
-                "Bu değerler yalnızca ikinci test cihazı içindir. Cihaza yazılmaz, dosyaya veya loglara kaydedilmez. Değerleri parola yöneticisine kaydettikten sonra pencereyi kapatın.",
+                "Bu değerler seçtiğiniz bir YubiKey için üretilir. Cihaza yazılmaz, dosyaya veya loglara kaydedilmez. Değerleri parola yöneticisine kaydettikten sonra pencereyi kapatın.",
             )
         )
         explanation.setWordWrap(True)

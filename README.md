@@ -90,7 +90,7 @@ uv sync --frozen
 uv run --frozen ruff check .
 uv run --frozen ruff format --check .
 uv run --frozen python packaging/update_translations.py
-uv run --frozen python -m compileall -q yubiui main.py smoke_test.py screenshot.py piv_recovery.py apple_passwords_piv.py packaging/*.py
+uv run --frozen python -m compileall -q yubiui main.py smoke_test.py screenshot.py tools/*.py packaging/*.py
 uv run --frozen python smoke_test.py
 YUBIUI_LANGUAGE=en YUBIUI_THEME=dark uv run --frozen python screenshot.py
 YUBIUI_LANGUAGE=tr YUBIUI_THEME=light uv run --frozen python screenshot.py
@@ -145,9 +145,9 @@ Open **Cihaz → Kurtarma sihirbazı…** or use the button on the overview page
 
 The wizard does not clone private keys, passkeys, or OATH secrets. It guides you to use service QR/recovery flows for existing TOTP accounts, register a separate passkey for the backup key, and generate independent PIV/SSH keys. Two successful access tests are required before treating the backup as ready.
 
-To generate recovery values for the second test key without touching a device, run `.venv/bin/python piv_recovery.py`. It creates distinct 8-digit PIN/PUK values and a 32-byte (64 hexadecimal character) AES-256 management key. Values are hidden by default, are not written to files or logs, and values copied with the **Kopyala** buttons are cleared from the clipboard after 60 seconds. Store them in your password manager before approving any rotation.
+To generate recovery values for a YubiKey without accessing a device, run `uv run --frozen python tools/piv_recovery.py`. It creates distinct 8-digit PIN/PUK values and a 32-byte (64 hexadecimal character) AES-256 management key. Values are hidden by default, are not written to files or logs, and values copied with the **Kopyala** buttons are cleared from the clipboard after 60 seconds. Store them in your password manager before approving any rotation.
 
-To import those values into Apple Passwords, run `.venv/bin/python apple_passwords_piv.py`. Enter the three values at the hidden prompts. The script creates three entries in a `0600` temporary CSV and opens Passwords and Finder. Choose **File → Import Passwords from File**, select the displayed CSV, and confirm the import. Press Enter afterward to delete the temporary file. `http://localhost` is only an import-field placeholder, not a real web account. The script uses [Apple's official CSV import flow](https://support.apple.com/guide/passwords/import-passwords-mchl2f1a184c/mac), not a private Keychain API, and never receives secrets as command-line arguments.
+To import those values into Apple Passwords, run `uv run --frozen python tools/apple_passwords_piv.py`. Enter the three values at the hidden prompts. The script creates three entries in a `0600` temporary CSV and opens Passwords and Finder. Choose **File → Import Passwords from File**, select the displayed CSV, and confirm the import. Press Enter afterward to delete the temporary file. `http://localhost` is only an import-field placeholder, not a real web account. The script uses [Apple's official CSV import flow](https://support.apple.com/guide/passwords/import-passwords-mchl2f1a184c/mac), not a private Keychain API, and never receives secrets as command-line arguments. If the process is interrupted before cleanup, delete `yubiui-piv-recovery.csv` and its parent `yubiui-apple-passwords-*` directory manually.
 
 ## Third-party licenses and Qt replacement
 

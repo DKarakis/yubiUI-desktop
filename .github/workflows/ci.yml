@@ -77,7 +77,7 @@ jobs:
         run: >-
           uv run --frozen python -m compileall -q
           yubiui main.py smoke_test.py screenshot.py
-          piv_recovery.py apple_passwords_piv.py packaging/*.py
+          tools/*.py packaging/*.py
 
       - name: Run device-free smoke tests
         run: uv run --frozen python smoke_test.py

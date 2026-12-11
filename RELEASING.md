@@ -23,7 +23,7 @@ uv run --frozen ruff check .
 uv run --frozen ruff format --check .
 uv run --frozen python packaging/update_translations.py
 git diff --exit-code
-uv run --frozen python -m compileall -q yubiui main.py smoke_test.py screenshot.py piv_recovery.py apple_passwords_piv.py packaging/*.py
+uv run --frozen python -m compileall -q yubiui main.py smoke_test.py screenshot.py tools/*.py packaging/*.py
 uv run --frozen python smoke_test.py
 ```
 

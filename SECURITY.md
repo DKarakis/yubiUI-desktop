@@ -32,7 +32,7 @@ Use a dedicated test YubiKey and synthetic credentials. Never demonstrate an iss
 - Clear PIN-protected transient state on device removal/change.
 - Do not persist secrets in logs, `QSettings`, history, diagnostics, tests, screenshots, or crash reports.
 - Recovery profiles must remain memory-only and exclude account names, credential metadata, and serial numbers. Do not turn the recovery wizard into background synchronization or copy secrets between devices.
-- Apple Passwords import CSVs can contain plaintext recovery values. Use hidden input and `0600` temporary files, delete the CSV immediately after the confirmed import, and never pass secrets as command-line arguments or store them in the repository.
+- Apple Passwords import CSVs can contain plaintext recovery values. Use hidden input and `0600` temporary files, delete the CSV immediately after the confirmed import, and never pass secrets as command-line arguments or store them in the repository. If the process is interrupted, delete `yubiui-piv-recovery.csv` and its parent `yubiui-apple-passwords-*` directory manually.
 - Use explicit confirmation with Cancel as the default for destructive actions.
 - Treat every new device-writing operation as security-sensitive and require explicit user approval in tests.
 - Keep CI device-free and workflow permissions read-only. Pin third-party actions to full commit SHAs, review Dependabot pull requests, and do not add signing, notarization, release, or repository-visibility changes to automated workflows without explicit approval.
