@@ -2,7 +2,7 @@ blank_issues_enabled: false
 
 contact_links:
   - name: Security vulnerability
-    url: https://github.com/DKarakis/yubiUI/security/advisories/new
+    url: https://github.com/DKarakis/yubiUI-desktop/security/advisories/new
     about: Report vulnerabilities privately. Never include PINs, secrets, private keys, or real account metadata.
   - name: Yubico hardware support
     url: https://support.yubico.com/

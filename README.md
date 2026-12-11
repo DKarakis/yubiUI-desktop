@@ -1,6 +1,6 @@
 # yubiUI
 
-[![CI](https://github.com/DKarakis/yubiUI/actions/workflows/ci.yml/badge.svg)](https://github.com/DKarakis/yubiUI/actions/workflows/ci.yml)
+[![CI](https://github.com/DKarakis/yubiUI-desktop/actions/workflows/ci.yml/badge.svg)](https://github.com/DKarakis/yubiUI-desktop/actions/workflows/ci.yml)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
 A macOS desktop application for managing a selected YubiKey with Turkish and English interfaces, including a read-only two-key recovery wizard. Built with Python 3.13, PySide6, and `yubikit`.

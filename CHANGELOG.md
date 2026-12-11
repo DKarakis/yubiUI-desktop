@@ -18,3 +18,4 @@ Notable changes are documented here. The format follows [Keep a Changelog](https
 - PIV recovery helpers now generate and require 32-byte AES-256 management keys.
 - Dynamic messages, dictionary keys, file names, and certificate number formatting remain correct when English is active.
 - Devices without a FIDO2 PIN no longer open `ClientPin` during read-only page refreshes or block offscreen screenshots with a `PinNotSet` dialog.
+- The login-item action is now guarded on non-macOS platforms; simulated macOS and Linux tests cover both paths.

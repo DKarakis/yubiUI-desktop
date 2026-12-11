@@ -36,7 +36,7 @@ This Code of Conduct applies within all community spaces, and also applies when 
 
 ## Enforcement
 
-Instances of abusive, harassing, or otherwise unacceptable behavior may be reported privately to the community leaders through [GitHub private vulnerability reporting](https://github.com/DKarakis/yubiUI/security/advisories/new). Use **Code of Conduct** in the report title. Do not include device secrets, private keys, or real account metadata in the report. All complaints will be reviewed and investigated promptly and fairly.
+Instances of abusive, harassing, or otherwise unacceptable behavior may be reported privately to the community leaders through [GitHub private vulnerability reporting](https://github.com/DKarakis/yubiUI-desktop/security/advisories/new). Use **Code of Conduct** in the report title. Do not include device secrets, private keys, or real account metadata in the report. All complaints will be reviewed and investigated promptly and fairly.
 
 All community leaders are obligated to respect the privacy and security of the reporter of any incident.
 

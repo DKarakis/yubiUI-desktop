@@ -1536,30 +1536,41 @@ def check_legal_notices() -> None:
 def check_login_item_ui() -> None:
     from unittest.mock import patch
 
-    window = MainWindow()
-    try:
-        with (
-            patch.object(window.login_item, "set_enabled") as set_enabled,
-            patch("yubiui.ui.main_window.worker.run_task") as run_task,
-        ):
-            window.toggle_login_item(True)
-            assert not window._login_action.isEnabled()
-            set_enabled.assert_not_called()
-            operation, done, _fail = run_task.call_args.args
-            operation()
-            set_enabled.assert_called_once_with(True)
-            done(None)
-            assert window._login_action.isEnabled()
-        with patch("yubiui.ui.main_window.worker.run_task") as run_task:
-            with patch("yubiui.ui.main_window.error_box") as error:
+    with patch("yubiui.ui.main_window.sys.platform", "darwin"):
+        window = MainWindow()
+        try:
+            with (
+                patch.object(window.login_item, "set_enabled") as set_enabled,
+                patch("yubiui.ui.main_window.worker.run_task") as run_task,
+            ):
                 window.toggle_login_item(True)
-                _operation, _done, fail = run_task.call_args.args
-                fail("izole launchctl hatası")
+                assert not window._login_action.isEnabled()
+                set_enabled.assert_not_called()
+                operation, done, _fail = run_task.call_args.args
+                operation()
+                set_enabled.assert_called_once_with(True)
+                done(None)
                 assert window._login_action.isEnabled()
-                error.assert_called_once()
-    finally:
-        window.shutdown()
-    print("asenkron başlangıç ayarı ve hata geri alma: OK")
+            with patch("yubiui.ui.main_window.worker.run_task") as run_task:
+                with patch("yubiui.ui.main_window.error_box") as error:
+                    window.toggle_login_item(True)
+                    _operation, _done, fail = run_task.call_args.args
+                    fail("izole launchctl hatası")
+                    assert window._login_action.isEnabled()
+                    error.assert_called_once()
+        finally:
+            window.shutdown()
+
+    with patch("yubiui.ui.main_window.sys.platform", "linux"):
+        window = MainWindow()
+        try:
+            with patch("yubiui.ui.main_window.worker.run_task") as run_task:
+                window.toggle_login_item(True)
+                run_task.assert_not_called()
+                assert not hasattr(window, "_login_action")
+        finally:
+            window.shutdown()
+    print("asenkron başlangıç ayarı, hata geri alma ve non-mac koruması: OK")
 
 
 def check_bundle_validation() -> None:

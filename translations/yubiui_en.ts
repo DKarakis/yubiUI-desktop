@@ -1207,34 +1207,34 @@ Qt/PySide6 is used as replaceable shared libraries under LGPLv3. See Third-Party
         <translation>{0} Connected: {1}</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/main_window.py" line="358"/>
+        <location filename="../yubiui/ui/main_window.py" line="360"/>
         <source>Başlangıçta açma</source>
         <translation>Open at login</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/main_window.py" line="396"/>
-        <location filename="../yubiui/ui/main_window.py" line="421"/>
-        <location filename="../yubiui/ui/main_window.py" line="429"/>
+        <location filename="../yubiui/ui/main_window.py" line="398"/>
+        <location filename="../yubiui/ui/main_window.py" line="423"/>
+        <location filename="../yubiui/ui/main_window.py" line="431"/>
         <source>Tanılama</source>
         <translation>Diagnostics</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/main_window.py" line="407"/>
+        <location filename="../yubiui/ui/main_window.py" line="409"/>
         <source>Tanılama raporunu kaydet</source>
         <translation>Save diagnostic report</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/main_window.py" line="409"/>
+        <location filename="../yubiui/ui/main_window.py" line="411"/>
         <source>JSON (*.json)</source>
         <translation>JSON (*.json)</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/main_window.py" line="422"/>
+        <location filename="../yubiui/ui/main_window.py" line="424"/>
         <source>Rapor kaydedilemedi: {0}</source>
         <translation>Could not save report: {0}</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/main_window.py" line="430"/>
+        <location filename="../yubiui/ui/main_window.py" line="432"/>
         <source>Rapor kaydedildi:
 {0}</source>
         <translation>Report saved:
@@ -3288,7 +3288,7 @@ Information is held only in memory.</translation>
         <translation>Different physical devices must be selected for daily use and backup.</translation>
     </message>
     <message>
-        <location filename="../smoke_test.py" line="1845"/>
+        <location filename="../smoke_test.py" line="1856"/>
         <location filename="../yubiui/core/recovery.py" line="124"/>
         <source>KURTARMA PLANI</source>
         <translation>RECOVERY PLAN</translation>

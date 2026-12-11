@@ -344,6 +344,8 @@ class MainWindow(QMainWindow):
                 return
 
     def toggle_login_item(self, checked: bool) -> None:
+        if sys.platform != "darwin":
+            return
         self._login_action.setEnabled(False)
 
         def done(_result=None) -> None:
