@@ -6,7 +6,7 @@ Releases are manual maintainer actions. CI never publishes a release, changes re
 
 - Update the version consistently in `pyproject.toml` and `yubiui/__init__.py`.
 - Move relevant entries from **Unreleased** in `CHANGELOG.md` into the new version.
-- Update `README.md`, `docs/ARCHITECTURE.md`, `docs/TESTING.md`, and `BACKLOG.md` when behavior, validation results, or remaining work changes.
+- Update `README.md`, `docs/ARCHITECTURE.md`, `docs/TESTING.md`, and related GitHub issues or milestones when behavior, validation results, or remaining work changes.
 - Refresh `translations/yubiui_en.ts` and the compiled `.qm` catalog.
 - Review dependency updates and the notices in `NOTICE` and `packaging/licenses`.
 - Review the complete desktop-only history for iOS files, secrets, private device metadata, and temporary artifacts.

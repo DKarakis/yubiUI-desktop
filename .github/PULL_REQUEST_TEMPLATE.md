@@ -9,7 +9,7 @@
 - [ ] `uv run --frozen ruff format --check .`
 - [ ] `uv run --frozen python packaging/update_translations.py` produces no catalog diff
 - [ ] `uv run --frozen python smoke_test.py`
-- [ ] `docs/ARCHITECTURE.md`, `docs/TESTING.md`, and `BACKLOG.md` reflect behavior and remaining work
+- [ ] `docs/ARCHITECTURE.md` and `docs/TESTING.md` reflect behavior, and related GitHub issues/milestones are updated
 
 ## UI and translations
 

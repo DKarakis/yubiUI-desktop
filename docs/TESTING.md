@@ -87,6 +87,8 @@ The initial direct DMG preflight timed out without creating a submission. ZIP no
 
 ## Remaining manual and dependency work
 
+Remaining work is tracked in [GitHub issues](https://github.com/DKarakis/yubiUI-desktop/issues) and the [v0.1.x hardening milestone](https://github.com/DKarakis/yubiUI-desktop/milestone/1).
+
 - Real LaunchAgent enable/disable and login-session behavior
 - Remaining write flows only on a dedicated test YubiKey, with explicit approval and a recovery path
 - OATH access-password, rename, and HOTP flows
