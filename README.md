@@ -20,7 +20,9 @@ English light theme and Turkish dark theme, shown with synthetic data only. No r
 
 yubiUI is in **alpha**. Core read-only flows and the macOS UI have been validated with a YubiKey 5C NFC running firmware 5.8.0. Touch-required TOTP generation and PIV key/certificate/CSR generation were also validated on a second test key, including independent signature checks and cleanup. Other destructive or device-writing flows still require validation on a dedicated test key. Use recovery information and a second security key where appropriate.
 
-Local `.app` and DMG builds are development artifacts, not versioned GitHub Releases yet. The current DMG is Developer ID signed, notarized by Apple, and stapled; Gatekeeper accepted the app inside the mounted image as **Notarized Developer ID**. Third-party notices and the official Qt SBOMs are bundled.
+## Download
+
+The current `v0.1.0` release is available from [GitHub Releases](https://github.com/DKarakis/yubiUI-desktop/releases/latest). It includes the Developer ID signed, Apple-notarized, and stapled DMG, plus the desktop-only source archive and SHA-256 checksums. Third-party notices and the official Qt SBOMs are bundled.
 
 ## Features
 

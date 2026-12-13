@@ -4,6 +4,8 @@ Notable changes are documented here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-14
+
 ### Added
 
 - Turkish and English interfaces, system-locale detection, a persistent language menu, and a `YUBIUI_LANGUAGE` development override.
