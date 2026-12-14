@@ -22,7 +22,19 @@ yubiUI is in **alpha**. Core read-only flows and the macOS UI have been validate
 
 ## Download
 
-The current `v0.1.0` release is available from [GitHub Releases](https://github.com/DKarakis/yubiUI-desktop/releases/latest). It includes the Developer ID signed, Apple-notarized, and stapled DMG, plus the desktop-only source archive and SHA-256 checksums. Third-party notices and the official Qt SBOMs are bundled.
+The current `v0.1.0` release is available from [GitHub Releases](https://github.com/DKarakis/yubiUI-desktop/releases). It includes the Developer ID signed, Apple-notarized, and stapled DMG, plus the desktop-only source archive and SHA-256 checksums. Third-party notices and the official Qt SBOMs are bundled.
+
+### Homebrew
+
+On Apple Silicon Macs running macOS 13 or later:
+
+```bash
+brew tap DKarakis/yubiui
+brew trust --cask DKarakis/yubiui/yubiui
+brew install --cask yubiui
+```
+
+Homebrew 7 and later requires explicit trust for third-party casks. The second command trusts only the yubiUI cask, not the entire tap. See the [yubiUI tap](https://github.com/DKarakis/homebrew-yubiui) for package details.
 
 ## Features
 

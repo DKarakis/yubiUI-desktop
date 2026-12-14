@@ -59,3 +59,17 @@ If `notarytool submit` stalls before creating a submission, inspect `notarytool 
 - Include the relevant `CHANGELOG.md` entries and clearly state whether the DMG is notarized.
 - Do not attach local backup bundles, private iOS artifacts, screenshots with device/account data, or unsigned development output by mistake.
 - After release, move any remaining work to the appropriate milestone or issue.
+
+## 5. Update the Homebrew cask
+
+After publishing the GitHub Release, update the version and DMG SHA-256 in [`DKarakis/homebrew-yubiui`](https://github.com/DKarakis/homebrew-yubiui). The cask supports Apple Silicon Macs running macOS 13 or later and preserves application settings on uninstall.
+
+```bash
+brew tap DKarakis/yubiui
+brew trust --cask DKarakis/yubiui/yubiui
+brew audit --cask --strict --online DKarakis/yubiui/yubiui
+brew fetch --cask DKarakis/yubiui/yubiui
+brew install --cask --dry-run DKarakis/yubiui/yubiui
+```
+
+For an intentional GitHub prerelease, append `--except=github_prerelease_version` to the online audit. Remove this exception when publishing a stable release. Verify the downloaded DMG against `SHA256SUMS.txt`, then commit and push the cask update with maintainer approval. Do not run a real installation or alter the user's privacy permissions as part of release validation.
