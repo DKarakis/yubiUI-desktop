@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-yubiUI is currently in alpha. Security fixes are applied to the latest development version; there is no stable long-term-support release yet.
+Security fixes are applied to the latest release and development version. There is no long-term-support release; keep yubiUI up to date.
 
 ## Report a vulnerability
 
