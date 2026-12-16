@@ -67,14 +67,17 @@ class MenuBarController(QObject):
         if sys.platform == "darwin" and QSystemTrayIcon.isSystemTrayAvailable():
             self.tray.show()
 
-    def set_device(self, device) -> None:
+    def update_status(self, device) -> None:
         self.status_action.setText(
             QCoreApplication.translate("MenuBarController", "Bağlı: {0}").format(
-                device.name
+                self.window.device_label(device).replace("&", "&&")
             )
             if device is not None
-            else QCoreApplication.translate("MenuBarController", "YubiKey takılı değil")
+            else self.window.disconnected_status()
         )
+
+    def set_device(self, device) -> None:
+        self.update_status(device)
         self.totp_menu.setEnabled(device is not None)
         self._rebuild_totp()
 

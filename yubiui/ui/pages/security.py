@@ -85,6 +85,12 @@ class SecurityPage(BasePage):
         checks_layout.addLayout(row)
         layout.addWidget(checks_group, 1)
 
+    def reset_transient(self) -> None:
+        self.summary.setText(
+            QCoreApplication.translate("SecurityPage", "Denetim bekleniyor…")
+        )
+        self.table.setRowCount(0)
+
     def refresh(self) -> None:
         self.run_op(security_audit, self._show)
 

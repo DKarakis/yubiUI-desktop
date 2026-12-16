@@ -4,6 +4,18 @@ Notable changes are documented here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-16
+
+### Added
+
+- Switch between connected YubiKeys in the sidebar without leaving the current page. Serial endings help distinguish identical models in the sidebar, status bar, and macOS menu.
+- Assign a local alias from Overview, the Device menu, or by double-clicking a key. Aliases stay on this Mac and require a readable serial number.
+
+### Changed
+
+- Keep the selected key when device enumeration order changes. If it disconnects, select the next uniquely identifiable key. Keys with conflicting identities are disabled until the conflict clears.
+- Pause manual switching during operations recorded in history. If a key disconnects, report the outcome separately and discard stale page data.
+
 ## [0.1.0] - 2026-12-14
 
 ### Added

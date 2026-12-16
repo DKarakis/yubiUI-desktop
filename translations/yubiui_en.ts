@@ -421,14 +421,28 @@
 <context>
     <name>BasePage</name>
     <message>
-        <location filename="../yubiui/ui/pages/base.py" line="54"/>
+        <location filename="../yubiui/ui/pages/base.py" line="57"/>
         <source>YubiKey takılı değil.
 Cihazı bağladığınızda bu sayfa otomatik yenilenir.</source>
         <translation>No YubiKey is connected.
 This page will refresh automatically when you connect a device.</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/base.py" line="179"/>
+        <location filename="../yubiui/ui/pages/base.py" line="175"/>
+        <source>Önceki cihazda başlatılan işlem tamamlandı.
+{0}</source>
+        <translation>The operation started on the previous device completed.
+{0}</translation>
+    </message>
+    <message>
+        <location filename="../yubiui/ui/pages/base.py" line="184"/>
+        <source>Önceki cihazda başlatılan işlem başarısız oldu.
+{0}</source>
+        <translation>The operation started on the previous device failed.
+{0}</translation>
+    </message>
+    <message>
+        <location filename="../yubiui/ui/pages/base.py" line="205"/>
         <source>İşlem başarısız</source>
         <translation>Operation failed</translation>
     </message>
@@ -457,7 +471,7 @@ This page will refresh automatically when you connect a device.</translation>
     </message>
     <message>
         <location filename="../yubiui/ui/pages/dashboard.py" line="25"/>
-        <location filename="../yubiui/ui/pages/dashboard.py" line="111"/>
+        <location filename="../yubiui/ui/pages/dashboard.py" line="128"/>
         <source>Bilinmiyor</source>
         <translation>Unknown</translation>
     </message>
@@ -508,18 +522,23 @@ This page will refresh automatically when you connect a device.</translation>
     </message>
     <message>
         <location filename="../yubiui/ui/pages/dashboard.py" line="93"/>
+        <source>Takma adı düzenle…</source>
+        <translation>Edit alias…</translation>
+    </message>
+    <message>
+        <location filename="../yubiui/ui/pages/dashboard.py" line="98"/>
         <source>Kurtarma sihirbazı…</source>
         <translation>Recovery wizard…</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/dashboard.py" line="119"/>
-        <location filename="../yubiui/ui/pages/dashboard.py" line="124"/>
+        <location filename="../yubiui/ui/pages/dashboard.py" line="136"/>
+        <location filename="../yubiui/ui/pages/dashboard.py" line="141"/>
         <source>Evet</source>
         <translation>Yes</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/dashboard.py" line="121"/>
-        <location filename="../yubiui/ui/pages/dashboard.py" line="126"/>
+        <location filename="../yubiui/ui/pages/dashboard.py" line="138"/>
+        <location filename="../yubiui/ui/pages/dashboard.py" line="143"/>
         <source>Hayır</source>
         <translation>No</translation>
     </message>
@@ -1056,110 +1075,115 @@ On another Mac, you can download the reference files with &apos;ssh-keygen -K&ap
 <context>
     <name>MainWindow</name>
     <message>
-        <location filename="../yubiui/ui/main_window.py" line="57"/>
+        <location filename="../yubiui/ui/main_window.py" line="79"/>
         <source>yubiUI — YubiKey Yönetimi</source>
         <translation>yubiUI — YubiKey Management</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/main_window.py" line="90"/>
-        <location filename="../yubiui/ui/main_window.py" line="143"/>
-        <location filename="../yubiui/ui/main_window.py" line="273"/>
+        <location filename="../yubiui/ui/main_window.py" line="113"/>
+        <location filename="../yubiui/ui/main_window.py" line="186"/>
+        <location filename="../yubiui/ui/main_window.py" line="320"/>
         <source>yubiUI</source>
         <translation>yubiUI</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/main_window.py" line="95"/>
+        <location filename="../yubiui/ui/main_window.py" line="118"/>
         <source>YubiKey Yönetimi</source>
         <translation>YubiKey Management</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/main_window.py" line="100"/>
+        <location filename="../yubiui/ui/main_window.py" line="125"/>
+        <source>BAĞLI CİHAZLAR</source>
+        <translation>CONNECTED DEVICES</translation>
+    </message>
+    <message>
+        <location filename="../yubiui/ui/main_window.py" line="142"/>
         <source>UYGULAMALAR</source>
         <translation>APPLICATIONS</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/main_window.py" line="112"/>
+        <location filename="../yubiui/ui/main_window.py" line="154"/>
         <source>Sürüm {0}</source>
         <translation>Version {0}</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/main_window.py" line="146"/>
+        <location filename="../yubiui/ui/main_window.py" line="189"/>
         <source>yubiUI Hakkında</source>
         <translation>About yubiUI</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/main_window.py" line="152"/>
+        <location filename="../yubiui/ui/main_window.py" line="195"/>
         <source>Üçüncü Taraf Lisansları…</source>
         <translation>Third-Party Licenses…</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/main_window.py" line="157"/>
-        <location filename="../yubiui/ui/main_window.py" line="263"/>
+        <location filename="../yubiui/ui/main_window.py" line="200"/>
+        <location filename="../yubiui/ui/main_window.py" line="310"/>
         <source>Dil</source>
         <translation>Language</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/main_window.py" line="164"/>
+        <location filename="../yubiui/ui/main_window.py" line="207"/>
         <source>Sistem varsayılanı</source>
         <translation>System default</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/main_window.py" line="180"/>
+        <location filename="../yubiui/ui/main_window.py" line="223"/>
         <source>Başlangıçta aç</source>
         <translation>Open at login</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/main_window.py" line="188"/>
+        <location filename="../yubiui/ui/main_window.py" line="231"/>
         <source>Kod kopyalanınca pencereyi gizle</source>
         <translation>Hide the window after copying a code</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/main_window.py" line="203"/>
+        <location filename="../yubiui/ui/main_window.py" line="246"/>
         <source>yubiUI&apos;den Çık</source>
         <translation>Quit yubiUI</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/main_window.py" line="211"/>
+        <location filename="../yubiui/ui/main_window.py" line="254"/>
         <source>Sayfa</source>
         <translation>Page</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/main_window.py" line="222"/>
+        <location filename="../yubiui/ui/main_window.py" line="265"/>
         <source>Cihaz</source>
         <translation>Device</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/main_window.py" line="225"/>
+        <location filename="../yubiui/ui/main_window.py" line="272"/>
         <source>Kurtarma sihirbazı…</source>
         <translation>Recovery wizard…</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/main_window.py" line="230"/>
+        <location filename="../yubiui/ui/main_window.py" line="277"/>
         <source>Hızlı TOTP…</source>
         <translation>Quick TOTP…</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/main_window.py" line="236"/>
+        <location filename="../yubiui/ui/main_window.py" line="283"/>
         <source>Sayfayı yenile</source>
         <translation>Refresh page</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/main_window.py" line="245"/>
+        <location filename="../yubiui/ui/main_window.py" line="292"/>
         <source>İşlem geçmişi…</source>
         <translation>Operation history…</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/main_window.py" line="250"/>
+        <location filename="../yubiui/ui/main_window.py" line="297"/>
         <source>Tanılama raporu dışa aktar…</source>
         <translation>Export diagnostic report…</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/main_window.py" line="264"/>
+        <location filename="../yubiui/ui/main_window.py" line="311"/>
         <source>Dil değişikliği yubiUI yeniden başlatıldığında uygulanacak.</source>
         <translation>The language change will take effect after restarting yubiUI.</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/main_window.py" line="274"/>
+        <location filename="../yubiui/ui/main_window.py" line="321"/>
         <source>yubiUI — YubiKey yönetim arayüzü
 
 OATH, PIV, OTP, FIDO2 ve OpenPGP için tek cihaz yönetimi.
@@ -1176,69 +1200,91 @@ Built with yubikit + PySide6.
 Qt/PySide6 is used as replaceable shared libraries under LGPLv3. See Third-Party Licenses for details.</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/main_window.py" line="293"/>
+        <location filename="../yubiui/ui/main_window.py" line="340"/>
         <source>Lisanslar</source>
         <translation>Licenses</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/main_window.py" line="294"/>
+        <location filename="../yubiui/ui/main_window.py" line="341"/>
         <source>Üçüncü taraf lisans dosyası bulunamadı.</source>
         <translation>The third-party license file could not be found.</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/main_window.py" line="301"/>
+        <location filename="../yubiui/ui/main_window.py" line="348"/>
         <source>Üçüncü Taraf Lisansları</source>
         <translation>Third-Party Licenses</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/main_window.py" line="318"/>
-        <location filename="../yubiui/ui/main_window.py" line="327"/>
+        <location filename="../yubiui/ui/main_window.py" line="364"/>
+        <source>Cihaz kimlikleri çakışıyor</source>
+        <translation>Conflicting device identities</translation>
+    </message>
+    <message>
+        <location filename="../yubiui/ui/main_window.py" line="367"/>
+        <source>YubiKey takılı değil</source>
+        <translation>No YubiKey connected</translation>
+    </message>
+    <message>
+        <location filename="../yubiui/ui/main_window.py" line="372"/>
+        <location filename="../yubiui/ui/main_window.py" line="377"/>
         <source>&lt;span style=&quot;color:{0}&quot;&gt;●&lt;/span&gt;</source>
         <translation>&lt;span style=&quot;color:{0}&quot;&gt;●&lt;/span&gt;</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/main_window.py" line="322"/>
-        <source>{0} YubiKey takılı değil</source>
-        <translation>{0} No YubiKey connected</translation>
+        <location filename="../yubiui/ui/main_window.py" line="576"/>
+        <source>Aynı kimliğe sahip YubiKey’ler ayrı ayrı seçilemiyor. Bu cihazlardan yalnızca birini bağlı bırakın.</source>
+        <translation>YubiKeys with the same identity cannot be selected separately. Leave only one of these devices connected.</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/main_window.py" line="331"/>
+        <location filename="../yubiui/ui/main_window.py" line="381"/>
         <source>{0} Bağlı: {1}</source>
         <translation>{0} Connected: {1}</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/main_window.py" line="360"/>
+        <location filename="../yubiui/ui/main_window.py" line="410"/>
         <source>Başlangıçta açma</source>
         <translation>Open at login</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/main_window.py" line="398"/>
-        <location filename="../yubiui/ui/main_window.py" line="423"/>
-        <location filename="../yubiui/ui/main_window.py" line="431"/>
+        <location filename="../yubiui/ui/main_window.py" line="448"/>
+        <location filename="../yubiui/ui/main_window.py" line="473"/>
+        <location filename="../yubiui/ui/main_window.py" line="481"/>
         <source>Tanılama</source>
         <translation>Diagnostics</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/main_window.py" line="409"/>
+        <location filename="../yubiui/ui/main_window.py" line="459"/>
         <source>Tanılama raporunu kaydet</source>
         <translation>Save diagnostic report</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/main_window.py" line="411"/>
+        <location filename="../yubiui/ui/main_window.py" line="461"/>
         <source>JSON (*.json)</source>
         <translation>JSON (*.json)</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/main_window.py" line="424"/>
+        <location filename="../yubiui/ui/main_window.py" line="474"/>
         <source>Rapor kaydedilemedi: {0}</source>
         <translation>Could not save report: {0}</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/main_window.py" line="432"/>
+        <location filename="../yubiui/ui/main_window.py" line="482"/>
         <source>Rapor kaydedildi:
 {0}</source>
         <translation>Report saved:
 {0}</translation>
+    </message>
+    <message>
+        <location filename="../yubiui/ui/main_window.py" line="527"/>
+        <source>Seri numarası okunamadığı için bu cihaza takma ad verilemiyor.</source>
+        <translation>An alias cannot be set because the serial number could not be read.</translation>
+    </message>
+    <message>
+        <location filename="../yubiui/ui/main_window.py" line="547"/>
+        <source>{0}  ••{1}
+Bu Mac’te kullanılacak takma adı girin. Kaldırmak için boş bırakın.</source>
+        <translation>{0}  ••{1}
+Enter an alias for this Mac. Leave it blank to remove the alias.</translation>
     </message>
 </context>
 <context>
@@ -1298,8 +1344,7 @@ Qt/PySide6 is used as replaceable shared libraries under LGPLv3. See Third-Party
     </message>
     <message>
         <location filename="../yubiui/ui/menu_bar.py" line="27"/>
-        <location filename="../yubiui/ui/menu_bar.py" line="76"/>
-        <location filename="../yubiui/ui/menu_bar.py" line="99"/>
+        <location filename="../yubiui/ui/menu_bar.py" line="102"/>
         <source>YubiKey takılı değil</source>
         <translation>No YubiKey connected</translation>
     </message>
@@ -1329,37 +1374,37 @@ Qt/PySide6 is used as replaceable shared libraries under LGPLv3. See Third-Party
         <translation>Connected: {0}</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/menu_bar.py" line="104"/>
+        <location filename="../yubiui/ui/menu_bar.py" line="107"/>
         <source>Önce OATH kilidini aç…</source>
         <translation>Unlock OATH first…</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/menu_bar.py" line="119"/>
+        <location filename="../yubiui/ui/menu_bar.py" line="122"/>
         <source> — {0} · {1} sn</source>
         <translation> — {0} · {1}s</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/menu_bar.py" line="123"/>
+        <location filename="../yubiui/ui/menu_bar.py" line="126"/>
         <source> — {0} sn</source>
         <translation> — {0}s</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/menu_bar.py" line="127"/>
+        <location filename="../yubiui/ui/menu_bar.py" line="130"/>
         <source> — Kod üret</source>
         <translation> — Generate code</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/menu_bar.py" line="129"/>
+        <location filename="../yubiui/ui/menu_bar.py" line="132"/>
         <source> · dokunmalı</source>
         <translation> · touch required</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/menu_bar.py" line="137"/>
+        <location filename="../yubiui/ui/menu_bar.py" line="140"/>
         <source>TOTP hesabı yok</source>
         <translation>No TOTP accounts</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/menu_bar.py" line="141"/>
+        <location filename="../yubiui/ui/menu_bar.py" line="144"/>
         <source>Authenticator&apos;ı aç…</source>
         <translation>Open Authenticator…</translation>
     </message>
@@ -3291,7 +3336,7 @@ Information is held only in memory.</translation>
         <translation>Different physical devices must be selected for daily use and backup.</translation>
     </message>
     <message>
-        <location filename="../smoke_test.py" line="1900"/>
+        <location filename="../smoke_test.py" line="2086"/>
         <location filename="../yubiui/core/recovery.py" line="124"/>
         <source>KURTARMA PLANI</source>
         <translation>RECOVERY PLAN</translation>
@@ -3739,6 +3784,7 @@ Information is held only in memory.</translation>
     </message>
     <message>
         <location filename="../yubiui/ui/pages/security.py" line="42"/>
+        <location filename="../yubiui/ui/pages/security.py" line="90"/>
         <source>Denetim bekleniyor…</source>
         <translation>Waiting for audit…</translation>
     </message>
@@ -3778,19 +3824,19 @@ Information is held only in memory.</translation>
         <translation>Go to related settings</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/security.py" line="96"/>
+        <location filename="../yubiui/ui/pages/security.py" line="102"/>
         <source>{0} risk · {1} uyarı · {2} bilgi · {3} iyi durumda
 Denetim PIN denemesi yapmaz ve cihaz yapılandırmasını değiştirmez.</source>
         <translation>{0} risks · {1} warnings · {2} information · {3} passed
 The audit does not attempt a PIN or change device configuration.</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/security.py" line="128"/>
+        <location filename="../yubiui/ui/pages/security.py" line="134"/>
         <source>Seçim yok</source>
         <translation>Nothing selected</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/security.py" line="129"/>
+        <location filename="../yubiui/ui/pages/security.py" line="135"/>
         <source>Önce bir denetim bulgusu seçin.</source>
         <translation>Select an audit finding first.</translation>
     </message>

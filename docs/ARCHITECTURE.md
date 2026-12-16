@@ -26,13 +26,13 @@ All YubiKey I/O runs sequentially on one worker thread. Device objects are PyO3 
 
 `with_device()` re-enumerates devices for every operation and runs only on the identity selected in the UI. This prevents queued writes from targeting a device that was removed or replaced. The monitor, recovery profile, and SSH checks use the same identity helper.
 
-The device monitor polls on the worker pool and emits plain `ConnectedDevice` data only when the identity changes. No YubiKey device object crosses the GUI boundary.
+The device monitor polls on the worker pool. It tracks all connected keys in connection order and keeps the active fingerprint across polls. The sidebar listens for inventory changes separately so connecting a second key does not reset the active page. No YubiKey device object crosses the GUI boundary.
 
 ## Worker and page lifecycle
 
 `BasePage.run_op()` disables relevant buttons during an operation and restores their previous enabled states in `finally`. The cursor is restored even when an operation fails. Long-running OATH touch operations use page-local status rather than a global wait cursor.
 
-Pages re-enumerate devices in the worker and ignore stale results when the selected device changes. PIN-protected transient state is cleared through `reset_transient()` on disconnect or replacement. OTP, Advanced, and PIV state that could authorize a write is invalidated before refresh. Unknown slot or configuration states fail closed.
+Pages re-enumerate devices in the worker and discard stale page data after a selection change, even if the same key reconnects. Manual switching pauses while any page has a history-tracked operation in flight. If a key disconnects, the operation still records its outcome and reports it separately from the new page state. PIN-protected transient state is cleared through `reset_transient()` on disconnect or replacement. OTP, Advanced, and PIV state that could authorize a write is invalidated before refresh. Unknown slot or configuration states fail closed.
 
 Application shutdown uses asynchronous worker completion checks. It does not call `waitForDone` on the GUI thread or force-cancel a device operation. `launchctl` work also runs through the worker.
 
@@ -105,7 +105,7 @@ PyInstaller includes only QtCore/QtGui/QtWidgets and their required macOS plugin
 
 ## Notarization
 
-The local `yubiui-notary` Keychain profile is validated. The current `dist/yubiUI-0.1.0.dmg` is Developer ID signed, accepted by Apple, and stapled. Gatekeeper accepted the app inside the mounted image as **Notarized Developer ID**.
+The local `yubiui-notary` Keychain profile is validated. The v0.1.0 package was Developer ID signed, accepted by Apple, and stapled. Gatekeeper accepted the app inside the mounted image as **Notarized Developer ID**.
 
 The initial DMG preflight stalled before submission. ZIP submission worked, but its ticket did not apply to the different DMG hash. The accepted final path was direct DMG submission with `--no-s3-acceleration --force`, followed by `stapler staple`, `stapler validate`, `codesign`, `hdiutil verify`, and a read-only Gatekeeper check. `build_macos.py` has not been changed to force this behavior by default; any permanent opt-in handling requires a separate review.
 

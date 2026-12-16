@@ -89,6 +89,11 @@ class DashboardPage(BasePage):
         refresh_btn = QPushButton(QCoreApplication.translate("DashboardPage", "Yenile"))
         refresh_btn.clicked.connect(self.refresh)
         row.addWidget(refresh_btn)
+        self.alias_button = QPushButton(
+            QCoreApplication.translate("DashboardPage", "Takma adı düzenle…")
+        )
+        self.alias_button.clicked.connect(lambda: self.window().edit_alias())
+        row.addWidget(self.alias_button)
         recovery_btn = QPushButton(
             QCoreApplication.translate("DashboardPage", "Kurtarma sihirbazı…")
         )
@@ -98,6 +103,18 @@ class DashboardPage(BasePage):
         row.addStretch(1)
         layout.addLayout(row)
         layout.addStretch(1)
+
+    def reset_transient(self) -> None:
+        for value in (
+            self.name_v,
+            self.serial_v,
+            self.fw_v,
+            self.form_v,
+            self.fips_v,
+            self.pin_complexity_v,
+            self.caps_v,
+        ):
+            value.setText("—")
 
     def refresh(self) -> None:
         self.run_op(_read_info, self._show)

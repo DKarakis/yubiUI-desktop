@@ -3,7 +3,7 @@
 from collections.abc import Callable
 from typing import Any
 
-from PySide6.QtCore import QCoreApplication, Qt
+from PySide6.QtCore import QCoreApplication, Qt, Signal
 from PySide6.QtGui import QGuiApplication
 from PySide6.QtWidgets import (
     QLabel,
@@ -19,10 +19,11 @@ from ...core.history import HistoryStore
 from ...core.monitor import ConnectedDevice
 from ...core.ops import with_device
 from ...core.worker import run_task
-from ..widgets import error_box
+from ..widgets import error_box, info_box
 
 
 class BasePage(QWidget):
+    operation_state_changed = Signal()
     title = ""
     subtitle = ""
 
@@ -33,6 +34,8 @@ class BasePage(QWidget):
         self.subtitle = QCoreApplication.translate(context, self.subtitle)
         self._connected: ConnectedDevice | None = None
         self._busy = False
+        self.tracked_operation_pending = False
+        self._device_generation = 0
         self.history: HistoryStore | None = None
         root = QVBoxLayout(self)
         root.setContentsMargins(22, 20, 22, 18)
@@ -56,6 +59,8 @@ class BasePage(QWidget):
                 "YubiKey takılı değil.\nCihazı bağladığınızda bu sayfa otomatik yenilenir.",
             )
         )
+        self.disconnected_text = self.placeholder.text()
+        self.placeholder.setWordWrap(True)
         self.placeholder.setObjectName("placeholder")
         self.placeholder.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.stack.addWidget(self.placeholder)
@@ -91,6 +96,8 @@ class BasePage(QWidget):
         old_fp = self._connected.fingerprint if self._connected else None
         new_fp = device.fingerprint if device else None
         self._connected = device
+        if old_fp != new_fp:
+            self._device_generation += 1
         if device is None or old_fp != new_fp:
             self.reset_transient()
         if device is None:
@@ -128,6 +135,10 @@ class BasePage(QWidget):
             return
         self._busy = True
         expected_fingerprint = self._connected.fingerprint
+        generation = self._device_generation
+        if history_action is not None:
+            self.tracked_operation_pending = True
+            self.operation_state_changed.emit()
         buttons = self.content.findChildren(QPushButton)
         button_states = [(button, button.isEnabled()) for button in buttons]
         for button in buttons:
@@ -135,8 +146,12 @@ class BasePage(QWidget):
         if wait_cursor:
             QGuiApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
 
-        def finish() -> None:
+        def finish(succeeded: bool) -> bool:
+            """Record completion even if the device changed, but discard stale page data."""
             self._busy = False
+            if history_action is not None:
+                self.tracked_operation_pending = False
+                self.operation_state_changed.emit()
             try:
                 for button, enabled in button_states:
                     button.setEnabled(enabled)
@@ -146,33 +161,44 @@ class BasePage(QWidget):
                 if on_finish is not None:
                     on_finish()
 
-        def ok(result: Any) -> None:
-            finish()
-            current_fingerprint = (
-                self._connected.fingerprint if self._connected is not None else None
-            )
-            if current_fingerprint != expected_fingerprint:
-                if current_fingerprint is not None:
-                    self.refresh()
-                return
             if history_action is not None and self.history is not None:
-                self.history.record(self.title, history_action, True)
+                self.history.record(self.title, history_action, succeeded)
+            if generation == self._device_generation:
+                return True
+            if self._connected is not None:
+                self.refresh()
+            if history_action is not None:
+                if succeeded:
+                    info_box(
+                        self,
+                        self.title,
+                        QCoreApplication.translate(
+                            "BasePage",
+                            "Önceki cihazda başlatılan işlem tamamlandı.\n{0}",
+                        ).format(history_action),
+                    )
+                else:
+                    error_box(
+                        self,
+                        self.title,
+                        QCoreApplication.translate(
+                            "BasePage",
+                            "Önceki cihazda başlatılan işlem başarısız oldu.\n{0}",
+                        ).format(history_action),
+                    )
+            return False
+
+        def ok(result: Any) -> None:
+            if not finish(True):
+                return
             if on_result is not None:
                 on_result(result)
             else:
                 self.refresh()
 
         def fail(message: str) -> None:
-            finish()
-            current_fingerprint = (
-                self._connected.fingerprint if self._connected is not None else None
-            )
-            if current_fingerprint != expected_fingerprint:
-                if current_fingerprint is not None:
-                    self.refresh()
+            if not finish(False):
                 return
-            if history_action is not None and self.history is not None:
-                self.history.record(self.title, history_action, False)
             if on_error is not None:
                 on_error(message)
             error_box(

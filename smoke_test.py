@@ -1148,10 +1148,182 @@ def check_quick_totp_palette() -> None:
     print("hızlı TOTP paleti, favori, arama ve kopyalama: OK")
 
 
+def check_key_switcher(window, first, second) -> None:
+    from unittest.mock import patch
+
+    monitor = window.monitor
+    changes = []
+    monitor.changed.connect(changes.append)
+    switcher = window.key_switcher
+    monitor._on_result((first,))
+    assert switcher.isHidden()
+    monitor._on_result((second, first))
+    assert not switcher.isHidden() and switcher.currentRow() == 0
+    assert "0002" in switcher.item(1).text()
+    assert "••0001" in window.device_status.text()
+    assert "••0001" in window.menu_bar.status_action.text()
+    assert window.alias_action.isEnabled()
+    with (
+        patch("yubiui.ui.main_window.QInputDialog.exec", return_value=1),
+        patch(
+            "yubiui.ui.main_window.QInputDialog.textValue", return_value="  Günlük  "
+        ),
+    ):
+        window.alias_action.trigger()
+    assert switcher.item(0).text() == "Günlük  ••0001"
+    assert "Günlük" in window.device_status.text()
+    assert "Günlük" in window.menu_bar.status_action.text()
+    assert window._settings.allKeys() == [f"aliases/{first.fingerprint}"]
+    window.pages[0].serial_v.setText("10000001")
+    switcher.setCurrentRow(1)
+    assert window.pages[0].serial_v.text() == "—"
+    assert "••0002" in window.device_status.text()
+    assert "••0002" in window.menu_bar.status_action.text()
+    assert "Günlük" not in window.device_status.text()
+    assert all(page._connected == second for page in window.pages)
+    monitor._on_result((second, first))
+    assert monitor.device == second and switcher.currentRow() == 1
+    monitor._on_result((first,))
+    assert switcher.isHidden() and monitor.device == first
+    assert "Günlük" in window.device_status.text()
+    with (
+        patch("yubiui.ui.main_window.QInputDialog.exec", return_value=1),
+        patch("yubiui.ui.main_window.QInputDialog.textValue", return_value=" "),
+    ):
+        window.pages[0].alias_button.click()
+    assert not window._settings.allKeys()
+    assert "Günlük" not in window.menu_bar.status_action.text()
+    monitor.select(second.fingerprint)
+    monitor._on_result(())
+    assert changes == [first, second, first, None]
+    assert not window.alias_action.isEnabled()
+
+    from PySide6.QtCore import Qt
+    from PySide6.QtGui import QTextDocument
+
+    anonymous = ConnectedDevice("path:test", "Same Model")
+    monitor._on_result((first, anonymous))
+    with (
+        patch("yubiui.ui.main_window.QInputDialog.exec", return_value=1),
+        patch("yubiui.ui.main_window.QInputDialog.textValue", return_value="R&D <A>"),
+    ):
+        switcher.itemDoubleClicked.emit(switcher.item(0))
+    tooltip = QTextDocument()
+    tooltip.setHtml(switcher.item(0).toolTip())
+    assert tooltip.toPlainText().startswith("R&D <A>")
+    switcher.setCurrentRow(1)
+    assert "#2" in window.menu_bar.status_action.text()
+    assert not window.alias_action.isEnabled()
+    with patch("yubiui.ui.main_window.info_box") as message:
+        switcher.itemDoubleClicked.emit(switcher.item(1))
+        message.assert_called_once()
+        assert "Seri numarası" in message.call_args.args[2]
+
+    monitor._on_result((first,))
+    assert "••" not in window.menu_bar.status_action.text()
+
+    def connect_duplicate_during_edit() -> int:
+        monitor._on_result((first, first))
+        return 1
+
+    with (
+        patch(
+            "yubiui.ui.main_window.QInputDialog.exec",
+            side_effect=connect_duplicate_during_edit,
+        ),
+        patch("yubiui.ui.main_window.QInputDialog.textValue", return_value="Conflict"),
+    ):
+        window.edit_alias()
+    assert monitor.device is None and not window.alias_action.isEnabled()
+    assert "çakışıyor" in window.menu_bar.status_action.text()
+    assert "yalnızca birini" in window.dashboard.placeholder.text()
+    for index in range(2):
+        assert not switcher.item(index).flags() & Qt.ItemFlag.ItemIsEnabled
+        assert "R&D" not in switcher.item(index).text()
+    monitor._on_result((first, first, second))
+    monitor.select(first.fingerprint)
+    assert monitor.device == second and switcher.currentRow() == 2
+    monitor._on_result((first, second))
+    assert monitor.device == second
+    switcher.setCurrentRow(0)
+    assert monitor.device == first and "R&D" in switcher.item(0).text()
+    monitor._on_result((anonymous, anonymous))
+    assert monitor.device is None
+    monitor._on_result(())
+    assert window.dashboard.placeholder.text() == window.dashboard.disconnected_text
+    assert "çakışıyor" not in window.device_status.text()
+
+
+def check_switcher_operations(window, first, second) -> None:
+    from unittest.mock import Mock, patch
+
+    from PySide6.QtCore import Qt
+    from PySide6.QtTest import QTest
+
+    monitor = window.monitor
+    switcher = window.key_switcher
+    page = window.dashboard
+    duplicate = ConnectedDevice("path:duplicate", "Same Model")
+    newer = ConnectedDevice("newer", "New Key", "1234")
+    monitor._on_result((first, duplicate, duplicate, second))
+    monitor._on_result((newer, second, duplicate, duplicate))
+    assert monitor.devices == (duplicate, duplicate, second, newer)
+    assert monitor.device == second
+    monitor._on_result(())
+    page.history = HistoryStore(window._settings)
+    with (
+        patch.object(page, "refresh"),
+        patch("yubiui.ui.pages.base.run_task") as worker,
+        patch("yubiui.ui.pages.base.error_box") as error,
+        patch("yubiui.ui.pages.base.info_box") as info,
+    ):
+        monitor._on_result((first, second))
+        window.show()
+        QApplication.processEvents()
+        monitor.select(second.fingerprint)
+        assert switcher.selectedItems() == [switcher.item(1)]
+        QTest.mouseClick(
+            switcher.viewport(),
+            Qt.MouseButton.LeftButton,
+            Qt.KeyboardModifier.ControlModifier,
+            switcher.visualItemRect(switcher.item(1)).center(),
+        )
+        assert switcher.selectedItems() == [switcher.item(1)]
+        assert monitor.device == second
+
+        stale_result = Mock()
+        page.run_op(lambda _: None, stale_result, history_action="Test A")
+        assert not switcher.isEnabled()
+        QTest.mouseClick(
+            switcher.viewport(),
+            Qt.MouseButton.LeftButton,
+            pos=switcher.visualItemRect(switcher.item(0)).center(),
+        )
+        assert monitor.device == second
+        monitor._on_result((first,))
+        worker.call_args.args[2]("test error")
+        error.assert_called_once()
+        assert "Test A" in error.call_args.args[2]
+        assert page.history.events()[-1]["status"] == "failure"
+        assert switcher.isEnabled()
+
+        page.run_op(lambda _: None, stale_result, history_action="Test B")
+        monitor._on_result(())
+        monitor._on_result((first, second))
+        worker.call_args.args[1]("old data")
+        stale_result.assert_not_called()
+        info.assert_called_once()
+        assert "Test B" in info.call_args.args[2]
+        assert [e["status"] for e in page.history.events()] == ["failure", "success"]
+        assert switcher.isEnabled()
+        monitor._on_result(())
+        window.hide()
+
+
 def check_device_identity() -> None:
     from unittest.mock import patch
 
-    from yubiui.core.monitor import _poll_device
+    from yubiui.core.monitor import _poll_devices
     from yubiui.core.ops import device_fingerprint, with_device
     from yubiui.core.ssh import _require_selected_device
 
@@ -1173,9 +1345,23 @@ def check_device_identity() -> None:
         assert with_device(source_id, lambda device: device) is source
         assert with_device(target_id, lambda device: device) is target
     with patch("yubiui.core.monitor.list_all_devices", return_value=[source, target]):
-        assert _poll_device().fingerprint == source_id
-    with patch("yubiui.core.monitor.list_all_devices", return_value=[target]):
-        assert _poll_device().fingerprint == target_id
+        first, second = _poll_devices()
+        assert (first.fingerprint, second.fingerprint) == (source_id, target_id)
+        assert (first.suffix, second.suffix) == ("0001", "0002")
+
+    similar = SimpleNamespace(info=SimpleNamespace(serial=10010001), name=source.name)
+    with patch("yubiui.core.monitor.list_all_devices", return_value=[source, similar]):
+        assert [d.suffix for d in _poll_devices()] == ["00001", "10001"]
+
+    with patch("yubiui.core.monitor.DeviceMonitor.start"):
+        window = MainWindow()
+    with tempfile.TemporaryDirectory() as directory:
+        window._settings = QSettings(
+            str(Path(directory) / "aliases.ini"), QSettings.Format.IniFormat
+        )
+        check_key_switcher(window, first, second)
+        check_switcher_operations(window, first, second)
+    window.deleteLater()
     with patch("yubiui.core.ssh.list_all_devices", return_value=[target]):
         _require_selected_device(target_id)
     with patch("yubiui.core.ssh.list_all_devices", return_value=[source]):

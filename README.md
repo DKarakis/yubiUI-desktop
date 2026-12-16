@@ -18,11 +18,11 @@ English light theme and Turkish dark theme, shown with synthetic data only. No r
 
 ## Status
 
-The first public desktop release is available. Core read-only flows and the macOS UI have been validated with a YubiKey 5C NFC running firmware 5.8.0. Touch-required TOTP generation and PIV key/certificate/CSR generation were also validated on a second test key, including independent signature checks and cleanup. Other destructive or device-writing flows still require validation on a dedicated test key. Remaining validation and hardening work is tracked in the [v0.1.x hardening milestone](https://github.com/DKarakis/yubiUI-desktop/milestone/1). Use recovery information and a second security key where appropriate.
+Core read-only flows and the macOS UI have been validated with a YubiKey 5C NFC running firmware 5.8.0. Touch-required TOTP generation and PIV key/certificate/CSR generation were also validated on a second test key, including independent signature checks and cleanup. Other destructive or device-writing flows still require validation on a dedicated test key. Remaining validation and hardening work is tracked in the [v0.1.x hardening milestone](https://github.com/DKarakis/yubiUI-desktop/milestone/1). Use recovery information and a second security key where appropriate.
 
 ## Download
 
-The current `v0.1.0` release is available from [GitHub Releases](https://github.com/DKarakis/yubiUI-desktop/releases/latest). It includes the Developer ID signed, Apple-notarized, and stapled DMG, plus the desktop-only source archive and SHA-256 checksums. Third-party notices and the official Qt SBOMs are bundled.
+The latest stable release is available from [GitHub Releases](https://github.com/DKarakis/yubiUI-desktop/releases/latest). It includes the Developer ID signed, Apple-notarized, and stapled DMG, plus the desktop-only source archive and SHA-256 checksums. Third-party notices and the official Qt SBOMs are bundled.
 
 ### Homebrew
 
@@ -47,6 +47,8 @@ Homebrew 7 and later requires explicit trust for third-party casks. The second c
 - FIDO2 PIN, resident passkeys, and security-key SSH generation
 - OpenPGP keys, touch policies, cardholder data, and PIN management
 - USB/NFC capabilities and FIDO2 user-verification policies
+- Sidebar key selector when multiple YubiKeys are connected. Select a model and serial ending to switch keys without changing pages. If you unplug the active key, the next uniquely identifiable key becomes active. If two keys report the same identity, leave only one of them connected to enable selection and naming.
+- Use **Overview → Edit alias…** or double-click a key in the sidebar to name it on this Mac. Leave the name blank to remove it. Aliases require a readable device serial number and are stored in local preferences under its hash.
 - macOS menu-bar device status, favorites-first quick TOTP copying, and optional code hiding
 - Automatic clipboard clearing for one-time codes and other sensitive values, including unchanged values on quit
 - Limited operation history without secrets, account names, or raw errors
@@ -139,11 +141,11 @@ Outputs:
 Create a source-only archive from the reviewed desktop commit with:
 
 ```bash
-git archive --format=tar.gz --prefix=yubiUI-0.1.0/ \
-  --output=dist/yubiUI-0.1.0-source.tar.gz HEAD
+git archive --format=tar.gz --prefix=yubiUI-0.2.0/ \
+  --output=dist/yubiUI-0.2.0-source.tar.gz HEAD
 ```
 
-With `CODESIGN_IDENTITY` set and `NOTARY_PROFILE` unset, the outputs are `dist/yubiUI.app` and `dist/yubiUI-0.1.0.dmg`, signed locally but not notarized; nothing is uploaded to Apple. A signing identity's SHA-1 value can be used if a localized identity name is not accepted by `codesign`.
+With `CODESIGN_IDENTITY` set and `NOTARY_PROFILE` unset, the outputs are `dist/yubiUI.app` and `dist/yubiUI-0.2.0.dmg`, signed locally but not notarized; nothing is uploaded to Apple. A signing identity's SHA-1 value can be used if a localized identity name is not accepted by `codesign`.
 
 Notarization requires your own credentials and an explicit decision to upload the package to Apple:
 

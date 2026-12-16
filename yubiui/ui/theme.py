@@ -110,6 +110,29 @@ QLabel#sidebarTitle { color: $text; font-size: 22px; font-weight: 700; }
 QLabel#sidebarSubtitle { color: $muted; font-size: 11px; }
 QLabel#sidebarSection { color: $muted; font-size: 10px; font-weight: 600; }
 QLabel#sidebarVersion { color: $muted; font-size: 11px; }
+QListWidget#keySwitcher {
+    background: transparent;
+    border: none;
+    margin-bottom: 12px;
+    outline: 0;
+    font-size: 12px;
+}
+QListWidget#keySwitcher::item {
+    background: $card;
+    color: $text;
+    border: 1px solid $border;
+    margin: 2px 10px;
+    padding: 0 9px;
+    border-radius: 7px;
+}
+QListWidget#keySwitcher::item:hover { background: $button_hover; }
+QListWidget#keySwitcher::item:disabled { color: $muted; background: $sidebar; }
+QListWidget#keySwitcher::item:selected {
+    border-color: $accent;
+    color: $accent;
+    font-weight: 600;
+}
+QListWidget#keySwitcher:focus::item:selected { border-width: 2px; }
 QListWidget#sidebar {
     background: transparent;
     border: none;
