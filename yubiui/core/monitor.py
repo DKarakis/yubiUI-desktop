@@ -10,6 +10,7 @@ returns plain ``ConnectedDevice`` data to the GUI, and pages re-enumerate the
 device inside the worker thread for every operation.
 """
 
+from collections import Counter
 from dataclasses import dataclass
 
 from PySide6.QtCore import QObject, QTimer, Signal
@@ -23,21 +24,31 @@ from .worker import run_task
 class ConnectedDevice:
     fingerprint: str
     name: str
+    suffix: str = ""
 
 
-def _poll_device() -> ConnectedDevice | None:
+def _poll_devices() -> tuple[ConnectedDevice, ...]:
     devices = list_all_devices()
-    if not devices:
-        return None
-    device = devices[0]
-    return ConnectedDevice(fingerprint=device_fingerprint(device), name=device.name)
+    serials = [str(device.info.serial or "") for device in devices]
+    # Reveal only as many trailing digits as needed to distinguish serials.
+    width = 4
+    while len({serial[-width:] for serial in serials}) < len(set(serials)):
+        width += 1
+    result = []
+    for device, serial in zip(devices, serials):
+        suffix = serial[-width:]
+        result.append(ConnectedDevice(device_fingerprint(device), device.name, suffix))
+    return tuple(result)
 
 
 class DeviceMonitor(QObject):
+    devices_changed = Signal()
     changed = Signal(object)  # ConnectedDevice | None
 
     def __init__(self, interval_ms: int = 1500, parent: QObject | None = None):
         super().__init__(parent)
+        self.devices: tuple[ConnectedDevice, ...] = ()
+        self._selectable: dict[str, ConnectedDevice] = {}
         self._device: ConnectedDevice | None = None
         self._polling = False
         self._timer = QTimer(self)
@@ -59,15 +70,41 @@ class DeviceMonitor(QObject):
         if self._polling:
             return
         self._polling = True
-        run_task(_poll_device, self._on_result, self._on_error)
+        run_task(_poll_devices, self._on_result, self._on_error)
 
-    def _on_result(self, device: ConnectedDevice | None) -> None:
-        self._polling = False
-        old = self._device.fingerprint if self._device else None
-        new = device.fingerprint if device else None
-        self._device = device
-        if old != new:
+    def can_select(self, fingerprint: str) -> bool:
+        return fingerprint in self._selectable
+
+    def select(self, fingerprint: str) -> None:
+        device = self._selectable.get(fingerprint)
+        if device is not None and device != self._device:
+            self._device = device
             self.changed.emit(device)
+
+    def _on_result(self, devices: tuple[ConnectedDevice, ...]) -> None:
+        self._polling = False
+        # Keep rows in connection order even if enumeration order changes.
+        order = {d.fingerprint: i for i, d in enumerate(self.devices)}
+        devices = tuple(
+            sorted(devices, key=lambda d: order.get(d.fingerprint, len(self.devices)))
+        )
+        if devices == self.devices:
+            return
+        previous = self._device.fingerprint if self._device else None
+        self.devices = devices
+        counts = Counter(d.fingerprint for d in devices)
+        self._selectable = {
+            d.fingerprint: d for d in devices if counts[d.fingerprint] == 1
+        }
+        selected = (
+            previous
+            if previous in self._selectable
+            else next(iter(self._selectable), None)
+        )
+        self._device = self._selectable[selected] if selected is not None else None
+        self.devices_changed.emit()
+        if previous != selected:
+            self.changed.emit(self._device)
 
     def _on_error(self, _message: str) -> None:
         self._polling = False

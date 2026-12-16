@@ -1,7 +1,7 @@
 [project]
 name = "yubiui"
-version = "0.1.0"
-description = "Single-device YubiKey management for macOS: OATH, PIV, OTP, FIDO2, OpenPGP, and security audits"
+version = "0.2.0"
+description = "YubiKey management for macOS: OATH, PIV, OTP, FIDO2, OpenPGP, and security audits"
 readme = "README.md"
 license = "Apache-2.0"
 requires-python = ">=3.13"

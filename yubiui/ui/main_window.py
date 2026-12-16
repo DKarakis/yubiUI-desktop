@@ -6,7 +6,14 @@ from datetime import datetime
 from html import escape
 from pathlib import Path
 
-from PySide6.QtCore import QCoreApplication, QSettings, QSize, Qt
+from PySide6.QtCore import (
+    QCoreApplication,
+    QItemSelectionModel,
+    QSettings,
+    QSignalBlocker,
+    QSize,
+    Qt,
+)
 from PySide6.QtGui import QAction, QActionGroup, QFontDatabase
 from PySide6.QtWidgets import (
     QApplication,
@@ -14,8 +21,11 @@ from PySide6.QtWidgets import (
     QDialogButtonBox,
     QFileDialog,
     QHBoxLayout,
+    QInputDialog,
     QLabel,
+    QLineEdit,
     QListWidget,
+    QListWidgetItem,
     QMainWindow,
     QMessageBox,
     QPlainTextEdit,
@@ -31,7 +41,7 @@ from ..core.diagnostics import device_diagnostics, system_diagnostics
 from ..core.history import HistoryStore
 from ..core.i18n import LANGUAGE_SETTING, selected_language
 from ..core.login_item import LoginItemManager
-from ..core.monitor import DeviceMonitor
+from ..core.monitor import ConnectedDevice, DeviceMonitor
 from ..core.ops import with_device
 from .history import HistoryDialog
 from .menu_bar import MenuBarController
@@ -48,6 +58,18 @@ from .quick_totp import QuickTotpDialog
 from .recovery import RecoveryWizard
 from .theme import current_theme
 from .widgets import error_box, info_box
+
+
+class KeySwitcher(QListWidget):
+    def selectionCommand(self, index, event=None):
+        # A connected key stays selected even on modifier-click or empty space.
+        flag = QItemSelectionModel.SelectionFlag
+        if not index.isValid() or not index.flags() & Qt.ItemFlag.ItemIsEnabled:
+            return flag.NoUpdate
+        command = super().selectionCommand(index, event)
+        if command & (flag.Toggle | flag.Deselect):
+            return flag.ClearAndSelect
+        return command
 
 
 class MainWindow(QMainWindow):
@@ -68,10 +90,11 @@ class MainWindow(QMainWindow):
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(0)
 
+        self.dashboard = DashboardPage()
         security_page = SecurityPage()
         security_page.navigateRequested.connect(self._open_page)
         self.pages: list[BasePage] = [
-            DashboardPage(),
+            self.dashboard,
             security_page,
             OathPage(),
             PivPage(),
@@ -97,6 +120,25 @@ class MainWindow(QMainWindow):
         brand_subtitle.setObjectName("sidebarSubtitle")
         brand_subtitle.setContentsMargins(22, 2, 12, 16)
         sidebar_layout.addWidget(brand_subtitle)
+
+        self.key_label = QLabel(
+            QCoreApplication.translate("MainWindow", "BAĞLI CİHAZLAR")
+        )
+        self.key_label.setObjectName("sidebarSection")
+        self.key_label.setContentsMargins(22, 0, 12, 5)
+        self.key_switcher = KeySwitcher()
+        self.key_switcher.setObjectName("keySwitcher")
+        self.key_switcher.setAccessibleName(self.key_label.text())
+        self.key_switcher.setHorizontalScrollBarPolicy(
+            Qt.ScrollBarPolicy.ScrollBarAlwaysOff
+        )
+        self.key_switcher.setTextElideMode(Qt.TextElideMode.ElideMiddle)
+        self.key_switcher.currentItemChanged.connect(self._select_key)
+        self.key_switcher.itemDoubleClicked.connect(self._edit_key_alias)
+        for widget in (self.key_label, self.key_switcher):
+            sidebar_layout.addWidget(widget)
+            widget.hide()
+
         section_label = QLabel(QCoreApplication.translate("MainWindow", "UYGULAMALAR"))
         section_label.setObjectName("sidebarSection")
         section_label.setContentsMargins(22, 0, 12, 8)
@@ -119,6 +161,7 @@ class MainWindow(QMainWindow):
         self.stack = QStackedWidget()
         for page in self.pages:
             page.history = self.history
+            page.operation_state_changed.connect(self._update_switcher_state)
             self.stack.addWidget(page)
         layout.addWidget(self.stack, 1)
 
@@ -127,14 +170,14 @@ class MainWindow(QMainWindow):
 
         self.device_status = QLabel()
         self.statusBar().addPermanentWidget(self.device_status)
-        self._set_status(None)
-
         self.monitor = DeviceMonitor(parent=self)
+        self._set_status(None)
+        self.monitor.devices_changed.connect(self._update_keys)
         self.monitor.changed.connect(self._device_changed)
-        self.monitor.start()
 
         self._build_menus()
         self.menu_bar = MenuBarController(self)
+        self.monitor.start()
         oath = next(page for page in self.pages if page.title == "Authenticator")
         oath.codeCopied.connect(self._code_copied)
 
@@ -221,6 +264,10 @@ class MainWindow(QMainWindow):
         device_menu = self.menuBar().addMenu(
             QCoreApplication.translate("MainWindow", "Cihaz")
         )
+        self.alias_action = QAction(self.dashboard.alias_button.text(), self)
+        self.alias_action.triggered.connect(self.edit_alias)
+        device_menu.addAction(self.alias_action)
+        self._update_alias_controls()
         recovery = QAction(
             QCoreApplication.translate("MainWindow", "Kurtarma sihirbazı…"), self
         )
@@ -312,24 +359,27 @@ class MainWindow(QMainWindow):
         layout.addWidget(buttons)
         dialog.exec()
 
+    def disconnected_status(self) -> str:
+        if self.monitor.devices:
+            return QCoreApplication.translate(
+                "MainWindow", "Cihaz kimlikleri çakışıyor"
+            )
+        return QCoreApplication.translate("MainWindow", "YubiKey takılı değil")
+
     def _set_status(self, device) -> None:
         theme = current_theme()
         if device is None:
             dot = QCoreApplication.translate(
                 "MainWindow", '<span style="color:{0}">●</span>'
             ).format(theme.offline)
-            self.device_status.setText(
-                QCoreApplication.translate(
-                    "MainWindow", "{0} YubiKey takılı değil"
-                ).format(dot)
-            )
+            self.device_status.setText(f"{dot} {self.disconnected_status()}")
         else:
             dot = QCoreApplication.translate(
                 "MainWindow", '<span style="color:{0}">●</span>'
             ).format(theme.ok)
             self.device_status.setText(
                 QCoreApplication.translate("MainWindow", "{0} Bağlı: {1}").format(
-                    dot, escape(device.name)
+                    dot, escape(self.device_label(device))
                 )
             )
 
@@ -450,7 +500,124 @@ class MainWindow(QMainWindow):
         clear_pending()
         worker.shutdown(on_complete=on_complete)
 
+    def _alias(self, device: ConnectedDevice) -> str:
+        if not device.suffix:
+            return ""
+        return self._settings.value(f"aliases/{device.fingerprint}", "", type=str)
+
+    def _key_suffix(self, device: ConnectedDevice) -> str:
+        if device.suffix:
+            return f"••{device.suffix}"
+        return f"#{self.monitor.devices.index(device) + 1}"
+
+    def device_label(self, device: ConnectedDevice) -> str:
+        alias = self._alias(device)
+        label = f"{alias} · {device.name}" if alias else device.name
+        if len(self.monitor.devices) > 1:
+            label += f"  {self._key_suffix(device)}"
+        return label
+
+    def _update_alias_controls(self) -> None:
+        device = self.monitor.device
+        enabled = bool(device and device.suffix)
+        self.alias_action.setEnabled(enabled)
+        self.dashboard.alias_button.setVisible(enabled)
+
+    def _alias_unavailable(self) -> str:
+        return QCoreApplication.translate(
+            "MainWindow",
+            "Seri numarası okunamadığı için bu cihaza takma ad verilemiyor.",
+        )
+
+    def _edit_key_alias(self, item: QListWidgetItem) -> None:
+        device = self.monitor.device
+        if device and device.fingerprint == item.data(Qt.ItemDataRole.UserRole):
+            self.edit_alias()
+
+    def edit_alias(self) -> None:
+        device = self.monitor.device
+        if not device:
+            return
+        if not device.suffix:
+            info_box(self, self.alias_action.text(), self._alias_unavailable())
+            return
+        dialog = QInputDialog(self)
+        dialog.setWindowTitle(self.alias_action.text())
+        dialog.setLabelText(
+            QCoreApplication.translate(
+                "MainWindow",
+                "{0}  ••{1}\nBu Mac’te kullanılacak takma adı girin. Kaldırmak için boş bırakın.",
+            ).format(device.name, device.suffix)
+        )
+        dialog.setTextValue(self._alias(device))
+        dialog.findChild(QLineEdit).setMaxLength(32)
+        accepted = dialog.exec()
+        alias = dialog.textValue().strip()
+        dialog.deleteLater()
+        if not accepted or not self.monitor.can_select(device.fingerprint):
+            return
+        key = f"aliases/{device.fingerprint}"
+        if alias:
+            self._settings.setValue(key, alias)
+        else:
+            self._settings.remove(key)
+        self._update_keys()
+
+    def _update_switcher_state(self) -> None:
+        pending = any(page.tracked_operation_pending for page in self.pages)
+        self.key_switcher.setEnabled(not pending)
+
+    def _select_key(self, item: QListWidgetItem | None) -> None:
+        if item is not None:
+            self.monitor.select(item.data(Qt.ItemDataRole.UserRole))
+
+    def _update_keys(self) -> None:
+        devices = self.monitor.devices
+        conflict = QCoreApplication.translate(
+            "MainWindow",
+            "Aynı kimliğe sahip YubiKey’ler ayrı ayrı seçilemiyor. Bu cihazlardan yalnızca birini bağlı bırakın.",
+        )
+        for page in self.pages:
+            page.placeholder.setText(
+                conflict
+                if devices and not self.monitor.device
+                else page.disconnected_text
+            )
+        self._set_status(self.monitor.device)
+        self.menu_bar.update_status(self.monitor.device)
+        switcher = self.key_switcher
+        self.key_label.setVisible(len(devices) > 1)
+        switcher.setVisible(len(devices) > 1)
+        with QSignalBlocker(switcher):
+            switcher.clear()
+            if len(devices) < 2:
+                return
+            for device in devices:
+                selectable = self.monitor.can_select(device.fingerprint)
+                suffix = self._key_suffix(device) if selectable else "⚠"
+                name = (
+                    (self._alias(device) or device.name) if selectable else device.name
+                )
+                item = QListWidgetItem(f"{name}  {suffix}", switcher)
+                item.setData(Qt.ItemDataRole.UserRole, device.fingerprint)
+                item.setSizeHint(QSize(160, 36))
+                if not selectable:
+                    item.setFlags(Qt.ItemFlag.NoItemFlags)
+                    item.setToolTip(conflict)
+                    continue
+                tooltip = escape(self.device_label(device))
+                if not device.suffix:
+                    tooltip += "<br>" + escape(self._alias_unavailable())
+                item.setToolTip(f"<qt>{tooltip}</qt>")
+                if device == self.monitor.device:
+                    switcher.setCurrentItem(item)
+            switcher.setFixedHeight(36 * min(len(devices), 3) + 12)
+
     def _device_changed(self, device) -> None:
+        self._update_alias_controls()
+        if device is not None and self.key_switcher.count():
+            with QSignalBlocker(self.key_switcher):
+                self.key_switcher.setCurrentRow(self.monitor.devices.index(device))
         for page in self.pages:
             page.set_device(device)
         self._set_status(device)

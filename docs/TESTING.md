@@ -21,6 +21,9 @@ The smoke suite covers, among other behavior:
 
 - Page transitions and device connect/disconnect placeholders
 - Device identity and ambiguous-match rejection
+- Selection across hot-plug events and reordered device lists, including duplicate identities
+- Local alias editing, removal, special characters, and devices without readable serial numbers
+- Manual switching during tracked operations, result notifications, and history after reconnection
 - OATH touch metadata, clipboard expiry, and quick TOTP
 - PIV slot-state guards and generation rollback
 - FIDO2 SSH PIN file-descriptor transport and publish guards
@@ -75,7 +78,7 @@ No real secret, PIN, management key, passkey, account name, or serial number is 
 
 ## Distribution validation
 
-The current `dist/yubiUI-0.1.0.dmg` is Developer ID signed, accepted by Apple, and stapled. Validation included:
+The v0.1.0 package was Developer ID signed, accepted by Apple, and stapled. Validation included:
 
 - `codesign --verify --deep --strict`
 - `stapler staple` and `stapler validate`
@@ -89,6 +92,7 @@ The initial direct DMG preflight timed out without creating a submission. ZIP no
 
 Remaining work is tracked in [GitHub issues](https://github.com/DKarakis/yubiUI-desktop/issues) and the [v0.1.x hardening milestone](https://github.com/DKarakis/yubiUI-desktop/milestone/1).
 
+- Verify switching and local aliases with two physical keys connected simultaneously
 - Real LaunchAgent enable/disable and login-session behavior
 - Remaining write flows only on a dedicated test YubiKey, with explicit approval and a recovery path
 - OATH access-password, rename, and HOTP flows
