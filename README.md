@@ -141,11 +141,11 @@ Outputs:
 Create a source-only archive from the reviewed desktop commit with:
 
 ```bash
-git archive --format=tar.gz --prefix=yubiUI-0.2.0/ \
-  --output=dist/yubiUI-0.2.0-source.tar.gz HEAD
+git archive --format=tar.gz --prefix=yubiUI-0.2.1/ \
+  --output=dist/yubiUI-0.2.1-source.tar.gz HEAD
 ```
 
-With `CODESIGN_IDENTITY` set and `NOTARY_PROFILE` unset, the outputs are `dist/yubiUI.app` and `dist/yubiUI-0.2.0.dmg`, signed locally but not notarized; nothing is uploaded to Apple. A signing identity's SHA-1 value can be used if a localized identity name is not accepted by `codesign`.
+With `CODESIGN_IDENTITY` set and `NOTARY_PROFILE` unset, the outputs are `dist/yubiUI.app` and `dist/yubiUI-0.2.1.dmg`, signed locally but not notarized; nothing is uploaded to Apple. A signing identity's SHA-1 value can be used if a localized identity name is not accepted by `codesign`.
 
 Notarization requires your own credentials and an explicit decision to upload the package to Apple:
 
@@ -154,6 +154,8 @@ CODESIGN_IDENTITY="Developer ID Application: …" \
 NOTARY_PROFILE="…" \
 .venv/bin/python packaging/build_macos.py
 ```
+
+For an existing signed DMG, see [notarization and retries](RELEASING.md#notarization-and-retries) before submitting again.
 
 ## Recovery wizard
 

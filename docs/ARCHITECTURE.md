@@ -8,7 +8,7 @@ Main technologies:
 
 - Python 3.13 and PySide6/Qt
 - `yubikit==1.0.0b0`, whose core is implemented in Rust and exposed through PyO3
-- `zxing-cpp` for QR decoding
+- `zxing-cpp==3.2.2` for QR decoding
 - `cryptography` for key and certificate handling
 - System `ssh-keygen` for FIDO2 security-key SSH keys
 - PyInstaller for macOS packaging
@@ -107,7 +107,7 @@ PyInstaller includes only QtCore/QtGui/QtWidgets and their required macOS plugin
 
 The local `yubiui-notary` Keychain profile is validated. The v0.1.0 package was Developer ID signed, accepted by Apple, and stapled. Gatekeeper accepted the app inside the mounted image as **Notarized Developer ID**.
 
-The initial DMG preflight stalled before submission. ZIP submission worked, but its ticket did not apply to the different DMG hash. The accepted final path was direct DMG submission with `--no-s3-acceleration --force`, followed by `stapler staple`, `stapler validate`, `codesign`, `hdiutil verify`, and a read-only Gatekeeper check. `build_macos.py` has not been changed to force this behavior by default; any permanent opt-in handling requires a separate review.
+The build script submits once using the default transport unless a maintainer selects direct upload or the explicit preflight fallback. Only the fallback passes `--force`. All modes verify the signed DMG, wait for Apple, staple the ticket, and validate it. A submission ID allows a maintainer to resume without uploading again. The script verifies the original image hash before stapling a resumed submission and retrieves rejection logs automatically. See [the release guide](../RELEASING.md#notarization-and-retries) for duplicate submission checks.
 
 `spctl` on a DMG itself reports that it is not an app. The meaningful Gatekeeper test is to mount the DMG read-only and assess the contained `.app`.
 

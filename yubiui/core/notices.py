@@ -11,7 +11,7 @@ EXPECTED_VERSIONS = {
     "PySide6-Essentials": "6.12.1",
     "yubikit": "1.0.0b0",
     "cryptography": "51.0.0",
-    "zxing-cpp": "2.3.0",
+    "zxing-cpp": "3.2.2",
 }
 DISTRIBUTIONS = (
     "cffi",

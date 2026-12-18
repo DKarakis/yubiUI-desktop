@@ -1726,6 +1726,37 @@ def check_worker_shutdown() -> None:
     print("asenkron worker kapanışı ve zaman aşımı: OK")
 
 
+def check_qr_import() -> None:
+    import zxingcpp
+    from PySide6.QtGui import QImage
+
+    from yubiui.ui.pages.oath import decode_otpauth_qr
+
+    uri = "otpauth://totp/Demo%3Atest?secret=JBSWY3DPEHPK3PXP&issuer=Demo"
+    with tempfile.TemporaryDirectory() as directory:
+        path = str(Path(directory) / "qr.png")
+        for payload in (uri, "https://example.invalid/"):
+            code = zxingcpp.create_barcode(payload, zxingcpp.BarcodeFormat.QRCode)
+            pixels = memoryview(zxingcpp.write_barcode_to_image(code, scale=3))
+            height, width = pixels.shape
+            # An odd width forces Qt to pad the decoded grayscale scanlines.
+            assert width % 2
+            image = QImage(
+                bytes(pixels), width, height, width, QImage.Format.Format_Grayscale8
+            )
+            assert image.save(path)
+            if payload == uri:
+                assert decode_otpauth_qr(path) == uri
+            else:
+                try:
+                    decode_otpauth_qr(path)
+                except ValueError:
+                    pass
+                else:
+                    raise AssertionError("Non-otpauth QR accepted")
+    print("QR import and rejection of unrelated QR codes: OK")
+
+
 def check_legal_notices() -> None:
     from unittest.mock import patch
 
@@ -1736,6 +1767,8 @@ def check_legal_notices() -> None:
     report_path = collect()
     report = report_path.read_text(encoding="utf-8")
     for expected in (
+        "===== ZXing-Cpp-3.2.2.txt =====",
+        "zxing-cpp 3.2.2",
         "GNU LESSER GENERAL PUBLIC LICENSE",
         "BSD-3-Clause",
         "Yubico AB",
@@ -1804,14 +1837,136 @@ def check_login_item_ui() -> None:
 
 
 def check_bundle_validation() -> None:
+    import hashlib
     import importlib.util
-    from unittest.mock import patch
+    import subprocess
+    from unittest.mock import call, patch
+    from uuid import UUID
 
     spec = importlib.util.spec_from_file_location(
         "_yubiui_build_macos", Path(__file__).parent / "packaging/build_macos.py"
     )
     build = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(build)
+
+    with (
+        patch.object(sys, "platform", "darwin"),
+        patch.object(
+            sys,
+            "argv",
+            ["build_macos.py", "--notarize-only", "--notary-mode", "direct"],
+        ),
+        patch.dict(os.environ, {"NOTARY_PROFILE": "test-profile"}),
+        patch.object(build, "notarize") as submit,
+        patch.object(build, "run") as commands,
+    ):
+        assert build.main() == 0
+        commands.assert_not_called()
+        submit.assert_called_once_with(
+            build.DIST / f"yubiUI-{build.__version__}.dmg",
+            "test-profile",
+            "direct",
+            resume=None,
+        )
+
+    profile = "test-profile"
+    submission = str(UUID(int=1))
+    accepted = {"status": "Accepted"}
+    with tempfile.TemporaryDirectory() as directory:
+        dmg = Path(directory) / "test.dmg"
+        with (
+            patch.object(build, "run") as run,
+            patch.object(build, "notary_json") as request,
+        ):
+            try:
+                build.notarize(dmg, profile, "default")
+            except FileNotFoundError as exc:
+                assert str(dmg) in str(exc) and "CODESIGN_IDENTITY" in str(exc)
+            else:
+                raise AssertionError("Missing signed DMG accepted")
+            run.assert_not_called()
+            request.assert_not_called()
+
+        dmg.write_bytes(b"test image")
+        verify = call(["codesign", "--verify", "--strict", dmg])
+        staple = call(["xcrun", "stapler", "staple", dmg])
+        validate = call(["xcrun", "stapler", "validate", dmg])
+        wait = call(profile, "wait", submission, "--timeout", "20m")
+        for mode, options in (
+            ("default", []),
+            ("direct", ["--no-s3-acceleration"]),
+            ("preflight-fallback", ["--no-s3-acceleration", "--force"]),
+        ):
+            with (
+                patch.object(build, "run") as run,
+                patch.object(
+                    build, "notary_json", side_effect=[{"id": submission}, accepted]
+                ) as request,
+            ):
+                build.notarize(dmg, profile, mode)
+                assert request.call_args_list == [
+                    call(profile, "submit", str(dmg), *options, "--no-wait"),
+                    wait,
+                ]
+                assert run.call_args_list == [verify, staple, validate]
+
+        digest = hashlib.sha256(dmg.read_bytes()).hexdigest()
+        resume = UUID(submission)
+        with (
+            patch.object(build, "run") as run,
+            patch.object(
+                build, "notary_json", side_effect=[accepted, {"sha256": digest}]
+            ) as request,
+        ):
+            build.notarize(dmg, profile, "default", resume=resume)
+            assert request.call_args_list == [wait, call(profile, "log", submission)]
+            assert run.call_args_list == [verify, staple, validate]
+
+        failed_wait = subprocess.CalledProcessError(1, "wait")
+        for responses, expected in (
+            ([accepted, {"sha256": "different"}], "original unstapled"),
+            ([failed_wait, {"status": "In Progress"}], "In Progress"),
+            ([failed_wait, {"status": "Invalid"}], "rejected"),
+            ([{"status": "Rejected"}], "rejected"),
+        ):
+            with (
+                patch.object(build, "run") as run,
+                patch.object(build, "notary_json", side_effect=responses) as request,
+            ):
+                try:
+                    build.notarize(dmg, profile, "default", resume=resume)
+                except RuntimeError as exc:
+                    assert expected in str(exc)
+                else:
+                    raise AssertionError("Unexpected notary success")
+                assert not any(c.args[1] == "submit" for c in request.call_args_list)
+                commands = [verify]
+                if expected == "rejected":
+                    commands.append(
+                        call(
+                            [
+                                "xcrun",
+                                "notarytool",
+                                "log",
+                                submission,
+                                "--keychain-profile",
+                                profile,
+                            ]
+                        )
+                    )
+                assert run.call_args_list == commands
+
+        with (
+            patch.object(build, "run") as run,
+            patch.object(build, "notary_json", side_effect=TimeoutError()) as request,
+        ):
+            try:
+                build.notarize(dmg, profile, "default")
+            except TimeoutError:
+                request.assert_called_once()
+                assert run.call_args_list == [verify]
+            else:
+                raise AssertionError("Submission timeout was ignored")
 
     with tempfile.TemporaryDirectory() as directory:
         root = Path(directory)
@@ -2126,6 +2281,7 @@ def main() -> int:
     check_diagnostics()
     check_login_item()
     check_bundle_validation()
+    check_qr_import()
     check_legal_notices()
     check_login_item_ui()
     check_worker_shutdown()
