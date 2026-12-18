@@ -75,7 +75,7 @@ For packaging changes, build and launch `dist/yubiUI.app`, then verify the DMG w
 - Clear PIN-protected state in `reset_transient()` when the device changes or disconnects.
 - Do not run write, reset, delete, PIN, or capability tests on a contributor's only real YubiKey.
 - Use a dedicated test device, synthetic credentials, and a documented recovery path for write tests.
-- Keep the pinned `yubikit==1.0.0b0` behavior in mind, especially OATH touch metadata, ClientPin consume/restore, PIV CSR, and OpenPGP `PwStatus` fields.
+- Keep the pinned `yubikit==1.0.0b1` behavior in mind, especially OATH touch metadata, ClientPin consume/restore, PIV CSR, and OpenPGP `PwStatus` fields.
 
 ## Secrets and personal data
 

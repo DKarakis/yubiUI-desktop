@@ -7,7 +7,7 @@ yubiUI is a macOS desktop application for managing one selected YubiKey and plan
 Main technologies:
 
 - Python 3.13 and PySide6/Qt
-- `yubikit==1.0.0b0`, whose core is implemented in Rust and exposed through PyO3
+- `yubikit==1.0.0b1`, whose core is implemented in Rust and exposed through PyO3
 - `zxing-cpp==3.2.2` for QR decoding
 - `cryptography` for key and certificate handling
 - System `ssh-keygen` for FIDO2 security-key SSH keys
@@ -52,7 +52,7 @@ No background synchronization, passkey export, private-key export, or automatic 
 
 ### OATH
 
-Installed `yubikit==1.0.0b0` can return `None` for touch metadata in `list_credentials()`. `_snapshot` uses `calculate_all()` so touch state and touch-required empty-code behavior are preserved. `None` is not treated as a permanent `False`.
+Installed `yubikit==1.0.0b1` can return `None` for touch metadata in `list_credentials()`. `_snapshot` uses `calculate_all()` so touch state and touch-required empty-code behavior are preserved. `None` is not treated as a permanent `False`.
 
 ### FIDO2
 

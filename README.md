@@ -62,7 +62,7 @@ Homebrew 7 and later requires explicit trust for third-party casks. The second c
 - A supported YubiKey
 - System `ssh-keygen` for FIDO2 security-key SSH generation
 
-The project intentionally pins `yubikit==1.0.0b0`. Review OATH, PIV CSR, OpenPGP, and ClientPin behavior before upgrading it.
+The project intentionally pins `yubikit==1.0.0b1`. Review OATH, PIV CSR, OpenPGP, and ClientPin behavior before upgrading it.
 
 ## Run from source
 

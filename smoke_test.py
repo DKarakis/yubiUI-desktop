@@ -1772,10 +1772,22 @@ def check_legal_notices() -> None:
         "GNU LESSER GENERAL PUBLIC LICENSE",
         "BSD-3-Clause",
         "Yubico AB",
-        "x25519-dalek",
+        "yubikit-pyo3 1.0.0-beta.1",
         "5af1a37e31a869cd6eb8a73d82e2c71a450e6634",
     ):
         assert expected in report, expected
+    if sys.platform == "darwin":
+        sbom_path = report_path.parent / "yubikit-1.0.0b1/yubikit-pyo3.cyclonedx.json"
+        sbom = json.loads(sbom_path.read_text(encoding="utf-8"))
+        native = (report_path.parent / "YubiKit-Native.txt").read_text(encoding="utf-8")
+        entries = {
+            line.split(" — ")[0]
+            for line in native.splitlines()
+            if line.startswith("- ")
+        }
+        for component in [sbom["metadata"]["component"], *sbom["components"]]:
+            entry = f"- {component['name']} {component['version']}"
+            assert entry in entries, entry
     assert list(report_path.parent.glob("PySide6-Essentials-6.12.1/*.spdx.json"))
     window = MainWindow()
     try:

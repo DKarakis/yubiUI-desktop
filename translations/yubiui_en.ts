@@ -3336,7 +3336,7 @@ Information is held only in memory.</translation>
         <translation>Different physical devices must be selected for daily use and backup.</translation>
     </message>
     <message>
-        <location filename="../smoke_test.py" line="2241"/>
+        <location filename="../smoke_test.py" line="2253"/>
         <location filename="../yubiui/core/recovery.py" line="124"/>
         <source>KURTARMA PLANI</source>
         <translation>RECOVERY PLAN</translation>
@@ -3955,7 +3955,7 @@ The audit does not attempt a PIN or change device configuration.</translation>
 <context>
     <name>ThirdPartyNotices</name>
     <message>
-        <location filename="../yubiui/core/notices.py" line="61"/>
+        <location filename="../yubiui/core/notices.py" line="62"/>
         <source>{0} sürümü değişti; packaging/licenses ve NOTICE güncellenmeli.</source>
         <translation>{0} changed; packaging/licenses and NOTICE must be updated.</translation>
     </message>
