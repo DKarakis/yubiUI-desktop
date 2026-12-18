@@ -31,13 +31,13 @@ library must remain interface-compatible with version 6.12.1. The dynamic linkag
 can be inspected with otool -L on the bundled framework binaries.
 
 YubiKey communication:
-- yubikit 1.0.0b0: the Python package declares BSD-2-Clause; native Rust
+- yubikit 1.0.0b1: the Python package declares BSD-2-Clause; native Rust
   components are Apache-2.0 with their own transitive dependency licenses,
   including BSD-3-Clause. These are not the same license scope.
-- Source: https://github.com/Yubico/yubikey-manager/tree/f59e6fedb4f7a75da551ba4dea5d0c7863c8a2b4
-  CI run: https://github.com/Yubico/yubikey-manager/actions/runs/40872959728
+- Source: https://github.com/Yubico/yubikey-manager/tree/1efbdce82fd4753a184cd7163e783505bc7d5997
+  CI run: https://github.com/Yubico/yubikey-manager/actions/runs/47168560630
   The macOS universal2 cp313 wheel in this run matches the SHA-256 of the pinned
-  PyPI wheel: 049f4e5c6d99d20b4564aef0b8f5bb9405c35079ee9e6f084b27d339f24c55bf.
+  PyPI wheel: 0507f76fb9fe5a7992aae5aad08dc2e4f70ad8f1776a7afc555cf7317d4701c9.
   The native license inventory is generated from that matching source revision.
 
 Other bundled runtime components:

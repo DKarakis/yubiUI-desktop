@@ -9,7 +9,7 @@ OUTPUT = ROOT / "build" / "licenses"
 STATIC = ROOT / "packaging" / "licenses"
 EXPECTED_VERSIONS = {
     "PySide6-Essentials": "6.12.1",
-    "yubikit": "1.0.0b0",
+    "yubikit": "1.0.0b1",
     "cryptography": "51.0.0",
     "zxing-cpp": "3.2.2",
 }
@@ -21,6 +21,7 @@ DISTRIBUTIONS = (
     "PySide6",
     "PySide6-Essentials",
     "shiboken6",
+    "yubikit",
 )
 
 
