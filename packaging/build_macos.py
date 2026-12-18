@@ -1,3 +1,4 @@
+import argparse
 import os
 import subprocess
 import sys
@@ -29,11 +30,55 @@ def validate_bundle() -> None:
         raise RuntimeError("Pakette üçüncü taraf lisans dosyası eksik.")
 
 
+NOTARY_MODES = {
+    "default": (),
+    "direct": ("--no-s3-acceleration",),
+    "preflight-fallback": ("--no-s3-acceleration", "--force"),
+}
+
+
+def notarize(dmg: Path, profile: str, mode: str) -> None:
+    """Submit once. Never change modes automatically after an upload failure."""
+    run(["codesign", "--verify", "--strict", dmg])
+    run(
+        [
+            "xcrun",
+            "notarytool",
+            "submit",
+            dmg,
+            "--keychain-profile",
+            profile,
+            *NOTARY_MODES[mode],
+            "--wait",
+        ]
+    )
+    run(["xcrun", "stapler", "staple", dmg])
+    run(["xcrun", "stapler", "validate", dmg])
+
+
 def main() -> int:
+    parser = argparse.ArgumentParser(description="Build and sign the macOS DMG.")
+    parser.add_argument(
+        "--notary-mode",
+        choices=NOTARY_MODES,
+        default="default",
+        help="direct disables S3 acceleration. preflight-fallback also passes --force. Check notary history before retrying.",
+    )
+    parser.add_argument(
+        "--notarize-only",
+        action="store_true",
+        help="Submit the existing signed DMG for this version without rebuilding it.",
+    )
+    args = parser.parse_args()
     if sys.platform != "darwin":
         raise RuntimeError("Mac paketi yalnızca macOS üzerinde üretilebilir.")
     identity = os.environ.get("CODESIGN_IDENTITY")
     notary_profile = os.environ.get("NOTARY_PROFILE")
+    if (args.notarize_only or args.notary_mode != "default") and not notary_profile:
+        parser.error("Set NOTARY_PROFILE to submit a DMG.")
+    if args.notarize_only:
+        notarize(DIST / f"yubiUI-{__version__}.dmg", notary_profile, args.notary_mode)
+        return 0
     if notary_profile and not identity:
         raise RuntimeError("Notarization için CODESIGN_IDENTITY de gerekli.")
 
@@ -77,18 +122,7 @@ def main() -> int:
     if identity:
         run(["codesign", "--force", "--timestamp", "--sign", identity, dmg])
     if notary_profile:
-        run(
-            [
-                "xcrun",
-                "notarytool",
-                "submit",
-                dmg,
-                "--keychain-profile",
-                notary_profile,
-                "--wait",
-            ]
-        )
-        run(["xcrun", "stapler", "staple", dmg])
+        notarize(dmg, notary_profile, args.notary_mode)
 
     print(f"Uygulama: {APP}")
     print(f"DMG: {dmg}")

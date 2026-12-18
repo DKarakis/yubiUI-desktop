@@ -25,6 +25,8 @@ The smoke suite covers, among other behavior:
 - Local alias editing, removal, special characters, and devices without readable serial numbers
 - Manual switching during tracked operations, result notifications, and history after reconnection
 - OATH touch metadata, clipboard expiry, and quick TOTP
+- Synthetic otpauth QR import through Qt grayscale conversion with row padding, plus rejection of unrelated QR codes
+- Simulated notarization commands for all three modes, ticket validation, and no automatic retry on timeout
 - PIV slot-state guards and generation rollback
 - FIDO2 SSH PIN file-descriptor transport and publish guards
 - Confirmation accept/cancel behavior and worker shutdown
@@ -86,7 +88,7 @@ The v0.1.0 package was Developer ID signed, accepted by Apple, and stapled. Vali
 - `hdiutil verify`
 - Clean source-archive dependency installation and the complete smoke suite
 
-The initial direct DMG preflight timed out without creating a submission. ZIP notarization succeeded but did not provide a ticket for the DMG hash. Direct DMG submission with `--no-s3-acceleration --force` was then accepted, after which stapling and Gatekeeper verification passed. This is not yet a default in `build_macos.py`.
+The initial direct DMG preflight timed out without creating a submission. ZIP notarization succeeded but did not provide a ticket for the DMG hash. Direct DMG submission with `--no-s3-acceleration --force` was then accepted, after which stapling and Gatekeeper verification passed. The v0.2.0 DMG succeeded with `--no-s3-acceleration` alone. See [notarization and retries](../RELEASING.md#notarization-and-retries) for the opt-in modes.
 
 ## Remaining manual and dependency work
 
@@ -101,6 +103,5 @@ Remaining work is tracked in [GitHub issues](https://github.com/DKarakis/yubiUI-
 - FIDO2 PIN/passkey/reset/policy writes
 - PIV certificate import and real-service verification
 - OpenPGP usage and USB/NFC capability writes
-- Upgrade to zxing-cpp 3.2.2 or a later fixed release, updating `pyproject.toml`, `uv.lock`, `EXPECTED_VERSIONS`, `NOTICE`, license inventory, and persistent QR regression coverage together
 
 The original/daily YubiKey is never used for automated write tests. A dependency PR is not merged while its checks are failing.

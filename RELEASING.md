@@ -50,7 +50,26 @@ Public distribution requires the maintainer's Developer ID and a separate, expli
 
 Verify the final `.app` and DMG, including `codesign --verify --deep --strict`, `hdiutil verify`, and notarization/stapler results when applicable. Launch the delivered app in both languages and perform read-only device checks.
 
-If `notarytool submit` stalls before creating a submission, inspect `notarytool history`, network/DNS behavior, and S3 acceleration rather than retrying blindly. In this environment, direct DMG submission with `--no-s3-acceleration --force` was required and accepted. Treat `--force` as a reviewed, opt-in fallback for a confirmed local preflight issue, not as a default or a way to bypass Apple server-side validation. Confirm that no earlier submission exists before retrying to avoid duplicates.
+### Notarization and retries
+
+With a signing identity and `NOTARY_PROFILE`, the build script submits once with Apple's default transport, waits for the result, then staples and validates the ticket. Without a profile the standard build stays local. After explicit upload approval, use the following checks before retrying an existing signed DMG.
+
+1. Inspect the previous command output for a submission ID. Check the profile's history for the DMG name and upload time. If the network or history lookup fails, resolve that first.
+2. If a matching submission exists, inspect its status with `notarytool info`. Wait for a pending submission. For an accepted submission, staple and validate the original DMG. If rejected, inspect `notarytool log` and correct the cause.
+3. Only if no submission was created, check DNS and network connectivity. For a transfer acceleration issue, use `direct` to disable S3 acceleration. For a confirmed local preflight failure, inspect the signed DMG before explicitly selecting `preflight-fallback`. This also adds `--force` to skip local preflight. Apple still validates the upload. The script never retries automatically.
+
+```bash
+export NOTARY_PROFILE="your-keychain-profile"
+xcrun notarytool history --keychain-profile "$NOTARY_PROFILE"
+# For an existing submission
+xcrun notarytool info "$SUBMISSION_ID" --keychain-profile "$NOTARY_PROFILE"
+```
+
+To upload a verified signed image from `dist/` without rebuilding it, choose one mode. This example uses the direct transport that succeeded for v0.2.0. Replace `direct` with `preflight-fallback` only for the confirmed preflight case above.
+
+```bash
+uv run --frozen python packaging/build_macos.py --notarize-only --notary-mode direct
+```
 
 ## 4. Tag and publish
 

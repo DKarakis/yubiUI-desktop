@@ -1726,6 +1726,37 @@ def check_worker_shutdown() -> None:
     print("asenkron worker kapanışı ve zaman aşımı: OK")
 
 
+def check_qr_import() -> None:
+    import zxingcpp
+    from PySide6.QtGui import QImage
+
+    from yubiui.ui.pages.oath import decode_otpauth_qr
+
+    uri = "otpauth://totp/Demo%3Atest?secret=JBSWY3DPEHPK3PXP&issuer=Demo"
+    with tempfile.TemporaryDirectory() as directory:
+        path = str(Path(directory) / "qr.png")
+        for payload in (uri, "https://example.invalid/"):
+            code = zxingcpp.create_barcode(payload, zxingcpp.BarcodeFormat.QRCode)
+            pixels = memoryview(zxingcpp.write_barcode_to_image(code, scale=3))
+            height, width = pixels.shape
+            # An odd width forces Qt to pad the decoded grayscale scanlines.
+            assert width % 2
+            image = QImage(
+                bytes(pixels), width, height, width, QImage.Format.Format_Grayscale8
+            )
+            assert image.save(path)
+            if payload == uri:
+                assert decode_otpauth_qr(path) == uri
+            else:
+                try:
+                    decode_otpauth_qr(path)
+                except ValueError:
+                    pass
+                else:
+                    raise AssertionError("Non-otpauth QR accepted")
+    print("QR import and rejection of unrelated QR codes: OK")
+
+
 def check_legal_notices() -> None:
     from unittest.mock import patch
 
@@ -1736,6 +1767,8 @@ def check_legal_notices() -> None:
     report_path = collect()
     report = report_path.read_text(encoding="utf-8")
     for expected in (
+        "===== ZXing-Cpp-3.2.2.txt =====",
+        "zxing-cpp 3.2.2",
         "GNU LESSER GENERAL PUBLIC LICENSE",
         "BSD-3-Clause",
         "Yubico AB",
@@ -1812,6 +1845,54 @@ def check_bundle_validation() -> None:
     )
     build = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(build)
+
+    with (
+        patch.object(sys, "platform", "darwin"),
+        patch.object(
+            sys,
+            "argv",
+            ["build_macos.py", "--notarize-only", "--notary-mode", "direct"],
+        ),
+        patch.dict(os.environ, {"NOTARY_PROFILE": "test-profile"}),
+        patch.object(build, "notarize") as submit,
+        patch.object(build, "run") as commands,
+    ):
+        assert build.main() == 0
+        commands.assert_not_called()
+        submit.assert_called_once_with(
+            build.DIST / f"yubiUI-{build.__version__}.dmg", "test-profile", "direct"
+        )
+
+    dmg = Path("test.dmg")
+    for mode, options in (
+        ("default", []),
+        ("direct", ["--no-s3-acceleration"]),
+        ("preflight-fallback", ["--no-s3-acceleration", "--force"]),
+    ):
+        with patch.object(build, "run") as run:
+            build.notarize(dmg, "test-profile", mode)
+            assert [c.args[0] for c in run.call_args_list] == [
+                ["codesign", "--verify", "--strict", dmg],
+                [
+                    "xcrun",
+                    "notarytool",
+                    "submit",
+                    dmg,
+                    "--keychain-profile",
+                    "test-profile",
+                    *options,
+                    "--wait",
+                ],
+                ["xcrun", "stapler", "staple", dmg],
+                ["xcrun", "stapler", "validate", dmg],
+            ]
+    with patch.object(build, "run", side_effect=[None, TimeoutError()]) as run:
+        try:
+            build.notarize(dmg, "test-profile", "default")
+        except TimeoutError:
+            assert run.call_count == 2
+        else:
+            raise AssertionError("Submission timeout was ignored")
 
     with tempfile.TemporaryDirectory() as directory:
         root = Path(directory)
@@ -2126,6 +2207,7 @@ def main() -> int:
     check_diagnostics()
     check_login_item()
     check_bundle_validation()
+    check_qr_import()
     check_legal_notices()
     check_login_item_ui()
     check_worker_shutdown()
