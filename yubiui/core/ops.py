@@ -1,11 +1,12 @@
 """Device helpers executed inside the worker thread."""
 
 import hashlib
+import time
 from collections.abc import Callable
 from typing import Any, TypeVar
 
 from PySide6.QtCore import QCoreApplication
-from yubikit.device import list_all_devices
+from yubikit.device import YubiKeyDevice, list_all_devices
 
 T = TypeVar("T")
 
@@ -36,6 +37,28 @@ def with_first_device(fn: Callable[[Any], T]) -> T:
     return fn(devices[0])
 
 
+def _scan_for_selection() -> list[YubiKeyDevice]:
+    """Retry a transient OTP transport failure only during device discovery."""
+    for attempt in range(2):
+        try:
+            return list_all_devices()
+        except RuntimeError as exc:
+            if not str(exc).endswith(
+                ("Command rejected: No data", "Bad response: Incomplete transfer")
+            ):
+                raise
+            if attempt:
+                raise RuntimeError(
+                    QCoreApplication.translate(
+                        "DeviceOperations",
+                        "YubiKey taraması tamamlanamadı. İşlem başlatılmadı. "
+                        "Cihazı kullanan başka bir uygulama varsa kapatıp tekrar deneyin.",
+                    )
+                ) from exc
+            time.sleep(0.2)
+    raise AssertionError("unreachable")
+
+
 def with_device(fingerprint: str, fn: Callable[[Any], T]) -> T:
     """Run an operation only on the YubiKey selected in the user interface.
 
@@ -43,7 +66,7 @@ def with_device(fingerprint: str, fn: Callable[[Any], T]) -> T:
     Matching fingerprints is especially important to prevent destructive
     operations from targeting the wrong physical device.
     """
-    devices = list_all_devices()
+    devices = _scan_for_selection()
     matches = [
         device for device in devices if device_fingerprint(device) == fingerprint
     ]
