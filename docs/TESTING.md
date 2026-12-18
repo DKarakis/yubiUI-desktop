@@ -81,6 +81,14 @@ The following were validated with a YubiKey 5C NFC running firmware 5.8.0 and, w
 
 No real secret, PIN, management key, passkey, account name, or serial number is included in this document.
 
+## macOS login item validation
+
+On macOS, enabling **Open at login** in the installed v0.2.2 app registered the LaunchAgent and immediately started a second process. Quitting that process through its menu returned exit code 0. Disabling the preference removed both the plist and the registered service. A second enable reproduced the extra process.
+
+The updated bundle launcher was checked with a temporary service label and plist outside the login directory. It reused the running app, started one process when the app was closed, and left that process running after the temporary service was unloaded. These checks were performed within one Aqua session.
+
+For [#4](https://github.com/DKarakis/yubiUI-desktop/issues/4), verify startup after a fresh login. Check which launcher the saved plist uses, confirm one app instance, quit using the app menu and verify shutdown. Restore the previous preference and confirm the plist and service are absent. Existing v0.2.2 plists keep their original executable until the preference is toggled in a build containing the fix.
+
 ## Distribution validation
 
 The v0.1.0 package was Developer ID signed, accepted by Apple, and stapled. Validation included:
@@ -97,7 +105,7 @@ The initial direct DMG preflight timed out without creating a submission. ZIP no
 
 Remaining work is tracked in [GitHub issues](https://github.com/DKarakis/yubiUI-desktop/issues) and the [v0.1.x hardening milestone](https://github.com/DKarakis/yubiUI-desktop/milestone/1).
 
-- Real LaunchAgent enable/disable and login-session behavior
+- Fresh macOS login, shutdown verification, and restoration of the original login preference
 - Remaining write flows only on a dedicated test YubiKey, with explicit approval and a recovery path
 - OATH access-password setup and removal
 - OTP slot configuration/deletion/swap

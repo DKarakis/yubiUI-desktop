@@ -12,10 +12,17 @@ LABEL = "app.yubiui.login"
 
 
 def _program_arguments() -> list[str]:
+    executable = Path(sys.executable).resolve()
     if getattr(sys, "frozen", False):
-        return [str(Path(sys.executable).resolve())]
+        # RunAtLoad also fires when the user enables the agent. Launch Services
+        # reuses the running bundle and keeps its lifetime independent of bootout.
+        if executable.parent.parts[-2:] == ("Contents", "MacOS"):
+            bundle = executable.parents[2]
+            if bundle.suffix == ".app":
+                return ["/usr/bin/open", "-g", str(bundle)]
+        return [str(executable)]
     main_path = Path(__file__).resolve().parents[2] / "main.py"
-    return [str(Path(sys.executable).resolve()), str(main_path)]
+    return [str(executable), str(main_path)]
 
 
 class LoginItemManager:
