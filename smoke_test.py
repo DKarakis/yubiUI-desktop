@@ -2050,6 +2050,8 @@ def check_bundle_validation() -> None:
 
 
 def check_login_item() -> None:
+    from unittest.mock import patch
+
     calls = []
 
     def runner(arguments, **_kwargs):
@@ -2058,6 +2060,30 @@ def check_login_item() -> None:
 
     with tempfile.TemporaryDirectory() as directory:
         path = Path(directory) / "LaunchAgents" / "test.plist"
+        bundle = Path(directory).resolve() / "Test App.app"
+        binary = bundle / "Contents" / "MacOS" / "Test App"
+        with (
+            patch.object(sys, "frozen", True, create=True),
+            patch.object(sys, "executable", str(binary)),
+        ):
+            packaged = LoginItemManager(plist_path=path, runner=runner, user_id=501)
+            packaged.set_enabled(True)
+            agent = plistlib.loads(path.read_bytes())
+            assert agent["ProgramArguments"] == ["/usr/bin/open", "-g", str(bundle)]
+            assert agent["RunAtLoad"] and not agent["KeepAlive"]
+            packaged.set_enabled(False)
+            assert not path.exists()
+            assert [args[1] for args in calls] == ["bootstrap", "bootout"]
+            calls.clear()
+
+        with (
+            patch.object(sys, "frozen", True, create=True),
+            patch.object(sys, "executable", str(bundle.parent / "standalone")),
+        ):
+            assert LoginItemManager(
+                plist_path=path, runner=runner
+            ).program_arguments == [str(bundle.parent / "standalone")]
+
         manager = LoginItemManager(
             plist_path=path,
             program_arguments=["/python", "/app/main.py"],

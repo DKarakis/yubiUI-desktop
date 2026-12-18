@@ -1072,7 +1072,7 @@ On another Mac, you can download the reference files with &apos;ssh-keygen -K&ap
 <context>
     <name>LoginItemManager</name>
     <message>
-        <location filename="../yubiui/core/login_item.py" line="89"/>
+        <location filename="../yubiui/core/login_item.py" line="96"/>
         <source>launchctl işlemi başarısız.</source>
         <translation>The launchctl operation failed.</translation>
     </message>
@@ -3341,7 +3341,7 @@ Information is held only in memory.</translation>
         <translation>Different physical devices must be selected for daily use and backup.</translation>
     </message>
     <message>
-        <location filename="../smoke_test.py" line="2300"/>
+        <location filename="../smoke_test.py" line="2326"/>
         <location filename="../yubiui/core/recovery.py" line="124"/>
         <source>KURTARMA PLANI</source>
         <translation>RECOVERY PLAN</translation>
