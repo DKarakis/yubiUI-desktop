@@ -55,7 +55,7 @@ Verify the final `.app` and DMG, including `codesign --verify --deep --strict`, 
 With a signing identity and `NOTARY_PROFILE`, the build script submits once with Apple's default transport, waits for the result, then staples and validates the ticket. Without a profile the standard build stays local. After explicit upload approval, use the following checks before retrying an existing signed DMG.
 
 1. Inspect the previous command output for a submission ID. Check the profile's history for the DMG name and upload time. If the network or history lookup fails, resolve that first.
-2. If a matching submission exists, inspect its status with `notarytool info`. Wait for a pending submission. For an accepted submission, staple and validate the original DMG. If rejected, inspect `notarytool log` and correct the cause.
+2. If a matching submission exists, inspect its status with `notarytool info`. Use `--resume-notarization` with the submission ID and the original signed, unstapled DMG in `dist/`. The script waits up to 20 minutes, checks the accepted upload’s SHA-256 against the local file, and staples and validates the ticket. It retrieves the log for rejected submissions. Correct the reported cause before making a new submission.
 3. Only if no submission was created, check DNS and network connectivity. For a transfer acceleration issue, use `direct` to disable S3 acceleration. For a confirmed local preflight failure, inspect the signed DMG before explicitly selecting `preflight-fallback`. This also adds `--force` to skip local preflight. Apple still validates the upload. The script never retries automatically.
 
 ```bash
@@ -63,6 +63,7 @@ export NOTARY_PROFILE="your-keychain-profile"
 xcrun notarytool history --keychain-profile "$NOTARY_PROFILE"
 # For an existing submission
 xcrun notarytool info "$SUBMISSION_ID" --keychain-profile "$NOTARY_PROFILE"
+uv run --frozen python packaging/build_macos.py --resume-notarization "$SUBMISSION_ID"
 ```
 
 To upload a verified signed image from `dist/` without rebuilding it, choose one mode. This example uses the direct transport that succeeded for v0.2.0. Replace `direct` with `preflight-fallback` only for the confirmed preflight case above.
