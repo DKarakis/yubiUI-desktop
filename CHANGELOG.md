@@ -4,6 +4,13 @@ Notable changes are documented here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+## [0.2.3] - 2026-12-19
+
+### Fixed
+
+- Enabling **Open at login** in the macOS app now uses Launch Services to reuse the running app. This prevents a second instance from starting when the login item is registered.
+- Existing login items retain their previous command. To adopt the fix, quit yubiUI, open the updated app from Applications, then turn **Open at login** off and back on.
+
 ## [0.2.2] - 2026-12-19
 
 ### Fixed
