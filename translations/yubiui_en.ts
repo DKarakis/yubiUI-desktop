@@ -546,17 +546,22 @@ This page will refresh automatically when you connect a device.</translation>
 <context>
     <name>DeviceOperations</name>
     <message>
-        <location filename="../yubiui/core/ops.py" line="32"/>
+        <location filename="../yubiui/core/ops.py" line="33"/>
         <source>YubiKey bulunamadı — cihaz çıkarılmış olabilir.</source>
         <translation>No YubiKey found — the device may have been removed.</translation>
     </message>
     <message>
         <location filename="../yubiui/core/ops.py" line="52"/>
+        <source>YubiKey taraması tamamlanamadı. İşlem başlatılmadı. Cihazı kullanan başka bir uygulama varsa kapatıp tekrar deneyin.</source>
+        <translation>Could not complete the YubiKey scan. The operation did not start. Close any other app using the device and try again.</translation>
+    </message>
+    <message>
+        <location filename="../yubiui/core/ops.py" line="75"/>
         <source>Aynı bağlantı kimliğine sahip birden fazla YubiKey var; cihaz kimliği doğrulanamadığı için işlem iptal edildi.</source>
         <translation>More than one YubiKey has the same connection identity. The operation was canceled because the device identity could not be verified.</translation>
     </message>
     <message>
-        <location filename="../yubiui/core/ops.py" line="59"/>
+        <location filename="../yubiui/core/ops.py" line="82"/>
         <source>İşlemin başlatıldığı YubiKey artık bağlı değil; güvenlik için işlem iptal edildi.</source>
         <translation>The YubiKey that started the operation is no longer connected; the operation was canceled for safety.</translation>
     </message>
@@ -3336,7 +3341,7 @@ Information is held only in memory.</translation>
         <translation>Different physical devices must be selected for daily use and backup.</translation>
     </message>
     <message>
-        <location filename="../smoke_test.py" line="2253"/>
+        <location filename="../smoke_test.py" line="2300"/>
         <location filename="../yubiui/core/recovery.py" line="124"/>
         <source>KURTARMA PLANI</source>
         <translation>RECOVERY PLAN</translation>

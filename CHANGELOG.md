@@ -4,6 +4,16 @@ Notable changes are documented here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-19
+
+### Fixed
+
+- When scanning for the selected YubiKey returns “Command rejected: No data” or “Bad response: Incomplete transfer”, yubiUI waits 200 ms and scans once more. It checks the selected device again before starting the operation. Device commands are never replayed by this retry.
+
+### Changed
+
+- Updated YubiKit to 1.0.0b1. The macOS package includes the upstream component inventory, and automated tests verify its coverage in the bundled license notices.
+
 ## [0.2.1] - 2026-12-19
 
 ### Changed

@@ -1320,6 +1320,53 @@ def check_switcher_operations(window, first, second) -> None:
         window.hide()
 
 
+def check_discovery_retry() -> None:
+    from unittest.mock import Mock, patch
+
+    from yubiui.core.ops import device_fingerprint, with_device
+
+    selected = SimpleNamespace(info=SimpleNamespace(serial=1))
+    other = SimpleNamespace(info=SimpleNamespace(serial=2))
+    fingerprint = device_fingerprint(selected)
+    for message in ("Command rejected: No data", "Bad response: Incomplete transfer"):
+        error = RuntimeError(f"Management error: Connection error: {message}")
+        with (
+            patch("yubiui.core.ops.list_all_devices") as scan,
+            patch("yubiui.core.ops.time.sleep"),
+        ):
+            operation = Mock()
+            scan.side_effect = [error, [other, selected]]
+            with_device(fingerprint, operation)
+            operation.assert_called_once_with(selected)
+            for results in (
+                [error, [other]],
+                [error, error],
+                [RuntimeError("unrelated")],
+            ):
+                scan.reset_mock()
+                operation.reset_mock()
+                scan.side_effect = results
+                try:
+                    with_device(fingerprint, operation)
+                except RuntimeError:
+                    pass
+                else:
+                    raise AssertionError("Discovery should have failed")
+                assert scan.call_count == len(results)
+                operation.assert_not_called()
+            scan.reset_mock()
+            scan.side_effect = [[selected]]
+            operation.side_effect = error
+            try:
+                with_device(fingerprint, operation)
+            except RuntimeError as exc:
+                assert exc is error
+            else:
+                raise AssertionError("Operation error was swallowed")
+            operation.assert_called_once_with(selected)
+            scan.assert_called_once()
+
+
 def check_device_identity() -> None:
     from unittest.mock import patch
 
@@ -2265,6 +2312,7 @@ def main() -> int:
     app = QApplication(sys.argv)
     check_english_ui()
     check_demo_screenshots()
+    check_discovery_retry()
     check_device_identity()
     check_device_permission_error()
     check_openpgp_show()
