@@ -9,7 +9,7 @@ Notable changes are documented here. The format follows [Keep a Changelog](https
 ### Changed
 
 - Updated QR decoding to zxing-cpp 3.2.2 and refreshed the bundled license inventory. Regression tests now cover importing an authenticator QR code and rejecting unrelated QR codes.
-- Added optional direct DMG uploads and a separate preflight fallback for maintainers. The default upload behavior stays unchanged. Existing signed images can be submitted without rebuilding, and every successful upload is followed by ticket stapling and validation.
+- Added optional direct DMG uploads and a separate preflight fallback for maintainers. The default transport stays unchanged. Maintainers can resume interrupted submissions by ID. The tool reports missing signed images, retrieves rejection logs, and validates the ticket after approval.
 
 ## [0.2.0] - 2026-12-16
 

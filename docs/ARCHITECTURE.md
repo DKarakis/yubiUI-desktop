@@ -107,7 +107,7 @@ PyInstaller includes only QtCore/QtGui/QtWidgets and their required macOS plugin
 
 The local `yubiui-notary` Keychain profile is validated. The v0.1.0 package was Developer ID signed, accepted by Apple, and stapled. Gatekeeper accepted the app inside the mounted image as **Notarized Developer ID**.
 
-The build script submits once using the default transport unless a maintainer selects direct upload or the explicit preflight fallback. Only the fallback passes `--force`. All modes verify the signed DMG, wait for Apple, staple the ticket, and validate it. See [the release guide](../RELEASING.md#notarization-and-retries) for duplicate submission checks.
+The build script submits once using the default transport unless a maintainer selects direct upload or the explicit preflight fallback. Only the fallback passes `--force`. All modes verify the signed DMG, wait for Apple, staple the ticket, and validate it. A submission ID allows a maintainer to resume without uploading again. The script verifies the original image hash before stapling a resumed submission and retrieves rejection logs automatically. See [the release guide](../RELEASING.md#notarization-and-retries) for duplicate submission checks.
 
 `spctl` on a DMG itself reports that it is not an app. The meaningful Gatekeeper test is to mount the DMG read-only and assess the contained `.app`.
 

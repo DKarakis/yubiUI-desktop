@@ -26,7 +26,7 @@ The smoke suite covers, among other behavior:
 - Manual switching during tracked operations, result notifications, and history after reconnection
 - OATH touch metadata, clipboard expiry, and quick TOTP
 - Synthetic otpauth QR import through Qt grayscale conversion with row padding, plus rejection of unrelated QR codes
-- Simulated notarization commands for all three modes, ticket validation, and no automatic retry on timeout
+- Simulated notarization commands for all three modes, missing files, interrupted submissions, mismatched DMG hashes, rejection logs, ticket validation, and no automatic retry on timeout
 - PIV slot-state guards and generation rollback
 - FIDO2 SSH PIN file-descriptor transport and publish guards
 - Confirmation accept/cancel behavior and worker shutdown

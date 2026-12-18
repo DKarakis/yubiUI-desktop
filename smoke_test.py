@@ -1837,8 +1837,11 @@ def check_login_item_ui() -> None:
 
 
 def check_bundle_validation() -> None:
+    import hashlib
     import importlib.util
-    from unittest.mock import patch
+    import subprocess
+    from unittest.mock import call, patch
+    from uuid import UUID
 
     spec = importlib.util.spec_from_file_location(
         "_yubiui_build_macos", Path(__file__).parent / "packaging/build_macos.py"
@@ -1860,39 +1863,110 @@ def check_bundle_validation() -> None:
         assert build.main() == 0
         commands.assert_not_called()
         submit.assert_called_once_with(
-            build.DIST / f"yubiUI-{build.__version__}.dmg", "test-profile", "direct"
+            build.DIST / f"yubiUI-{build.__version__}.dmg",
+            "test-profile",
+            "direct",
+            resume=None,
         )
 
-    dmg = Path("test.dmg")
-    for mode, options in (
-        ("default", []),
-        ("direct", ["--no-s3-acceleration"]),
-        ("preflight-fallback", ["--no-s3-acceleration", "--force"]),
-    ):
-        with patch.object(build, "run") as run:
-            build.notarize(dmg, "test-profile", mode)
-            assert [c.args[0] for c in run.call_args_list] == [
-                ["codesign", "--verify", "--strict", dmg],
-                [
-                    "xcrun",
-                    "notarytool",
-                    "submit",
-                    dmg,
-                    "--keychain-profile",
-                    "test-profile",
-                    *options,
-                    "--wait",
-                ],
-                ["xcrun", "stapler", "staple", dmg],
-                ["xcrun", "stapler", "validate", dmg],
-            ]
-    with patch.object(build, "run", side_effect=[None, TimeoutError()]) as run:
-        try:
-            build.notarize(dmg, "test-profile", "default")
-        except TimeoutError:
-            assert run.call_count == 2
-        else:
-            raise AssertionError("Submission timeout was ignored")
+    profile = "test-profile"
+    submission = str(UUID(int=1))
+    accepted = {"status": "Accepted"}
+    with tempfile.TemporaryDirectory() as directory:
+        dmg = Path(directory) / "test.dmg"
+        with (
+            patch.object(build, "run") as run,
+            patch.object(build, "notary_json") as request,
+        ):
+            try:
+                build.notarize(dmg, profile, "default")
+            except FileNotFoundError as exc:
+                assert str(dmg) in str(exc) and "CODESIGN_IDENTITY" in str(exc)
+            else:
+                raise AssertionError("Missing signed DMG accepted")
+            run.assert_not_called()
+            request.assert_not_called()
+
+        dmg.write_bytes(b"test image")
+        verify = call(["codesign", "--verify", "--strict", dmg])
+        staple = call(["xcrun", "stapler", "staple", dmg])
+        validate = call(["xcrun", "stapler", "validate", dmg])
+        wait = call(profile, "wait", submission, "--timeout", "20m")
+        for mode, options in (
+            ("default", []),
+            ("direct", ["--no-s3-acceleration"]),
+            ("preflight-fallback", ["--no-s3-acceleration", "--force"]),
+        ):
+            with (
+                patch.object(build, "run") as run,
+                patch.object(
+                    build, "notary_json", side_effect=[{"id": submission}, accepted]
+                ) as request,
+            ):
+                build.notarize(dmg, profile, mode)
+                assert request.call_args_list == [
+                    call(profile, "submit", str(dmg), *options, "--no-wait"),
+                    wait,
+                ]
+                assert run.call_args_list == [verify, staple, validate]
+
+        digest = hashlib.sha256(dmg.read_bytes()).hexdigest()
+        resume = UUID(submission)
+        with (
+            patch.object(build, "run") as run,
+            patch.object(
+                build, "notary_json", side_effect=[accepted, {"sha256": digest}]
+            ) as request,
+        ):
+            build.notarize(dmg, profile, "default", resume=resume)
+            assert request.call_args_list == [wait, call(profile, "log", submission)]
+            assert run.call_args_list == [verify, staple, validate]
+
+        failed_wait = subprocess.CalledProcessError(1, "wait")
+        for responses, expected in (
+            ([accepted, {"sha256": "different"}], "original unstapled"),
+            ([failed_wait, {"status": "In Progress"}], "In Progress"),
+            ([failed_wait, {"status": "Invalid"}], "rejected"),
+            ([{"status": "Rejected"}], "rejected"),
+        ):
+            with (
+                patch.object(build, "run") as run,
+                patch.object(build, "notary_json", side_effect=responses) as request,
+            ):
+                try:
+                    build.notarize(dmg, profile, "default", resume=resume)
+                except RuntimeError as exc:
+                    assert expected in str(exc)
+                else:
+                    raise AssertionError("Unexpected notary success")
+                assert not any(c.args[1] == "submit" for c in request.call_args_list)
+                commands = [verify]
+                if expected == "rejected":
+                    commands.append(
+                        call(
+                            [
+                                "xcrun",
+                                "notarytool",
+                                "log",
+                                submission,
+                                "--keychain-profile",
+                                profile,
+                            ]
+                        )
+                    )
+                assert run.call_args_list == commands
+
+        with (
+            patch.object(build, "run") as run,
+            patch.object(build, "notary_json", side_effect=TimeoutError()) as request,
+        ):
+            try:
+                build.notarize(dmg, profile, "default")
+            except TimeoutError:
+                request.assert_called_once()
+                assert run.call_args_list == [verify]
+            else:
+                raise AssertionError("Submission timeout was ignored")
 
     with tempfile.TemporaryDirectory() as directory:
         root = Path(directory)
