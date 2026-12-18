@@ -1,5 +1,5 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = ">=3.13"
 resolution-markers = [
     "python_full_version >= '3.15' and platform_python_implementation != 'PyPy'",
@@ -369,30 +369,32 @@ wheels = [
 
 [[package]]
 name = "yubikit"
-version = "1.0.0b0"
+version = "1.0.0b1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "cryptography" },
 ]
+sdist = { url = "https://files.pythonhosted.org/packages/9f/12/0059146a79d67dffff04a95c817564c81eeb265e59035776f872647edc48/yubikit-1.0.0b1.tar.gz", hash = "sha256:fd9135e00ce32edd3c1be1933f4d4a09ee1c798e02fb9972fa5113f6ca77753e", size = 477189, upload-time = "2026-12-09T10:34:26.682Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/dd/bb/ab6b35390b5ad6b7e1967a184481e87f29d6379328a43dd6e31735350a8f/yubikit-1.0.0b0-cp313-cp313-macosx_10_12_x86_64.macosx_11_0_arm64.macosx_10_12_universal2.whl", hash = "sha256:049f4e5c6d99d20b4564aef0b8f5bb9405c35079ee9e6f084b27d339f24c55bf", size = 2988595, upload-time = "2026-11-03T15:23:42.228Z" },
-    { url = "https://files.pythonhosted.org/packages/8a/0e/c9425b1233289ad574eacab049a21b8eff6a8813e84c758d90a904cd71f4/yubikit-1.0.0b0-cp313-cp313-manylinux_2_28_aarch64.whl", hash = "sha256:c884fdf60af29be350e43bac3c36f0375bddbb425273de911fb8416d49da7c89", size = 2535665, upload-time = "2026-11-03T15:23:45.475Z" },
-    { url = "https://files.pythonhosted.org/packages/d5/22/10abbe1f8bf5841559b8216ddc5d49f742ff908a1047e2eb98ee145680cd/yubikit-1.0.0b0-cp313-cp313-manylinux_2_28_x86_64.whl", hash = "sha256:daae5185017e523ca2bf6a990d28e75fa2ba1166cd5df49d0d266ce894034cc8", size = 2642281, upload-time = "2026-11-03T15:23:48.413Z" },
-    { url = "https://files.pythonhosted.org/packages/63/b3/9da55898d70e9c53a862c7fb682d95628f821b273e5d20287458ed6793f3/yubikit-1.0.0b0-cp313-cp313-win_amd64.whl", hash = "sha256:4e7a06dcabb00fe02e5a5432e5ff191ff0af1423b4221ef3ca31b1632c15ba0e", size = 1472983, upload-time = "2026-11-03T15:23:50.603Z" },
-    { url = "https://files.pythonhosted.org/packages/69/16/135abaa7e7ed6deee0953ec82c0398d90a13576083a0ed67ac15cd28e670/yubikit-1.0.0b0-cp313-cp313-win_arm64.whl", hash = "sha256:f9921581df07059b88c445a8aad2dcad2f3373f438d7f778bd916c71e3f7e249", size = 1388898, upload-time = "2026-11-03T15:23:52.797Z" },
-    { url = "https://files.pythonhosted.org/packages/41/bc/f5047d5fbadea94aae07288099f6cef105138bc1557a33bb76191eabf4cc/yubikit-1.0.0b0-cp314-cp314-macosx_10_12_x86_64.macosx_11_0_arm64.macosx_10_12_universal2.whl", hash = "sha256:3e3bbacf167fec48eae8c8b80b8dc108c1e34eb37ab1591f9fc390e0d456249f", size = 2990013, upload-time = "2026-11-03T15:23:55.653Z" },
-    { url = "https://files.pythonhosted.org/packages/f8/de/489b71424d0d8715b6970c2e888c7f7b0c4c0e6e7ddf95c8a2f0db9739c7/yubikit-1.0.0b0-cp314-cp314-manylinux_2_28_aarch64.whl", hash = "sha256:8ef856fee06e5acec667b234af520e4445743f2cadf31e1c096e339f6096c265", size = 2537391, upload-time = "2026-11-03T15:23:58.652Z" },
-    { url = "https://files.pythonhosted.org/packages/9c/e0/888d9d9bf403bc27db37ffe738a461c6d560f298a760afd4eb9a847a17fc/yubikit-1.0.0b0-cp314-cp314-manylinux_2_28_x86_64.whl", hash = "sha256:92b478c098b8de3bc5375409c61a4d77e1608aab1ea378c48d1f2eedbccb7ab5", size = 2645007, upload-time = "2026-11-03T15:24:02.394Z" },
-    { url = "https://files.pythonhosted.org/packages/ab/45/6a8651922a2b70bac28196179e5ced8fc996f07f5d61eccb6f0e3c687053/yubikit-1.0.0b0-cp314-cp314-win_amd64.whl", hash = "sha256:cc1c1a7bbb0216cac83d2ffbd3ad7390a8175431ee7b60f902171041a9b8df3a", size = 1472348, upload-time = "2026-11-03T15:24:04.867Z" },
-    { url = "https://files.pythonhosted.org/packages/e2/50/bdab6a4f8bd6c03ec6c2b64947bfd847bc31c5a41caf11fede97f558d104/yubikit-1.0.0b0-cp314-cp314-win_arm64.whl", hash = "sha256:38ce6b462659a59973269b075d3fa9e2851f0cc9f206395ea090eff9f31fb816", size = 1387151, upload-time = "2026-11-03T15:24:06.802Z" },
-    { url = "https://files.pythonhosted.org/packages/cc/0c/7682016356a547efe780105fbd18d238bbec7fc827a856c1a8f298521b83/yubikit-1.0.0b0-cp314-cp314t-manylinux_2_28_aarch64.whl", hash = "sha256:0db4ad62038f057f0aaeafcefb2d406108a56023505ae46a0fa650436ac59e31", size = 2536697, upload-time = "2026-11-03T15:24:09.474Z" },
-    { url = "https://files.pythonhosted.org/packages/7a/b9/26ec497b0c9b288e43022dbf5f31af5f9b5359ba53b0b44535974a01e6f7/yubikit-1.0.0b0-cp314-cp314t-manylinux_2_28_x86_64.whl", hash = "sha256:420150c139a424df0b90e9ae08adc1dbfbc2fdce29ad3024f8e84886a78da9f0", size = 2649367, upload-time = "2026-11-03T15:24:12.365Z" },
-    { url = "https://files.pythonhosted.org/packages/40/b3/7e24b1c8733fac4444e7ab9fa6b6bad7acfc09f62f74d0d4af7429e24aca/yubikit-1.0.0b0-cp315-cp315-macosx_10_12_x86_64.macosx_11_0_arm64.macosx_10_12_universal2.whl", hash = "sha256:25195921421b6f283c1fc6074c50393407229df90c004896845c0dd9d85f373c", size = 2990401, upload-time = "2026-11-03T15:24:15.172Z" },
-    { url = "https://files.pythonhosted.org/packages/b4/fe/2486256d6205280979315b4c88d3c2ea3400e562a9cc02e6354299d389f9/yubikit-1.0.0b0-cp315-cp315-manylinux_2_28_aarch64.whl", hash = "sha256:60bf94ffc8d077767a698d886a036417af5d7094922df48f60966741e7cb318e", size = 2537387, upload-time = "2026-11-03T15:24:17.947Z" },
-    { url = "https://files.pythonhosted.org/packages/41/a2/157dfa9fd12c323225d6cd30fdcc9389e1b884fdb2aa83759caf3d1e21c3/yubikit-1.0.0b0-cp315-cp315-manylinux_2_28_x86_64.whl", hash = "sha256:fe0e541bd4a8b4be70731a5acfc8680493378dda6e0469e4ebf1afefca2fdb6b", size = 2645424, upload-time = "2026-11-03T15:24:20.976Z" },
-    { url = "https://files.pythonhosted.org/packages/ec/e2/c2e7c9eb8439a1d7630316bfe141c3761ba8a6ef20486860a195113cdfdd/yubikit-1.0.0b0-cp315-cp315-win_amd64.whl", hash = "sha256:ce5de32ef62dab07b26e58308f83a7ec3ca8b87f6f05ff69ddfb8dddc751b1d7", size = 1472406, upload-time = "2026-11-03T15:24:23.073Z" },
-    { url = "https://files.pythonhosted.org/packages/d1/27/18856b1b9a8c9714a8e1c52e18786ba7a9fbbd7a2615cdf05998846b5f99/yubikit-1.0.0b0-cp315-cp315t-manylinux_2_28_aarch64.whl", hash = "sha256:c929af6285179afd797706471b0b33170fd7b0c7325ab3e8e4f868e27bf66624", size = 2536980, upload-time = "2026-11-03T15:24:26.177Z" },
-    { url = "https://files.pythonhosted.org/packages/21/68/ea4daaa3a9fd9ba178b87a77f2a2059bd0259b830b10f606914886ee5c72/yubikit-1.0.0b0-cp315-cp315t-manylinux_2_28_x86_64.whl", hash = "sha256:d019e45a00a5367bfc96c45d4f5971f29674cc9e170320c6f1480c29b9a33714", size = 2649304, upload-time = "2026-11-03T15:24:28.964Z" },
+    { url = "https://files.pythonhosted.org/packages/2b/ae/d4fd53f8f6f6a22cda11a21d571094e8be2c09fa0d4613972ea4e6ff670d/yubikit-1.0.0b1-cp313-cp313-macosx_10_12_universal2.macosx_10_12_x86_64.macosx_11_0_arm64.whl", hash = "sha256:0507f76fb9fe5a7992aae5aad08dc2e4f70ad8f1776a7afc555cf7317d4701c9", size = 3026336, upload-time = "2026-12-09T10:33:45.204Z" },
+    { url = "https://files.pythonhosted.org/packages/92/f8/2ada92df8059cfe647b26f772e4f2433a3cf4be674d2838449e43935d02f/yubikit-1.0.0b1-cp313-cp313-manylinux_2_28_aarch64.whl", hash = "sha256:ea5de76947915a682955d56bb8f2c50b209d16f96ccdd2714d555e97e13aab2e", size = 2573343, upload-time = "2026-12-09T10:33:47.191Z" },
+    { url = "https://files.pythonhosted.org/packages/5e/55/3b172801c5fccd4c50368c1d4b939a489b044df1f49cfe8a0f64e3e519f5/yubikit-1.0.0b1-cp313-cp313-manylinux_2_28_x86_64.whl", hash = "sha256:b4e5608364e5c0827e432f45ecde0f074c2397dbfec14f76220b413ef7142537", size = 2683417, upload-time = "2026-12-09T10:33:49.052Z" },
+    { url = "https://files.pythonhosted.org/packages/cc/bb/1638cf01f99bb852e462675507cc4f9399a19216d341ea68f5c2e0008a26/yubikit-1.0.0b1-cp313-cp313-win_amd64.whl", hash = "sha256:c455b60283adca2191aef849f8786a87d26f17693b9ed10689efbc9ab3351c0d", size = 1586249, upload-time = "2026-12-09T10:33:50.861Z" },
+    { url = "https://files.pythonhosted.org/packages/97/7c/394aa66fbffcd1cafcf17837a7a041047e3572072ba29fe6109b9b61942a/yubikit-1.0.0b1-cp313-cp313-win_arm64.whl", hash = "sha256:72929d0e76fbeaa0432d8349c40317bb1f22d2afd6c71f32dc64511621c150ef", size = 1493103, upload-time = "2026-12-09T10:33:52.807Z" },
+    { url = "https://files.pythonhosted.org/packages/fe/fd/b165c4bb3da8dfbd907e3e77aa4e5b99f75ce0cf000e3f8b545c6b7c2ae9/yubikit-1.0.0b1-cp314-cp314-macosx_10_12_universal2.macosx_10_12_x86_64.macosx_11_0_arm64.whl", hash = "sha256:d3fa1fe17ee5ff96f16b761eb37fff11a142da5d1c09d436e378561606b3c405", size = 3032345, upload-time = "2026-12-09T10:33:54.754Z" },
+    { url = "https://files.pythonhosted.org/packages/c8/b0/a35cb760c4bf056b30666751a319f5afe2c126ce323f37d6a676f442cc05/yubikit-1.0.0b1-cp314-cp314-manylinux_2_28_aarch64.whl", hash = "sha256:a675eb733206cea5e97ec081dab246569474bdd6dd3b3933fb57a10baa360995", size = 2575905, upload-time = "2026-12-09T10:33:56.438Z" },
+    { url = "https://files.pythonhosted.org/packages/6b/8a/9a3f872971454f7e1e9c52da45782fbd060e7419c36c54f871fd78dde7ab/yubikit-1.0.0b1-cp314-cp314-manylinux_2_28_x86_64.whl", hash = "sha256:d8c34196f330038c7ee48cb9c4f2d241b694e0d323d115d4fd153d084ff10c93", size = 2683467, upload-time = "2026-12-09T10:33:58.259Z" },
+    { url = "https://files.pythonhosted.org/packages/f6/c5/030e1502279335959f6e8b8775f38020a0354738b776f90375d50c00e945/yubikit-1.0.0b1-cp314-cp314-win_amd64.whl", hash = "sha256:7107baee01f07ac4ae734b503732c38ec06f09792176e4f3f16d7cd93a7f20c7", size = 1587391, upload-time = "2026-12-09T10:33:59.767Z" },
+    { url = "https://files.pythonhosted.org/packages/13/49/f41495ace50b36f64db2c4fef5ec58783760a3833075bb289dfc30f30202/yubikit-1.0.0b1-cp314-cp314-win_arm64.whl", hash = "sha256:ecc3f52b756d9bec9b8ee02299fe56228e48d0a887225623a0c8799b1c84a5a8", size = 1494305, upload-time = "2026-12-09T10:34:01.557Z" },
+    { url = "https://files.pythonhosted.org/packages/ef/f6/6d4e760523f09cdcb5c5285ad93d33e2979963baf448fed99193c79a889c/yubikit-1.0.0b1-cp314-cp314t-manylinux_2_28_aarch64.whl", hash = "sha256:6b1851c1ed528d441b375a2d789851fab1ef5fdf2c6e573488bdb648e146df1f", size = 2573468, upload-time = "2026-12-09T10:34:03.871Z" },
+    { url = "https://files.pythonhosted.org/packages/46/7e/40f81e0c96e74f760faa51927906505e3bd724cf94004ee2d8e268eeef3c/yubikit-1.0.0b1-cp314-cp314t-manylinux_2_28_x86_64.whl", hash = "sha256:c08e80455e3d45c297d3c557779095cfbfa7e189d622b34de092c387b4d6a054", size = 2688850, upload-time = "2026-12-09T10:34:05.932Z" },
+    { url = "https://files.pythonhosted.org/packages/4e/f6/743fffb35db0a3f56caac0c84775b5cac1908296f564c265ec4517507710/yubikit-1.0.0b1-cp315-cp315-macosx_10_12_universal2.macosx_10_12_x86_64.macosx_11_0_arm64.whl", hash = "sha256:b6d55a54047bc6d0ba3e055f3b227308f20e9c783c7c03cf9f19f70a391806e1", size = 3032054, upload-time = "2026-12-09T10:34:07.581Z" },
+    { url = "https://files.pythonhosted.org/packages/f0/0d/0489368efa327d3d34e3dbeb60c8857f0332fcde8315f036a06dac400cbb/yubikit-1.0.0b1-cp315-cp315-manylinux_2_28_aarch64.whl", hash = "sha256:2153268d57ff010811bfbf7555282c7dcee1433d5c1abbd070e4840330b9d6a7", size = 2576407, upload-time = "2026-12-09T10:34:09.432Z" },
+    { url = "https://files.pythonhosted.org/packages/2e/7d/b12d833c4f5b740937aa639d6d9dfc5be698f2beea647a2465057f92a616/yubikit-1.0.0b1-cp315-cp315-manylinux_2_28_x86_64.whl", hash = "sha256:f6aed12e39412bce63e973464ba527536c11c71094305f6acbfa3cbb0fea1225", size = 2684161, upload-time = "2026-12-09T10:34:11.054Z" },
+    { url = "https://files.pythonhosted.org/packages/8f/68/487aa99ebbf09ea1392d7a6f925ba6fbbf9ea8b42022f44ebfce779835e6/yubikit-1.0.0b1-cp315-cp315-win_amd64.whl", hash = "sha256:ed56975d85550e7434ef6f500ce62ecec84e090ca8374d79313e62a6e69a29c0", size = 1587087, upload-time = "2026-12-09T10:34:12.78Z" },
+    { url = "https://files.pythonhosted.org/packages/8d/af/b01ada488baa6045635bde23ca9aab70b920db87a24e401aae0df743919f/yubikit-1.0.0b1-cp315-cp315t-macosx_10_12_universal2.macosx_10_12_x86_64.macosx_11_0_arm64.whl", hash = "sha256:c9c01df0c70e4150c39f67a47d81f73ec6adfc9f94ae34f8612f3afdfa8be4c6", size = 3030868, upload-time = "2026-12-09T10:34:14.687Z" },
+    { url = "https://files.pythonhosted.org/packages/16/30/4ce5b3040fa77bccfadc97b50334e582e5003cde3d94e567325bdbad3cb4/yubikit-1.0.0b1-cp315-cp315t-manylinux_2_28_aarch64.whl", hash = "sha256:9917355b088cec535001bad353e6ace11351d70871f082a943f59fc620139cb0", size = 2573790, upload-time = "2026-12-09T10:34:16.583Z" },
+    { url = "https://files.pythonhosted.org/packages/3b/c7/8ccb1ae31c12812359d880e9a79de21b11bd7da353028ad07a32c24c9c1e/yubikit-1.0.0b1-cp315-cp315t-manylinux_2_28_x86_64.whl", hash = "sha256:3283dfc00e978b83c6e04191376da0bb76244622212c772b9fdf8445834a79a5", size = 2687111, upload-time = "2026-12-09T10:34:18.221Z" },
 ]
 
 [[package]]
@@ -414,7 +416,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "pyside6", specifier = ">=6.8" },
-    { name = "yubikit", specifier = "==1.0.0b0" },
+    { name = "yubikit", specifier = "==1.0.0b1" },
     { name = "zxing-cpp", specifier = "==3.2.2" },
 ]
 
