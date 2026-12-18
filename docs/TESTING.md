@@ -71,8 +71,11 @@ The following were validated with a YubiKey 5C NFC running firmware 5.8.0 and, w
 - Read-only refresh across all eight pages and both interface languages/themes
 - Physical remove/reconnect detection and transient-data clearing
 - Touch-required temporary TOTP generation with independent HMAC-SHA1 verification and cleanup
+- Temporary OATH HOTP on a second key with an empty OATH store using yubikit 1.0.0b0. Verified the first two counter values independently with HMAC-SHA1, renamed the synthetic account, deleted it, and confirmed the original empty state in a fresh session. This exercised the device API, without using the separate Yubico OTP slots.
 - PIV 9A Ed25519 key, self-signed certificate, and CSR generation, with independent signature and OpenSSL checks and cleanup
 - Two-device read-only recovery comparison using serial-derived identities without reporting serials
+- With both devices connected, yubikit 1.0.0b0 and 1.0.0b1 each passed read-only recovery, FIDO2, OpenPGP, OTP, PIV, and OATH checks on both devices using a single enumeration per run. Repeated enumeration from a second process while the installed app was running intermittently returned `Incomplete transfer` on both versions.
+- Bidirectional sidebar switching with two physical YubiKey 5C NFC devices connected simultaneously. An offscreen Qt test verified the hardware serial on Overview, both status labels, and the active device on all eight pages. Aliases persisted in isolated temporary preferences when the device list was reloaded in reverse order.
 - PIV PIN/PUK and AES-256 management-key rotation on the second test key; PIN and management-key authentication, metadata for PUK, full retry counts, empty PIV slots, no OATH accounts, and no FIDO2 PIN
 - FIDO2 behavior when no PIN is set, avoiding `ClientPin` during read-only refresh
 
@@ -94,10 +97,9 @@ The initial direct DMG preflight timed out without creating a submission. ZIP no
 
 Remaining work is tracked in [GitHub issues](https://github.com/DKarakis/yubiUI-desktop/issues) and the [v0.1.x hardening milestone](https://github.com/DKarakis/yubiUI-desktop/milestone/1).
 
-- Verify switching and local aliases with two physical keys connected simultaneously
 - Real LaunchAgent enable/disable and login-session behavior
 - Remaining write flows only on a dedicated test YubiKey, with explicit approval and a recovery path
-- OATH access-password, rename, and HOTP flows
+- OATH access-password setup and removal
 - OTP slot configuration/deletion/swap
 - FIDO2 SSH generation and authentication on a test server
 - FIDO2 PIN/passkey/reset/policy writes
