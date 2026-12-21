@@ -1,6 +1,7 @@
 """Generate page screenshots for design review using the offscreen backend."""
 
 import argparse
+import hashlib
 import os
 import sys
 import tempfile
@@ -17,9 +18,11 @@ from yubikit.core import TRANSPORT
 from yubikit.management import CAPABILITY
 from yubikit.openpgp import KEY_REF, PIN_POLICY, PwStatus
 
+from yubiui.core.file_signing import Document, Signer
 from yubiui.core.i18n import install_translators
 from yubiui.core.monitor import ConnectedDevice
 from yubiui.core.ssh_agent import EC, ED, PublicKey, Report
+from yubiui.ui.file_signing import FileSigningDialog
 from yubiui.ui.main_window import MainWindow
 from yubiui.ui.pages.piv import SLOTS
 from yubiui.ui.theme import apply_theme
@@ -268,6 +271,50 @@ def capture_demo(
         if not window.grab().save(str(path)):
             raise RuntimeError(f"Could not save demo screenshot: {path}")
         paths.append(path)
+    for name in ("file-signing", "file-verification"):
+        if page_name and name != page_name:
+            continue
+        signing = name == "file-signing"
+        dialog = FileSigningDialog(window, signing)
+        dialog.resize(860, 640)
+        names = (
+            ("demo.dmg", "demo-source.tar.gz", "SHA256SUMS.txt")
+            if signing
+            else ("manual.pdf",)
+        )
+        dialog._loaded(
+            [
+                Document(
+                    Path("/Downloads") / filename,
+                    (0, 0, size, 0, 0),
+                    hashlib.sha256(filename.encode()).hexdigest(),
+                )
+                for filename, size in zip(names, (39502594, 598174, 176))
+            ]
+        )
+        key = PublicKey(ED, "SHA256:DemoFingerprintForPreviewOnly", "")
+        if signing:
+            dialog._keys_loaded(
+                (
+                    (0, 0),
+                    (key,),
+                    SimpleNamespace(
+                        version="OpenSSH_10.6p2",
+                        client="/opt/homebrew/bin/ssh",
+                        agent="0.2.0",
+                    ),
+                )
+            )
+        else:
+            dialog.trusted.setText("/Documents/trusted.pub")
+            dialog._signer_loaded(Signer(key))
+        dialog.show()
+        app.processEvents()
+        path = output_dir / f"yubiui-{name}-{theme}-{language}.png"
+        if not dialog.grab().save(str(path)):
+            raise RuntimeError(f"Could not save demo screenshot: {path}")
+        paths.append(path)
+        dialog.close()
     window.shutdown()
     window.close()
     return paths
@@ -283,7 +330,13 @@ def main() -> int:
     parser.add_argument("--output", type=Path, help="directory for generated images")
     parser.add_argument(
         "--page",
-        choices=("overview", "authenticator", "ssh-agent"),
+        choices=(
+            "overview",
+            "authenticator",
+            "ssh-agent",
+            "file-signing",
+            "file-verification",
+        ),
         help="capture only one preview page (default: all)",
     )
     args = parser.parse_args()

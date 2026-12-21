@@ -76,7 +76,8 @@ class SshAgentPage(BasePage):
             buttons = []
             for title, callback in items:
                 button = QPushButton(title)
-                button.clicked.connect(callback)
+                if callback is not None:
+                    button.clicked.connect(callback)
                 row.addWidget(button)
                 buttons.append(button)
             row.addStretch()
@@ -111,10 +112,11 @@ class SshAgentPage(BasePage):
         )
         keys.addWidget(self.keys)
         self.result = note(keys)
-        self.read, self.export = actions(
+        self.read, self.export, self.files_button = actions(
             keys,
             (self.tr("Anahtarları listele"), partial(self._load, True)),
             (self.tr("Görüntüle ve kaydet…"), self._export),
+            (self.tr("Dosya imzala…"), None),
         )
         migration = section(self.tr("Sunucuya geçiş"))
         note(
@@ -144,6 +146,7 @@ class SshAgentPage(BasePage):
     def _controls(self):
         r = self.report
         idle = not self.tracked_operation_pending and not self.is_busy
+        self.files_button.setEnabled(idle)
         self.install.setEnabled(idle and bool(r))
         self.reload.setEnabled(idle)
         self.start.setEnabled(idle and bool(r and r.agent))

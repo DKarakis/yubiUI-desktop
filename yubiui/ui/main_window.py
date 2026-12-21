@@ -43,6 +43,7 @@ from ..core.i18n import LANGUAGE_SETTING, selected_language
 from ..core.login_item import LoginItemManager
 from ..core.monitor import ConnectedDevice, DeviceMonitor
 from ..core.ops import with_device
+from .file_signing import FileSigningDialog
 from .history import HistoryDialog
 from .menu_bar import MenuBarController
 from .pages.advanced import AdvancedPage
@@ -94,7 +95,11 @@ class MainWindow(QMainWindow):
         self.dashboard = DashboardPage()
         security_page = SecurityPage()
         security_page.navigateRequested.connect(self._open_page)
+        self.signing_dialog = None
         self.ssh_agent = SshAgentPage()
+        self.ssh_agent.files_button.clicked.connect(
+            lambda: self.show_file_signing(True)
+        )
         self.pages: list[BasePage] = [
             self.dashboard,
             security_page,
@@ -264,6 +269,14 @@ class MainWindow(QMainWindow):
             )
             page_menu.addAction(action)
 
+        page_menu.addSeparator()
+        self.file_action = QAction(
+            QCoreApplication.translate("MainWindow", "Dosya imzalama merkezi…"), self
+        )
+        self.file_action.setShortcut("Ctrl+Shift+S")
+        self.file_action.triggered.connect(lambda: self.show_file_signing(False))
+        page_menu.addAction(self.file_action)
+
         device_menu = self.menuBar().addMenu(
             QCoreApplication.translate("MainWindow", "Cihaz")
         )
@@ -425,6 +438,18 @@ class MainWindow(QMainWindow):
         dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         dialog.exec()
 
+    def show_file_signing(self, signing=False) -> None:
+        if self._shutting_down or self.signing_dialog is not None:
+            return
+        dialog = FileSigningDialog(self, signing)
+        self.signing_dialog = dialog
+        try:
+            dialog.exec()
+        finally:
+            dialog.cancel.set()
+            dialog.deleteLater()
+            self.signing_dialog = None
+
     def show_recovery_wizard(self) -> None:
         RecoveryWizard(self, self.monitor).exec()
 
@@ -498,6 +523,8 @@ class MainWindow(QMainWindow):
         if self._shutting_down:
             return
         self._shutting_down = True
+        if self.signing_dialog is not None:
+            self.signing_dialog.cancel.set()
         self.monitor.stop()
         self.menu_bar.shutdown()
         clear_pending()
