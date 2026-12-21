@@ -74,6 +74,13 @@ def _small(path):
     return data
 
 
+def read_signature(path: Path) -> bytes:
+    try:
+        return _small(path)
+    except (OSError, SigningError):
+        raise SigningError("signature") from None
+
+
 def read_signer(path: Path, identity: str) -> Signer:
     """Bare .pub files use a local label. Named signers need an explicit binding."""
     if not re.fullmatch(r"[a-zA-Z0-9_][a-zA-Z0-9@._+-]{0,253}", identity):
@@ -203,7 +210,7 @@ def verify(doc: Document, signature: Path, signer: Signer, cancel: Event):
             f'{signer.identity} namespaces="file" {signer.key.line}\n', encoding="ascii"
         )
         detached = Path(tmp) / "signature"
-        detached.write_bytes(_small(signature))
+        detached.write_bytes(read_signature(signature))
         _stream(
             doc,
             [
@@ -223,7 +230,7 @@ def verify(doc: Document, signature: Path, signer: Signer, cancel: Event):
         )
 
 
-def available_keys(fingerprint: str):
+def signing_options(fingerprint: str):
     token = agent.socket_identity()
     if token is None:
         raise SigningError("agent")
@@ -235,9 +242,21 @@ def available_keys(fingerprint: str):
         raise SigningError("device") from None
     if report.read_failed or not report.socket or agent.socket_identity() != token:
         raise SigningError("agent")
-    keys = tuple(key for key in report.keys or () if key.algorithm in SIGNING_TYPES)
+    keys = tuple(
+        key
+        for key in report.keys or ()
+        if key.algorithm in SIGNING_TYPES
+        and (key.algorithm == P384 or key.algorithm in report.supported)
+    )
+    if not keys and any(k.algorithm in (agent.ED, agent.EC) for k in report.keys or ()):
+        raise SigningError("unsupported")
     if not keys:
         raise SigningError("key")
+    return token, keys, report
+
+
+def available_keys(fingerprint: str):
+    token, keys, _ = signing_options(fingerprint)
     return token, keys
 
 

@@ -101,6 +101,18 @@ QLabel#placeholder { color: $muted; font-size: 15px; }
 QLabel#pageTitle { font-size: 24px; font-weight: 700; }
 QLabel#pageSubtitle { color: $muted; font-size: 13px; }
 
+QTabBar#fileModes::tab {
+    background: $button; color: $text; border: 1px solid $border;
+    border-radius: 7px; margin-left: 4px; padding: 7px 12px;
+}
+QTabBar#fileModes::tab:selected { background: $accent; color: $accent_text; border-color: $accent; }
+QLabel#signing-success, QLabel#signing-warning, QLabel#signing-error {
+    background: $card; border-radius: 6px; padding: 8px 12px;
+}
+QLabel#signing-success { border-left: 4px solid $ok; }
+QLabel#signing-warning { border-left: 4px solid #d29922; }
+QLabel#signing-error { border-left: 4px solid $danger; }
+
 QWidget#sidebarContainer {
     background: $sidebar;
     border: none;

@@ -1,5 +1,6 @@
 """Offline OpenSSH verification and interactive YubiKey file signing."""
 
+from collections import Counter
 from pathlib import Path
 from threading import Event
 
@@ -16,6 +17,7 @@ from PySide6.QtWidgets import (
     QLabel,
     QLineEdit,
     QPushButton,
+    QTabBar,
     QTableWidget,
     QTableWidgetItem,
     QVBoxLayout,
@@ -59,8 +61,11 @@ class FileSigningDialog(QDialog):
         title = _label(self.windowTitle())
         title.setObjectName("pageTitle")
         header.addWidget(title, 1)
-        self.mode = QComboBox()
-        self.mode.addItems([self.tr("İmzayı doğrula"), self.tr("YubiKey ile imzala")])
+        self.mode = QTabBar()
+        self.mode.setObjectName("fileModes")
+        self.mode.setDrawBase(False)
+        self.mode.addTab(self.tr("İmzayı doğrula"))
+        self.mode.addTab(self.tr("YubiKey ile imzala"))
         self.mode.setCurrentIndex(int(signing))
         header.addWidget(self.mode)
         layout.addLayout(header)
@@ -104,6 +109,7 @@ class FileSigningDialog(QDialog):
         form = QFormLayout(self.verification)
         form.setContentsMargins(0, 0, 0, 0)
         self.signature = QLineEdit()
+        self.signature.setPlaceholderText(self.tr("Bir .sig dosyası seçin"))
         self.trusted = QLineEdit()
         self.identity = QLineEdit("local")
         for name, field in (
@@ -158,6 +164,9 @@ class FileSigningDialog(QDialog):
         self.close_button = QPushButton(self.tr("Kapat"))
         self.close_button.clicked.connect(self.reject)
         footer.addWidget(self.close_button)
+        self.retry = QPushButton(self.tr("Kalanları yeniden seç"))
+        self.retry.clicked.connect(lambda: self.load(self.remaining, retry=True))
+        footer.addWidget(self.retry)
         footer.addStretch()
         self.prepare = QPushButton()
         self.prepare.clicked.connect(self._prepare)
@@ -169,7 +178,7 @@ class FileSigningDialog(QDialog):
         root.addLayout(footer)
         for button in self.findChildren(QPushButton):
             button.setAutoDefault(False)
-        self.mode.currentIndexChanged.connect(self._reset)
+        self.mode.currentChanged.connect(self._reset)
         for entry in (self.signature, self.trusted, self.identity):
             entry.textChanged.connect(self._invalidate)
         self.monitor.changed.connect(self._device_changed)
@@ -180,6 +189,8 @@ class FileSigningDialog(QDialog):
         return self.mode.currentIndex() == 1
 
     def _reset(self):
+        self.remaining = []
+        self.retry.hide()
         self.finished_queue = False
         self.choose.setText(self.tr("Dosya seç…"))
         self.keys.setEnabled(True)
@@ -197,7 +208,7 @@ class FileSigningDialog(QDialog):
             self.tr("Bir veya daha fazla dosyayı buraya bırakın.")
             if self.signing
             else self.tr(
-                "Dosyayı buraya bırakın. Doğrulama çevrimdışı çalışır ve YubiKey gerektirmez."
+                "Dosyayı tek başına veya .sig imzasıyla bırakın. Çevrimdışı doğrulama için YubiKey gerekmez."
             )
         )
         self.prepare.setText(
@@ -232,10 +243,17 @@ class FileSigningDialog(QDialog):
         self.keys.clear()
         self.key_info.clear()
         self.approve.setChecked(False)
-        self.status.clear()
+        self._status()
         if not self.signing and self.table.rowCount():
             self._result(0, self.tr("Bekliyor"))
         self._enabled()
+
+    def _status(self, text="", kind="info"):
+        self.status.setObjectName("signing-" + kind)
+        self.status.setText(text)
+        self.status.setVisible(bool(text))
+        self.status.style().unpolish(self.status)
+        self.status.style().polish(self.status)
 
     def _key_changed(self):
         self.approve.setChecked(False)
@@ -289,11 +307,7 @@ class FileSigningDialog(QDialog):
             target.setText(path)
 
     def _choose(self):
-        if self.signing:
-            paths, _ = QFileDialog.getOpenFileNames(self, self.windowTitle())
-        else:
-            path, _ = QFileDialog.getOpenFileName(self, self.windowTitle())
-            paths = [path] if path else []
+        paths, _ = QFileDialog.getOpenFileNames(self, self.windowTitle())
         if paths:
             self.load([Path(p) for p in paths])
 
@@ -314,42 +328,97 @@ class FileSigningDialog(QDialog):
             self.load(paths)
             event.acceptProposedAction()
 
-    def load(self, paths):
-        if not self.signing and len(paths) != 1:
-            self.status.setText(self.tr("Doğrulama için tek dosya seçin."))
+    def load(self, paths, *, retry=False):
+        if self.busy:
             return
-        self._reset()
+        if not retry:
+            self._reset()
         paths = list(dict.fromkeys(paths))
-        self._task(
-            lambda: [files.inspect_file(p, self.cancel) for p in paths], self._loaded
-        )
+        if not paths:
+            return
+        if not self.signing and len(paths) > 1:
+            paths.sort(key=str)
+            if len(paths) != 2 or paths[1] != Path(str(paths[0]) + ".sig"):
+                self._status(
+                    self.tr(
+                        "Tek dosya veya aynı klasördeki dosya ve .sig çiftini seçin."
+                    ),
+                    "warning",
+                )
+                return
+            paths = paths[:1]
+        signing = self.signing
 
-    def _loaded(self, docs):
+        def inspect():
+            docs = [files.inspect_file(p, self.cancel) for p in paths]
+            if not signing:
+                try:
+                    files.read_signature(docs[0].destination)
+                except files.SigningError:
+                    return docs, False
+            return docs, True
+
+        def loaded(result):
+            if retry:
+                self._reset()
+            self._loaded(*result)
+
+        self._task(inspect, loaded)
+
+    def _loaded(self, docs, has_signature=True):
         self.documents = docs
         self.table.setRowCount(len(docs))
+        names = Counter(doc.path.name for doc in docs)
         for row, doc in enumerate(docs):
-            item = QTableWidgetItem(doc.path.name)
+            label = doc.path.name
+            if names[label] > 1:
+                label += f" — {doc.path.parent}"
+            item = QTableWidgetItem(label)
             item.setToolTip(str(doc.path))
             self.table.setItem(row, 0, item)
             self.table.setItem(row, 1, QTableWidgetItem(f"{doc.size:,}"))
             self._result(row, self.tr("Bekliyor"))
         self.table.setCurrentCell(0, 0)
         if not self.signing:
-            self.signature.setText(str(docs[0].destination))
+            if has_signature:
+                self.signature.setText(str(docs[0].destination))
+            else:
+                self._status(self._message("signature"), "warning")
         self._enabled()
 
     def _prepare(self):
         self._invalidate()
         if self.signing:
             fingerprint = self.monitor.device.fingerprint
-            self._task(lambda: files.available_keys(fingerprint), self._keys_loaded)
+            self._task(lambda: files.signing_options(fingerprint), self._keys_loaded)
         else:
             path = Path(self.trusted.text())
             identity = self.identity.text()
-            self._task(lambda: files.read_signer(path, identity), self._signer_loaded)
+            signature = Path(self.signature.text())
+
+            def prepare():
+                files.read_signature(signature)
+                return files.read_signer(path, identity)
+
+            self._task(prepare, self._signer_loaded)
 
     def _keys_loaded(self, result):
-        self.token, keys = result
+        self.token, keys, report = result
+        summary = f"{report.version} ({report.client}) · yubikey-agent {report.agent}"
+        if not any(k.algorithm != files.P384 for k in keys):
+            if not report.supported:
+                reason = self.tr("Bu OpenSSH sürümü hibrit anahtarları desteklemiyor.")
+            elif any(
+                k.algorithm in (files.agent.ED, files.agent.EC) for k in report.keys
+            ):
+                reason = self.tr(
+                    "OpenSSH, agent’ın sunduğu hibrit anahtarı desteklemiyor."
+                )
+            else:
+                reason = self.tr("Agent hibrit anahtar sunmadı.")
+            self._status(f"{summary}\n{reason}", "warning")
+        else:
+            self._status(summary)
         for key in keys:
             self.keys.addItem(f"{key.algorithm}    {key.fingerprint}", key)
         preferred = next(
@@ -373,8 +442,10 @@ class FileSigningDialog(QDialog):
         self.cancel.clear()
         self.panel.setEnabled(False)
         self._enabled()
-        self.status.setText(
-            self.tr("PIN’i agent penceresine girin ve istendiğinde YubiKey’e dokunun.")
+        self._status(
+            self.tr(
+                "{0}/{1} · İstenirse PIN’i agent penceresine girin ve YubiKey’e dokunun."
+            ).format(self.table.currentRow() + 1, len(self.documents))
             if interactive
             else self.tr("İşleniyor…")
         )
@@ -397,9 +468,9 @@ class FileSigningDialog(QDialog):
             if self.owner._shutting_down:
                 self.reject()
                 return
-            self.status.clear()
+            self._status()
             if reason:
-                self.status.setText(self._message(reason))
+                self._status(self._message(reason), "error")
                 if failure:
                     failure(reason)
             else:
@@ -425,10 +496,11 @@ class FileSigningDialog(QDialog):
 
     def _verified(self, _):
         self._result(0, self.tr("Doğrulandı"))
-        self.status.setText(
+        self._status(
             self.tr(
                 "İmza, seçtiğiniz güvenilir anahtar ve gösterilen dosya içeriğiyle eşleşiyor."
-            )
+            ),
+            "success",
         )
 
     def _sign_next(self, row):
@@ -444,19 +516,19 @@ class FileSigningDialog(QDialog):
             if row + 1 < len(self.documents) and self.cancel.is_set():
                 for index in range(row + 1, len(self.documents)):
                     self._result(index, self.tr("Atlandı"))
-                self.status.setText(self._message("cancelled"))
-                self._invalidate_queue()
+                self._status(self._message("cancelled"), "warning")
+                self._invalidate_queue(row + 1)
             elif row + 1 < len(self.documents):
                 self._sign_next(row + 1)
             else:
-                self.status.setText(self.tr("İmzalar doğrulanıp kaydedildi."))
+                self._status(self.tr("İmzalar doğrulanıp kaydedildi."), "success")
                 self._invalidate_queue()
 
         def failed(reason):
             self._result(row, self._message(reason))
             for index in range(row + 1, len(self.documents)):
                 self._result(index, self.tr("Atlandı"))
-            self._invalidate_queue()
+            self._invalidate_queue(row)
 
         self._task(
             lambda: files.sign(doc, fingerprint, token, key, self.cancel),
@@ -465,7 +537,10 @@ class FileSigningDialog(QDialog):
             interactive=True,
         )
 
-    def _invalidate_queue(self):
+    def _invalidate_queue(self, first_remaining=None):
+        if first_remaining is not None:
+            self.remaining = [doc.path for doc in self.documents[first_remaining:]]
+            self.retry.show()
         self.monitor.start()
         self.finished_queue = True
         self.action.setEnabled(False)
@@ -476,6 +551,9 @@ class FileSigningDialog(QDialog):
 
     def _message(self, reason):
         return {
+            "signature": self.tr(
+                "İmza bulunamadı veya okunamadı. Geçerli bir .sig dosyası seçin."
+            ),
             "cancelled": self.tr("İşlem iptal edildi."),
             "timeout": self.tr("İşlem zaman aşımına uğradı."),
             "changed": self.tr("Dosya değişti. Yeniden seçin."),
@@ -483,7 +561,9 @@ class FileSigningDialog(QDialog):
             "key": self.tr("Desteklenen bir açık anahtar bulunamadı."),
             "identity": self.tr("İmzalayan kimliği güven kaydıyla eşleşmiyor."),
             "device": self.tr("Cihaz veya anahtar değişti."),
-            "agent": self.tr("yubikey-agent bağlantısını ve cihazı kontrol edin."),
+            "agent": self.tr(
+                "SSH & PQ ekranından yubikey-agent bağlantısını ve cihazı kontrol edin."
+            ),
             "unsupported": self.tr("Uyumlu bir OpenSSH kurulumu bulunamadı."),
             "sign": self.tr("İmzalama tamamlanamadı. Agent ve cihazı kontrol edin."),
             "verify": self.tr(
@@ -494,6 +574,6 @@ class FileSigningDialog(QDialog):
     def reject(self):
         if self.busy:
             self.cancel.set()
-            self.status.setText(self.tr("İptal ediliyor…"))
+            self._status(self.tr("İptal ediliyor…"))
             return
         super().reject()

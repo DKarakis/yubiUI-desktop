@@ -2602,6 +2602,29 @@ def check_file_signing() -> None:
                 ],
                 check=True,
             )
+        # Exercise actual OpenSSH support, excluding vendor-suffixed variants.
+        status, types = files.agent.run_probe(str(kg.parent / "ssh"), "-Q", "key")
+        if status == 0 and files.agent.ED in types.splitlines():
+            pq = folder / "hybrid"
+            subprocess.run(
+                [kg, "-q", "-t", "mldsa44-ed25519", "-N", "", "-f", pq], check=True
+            )
+            pq_signer = files.read_signer(pq.with_suffix(".pub"), "local")
+            assert pq_signer.key.algorithm == files.agent.ED
+            pq_sig = folder / "hybrid.sig"
+            pq_sig.write_bytes(
+                subprocess.run(
+                    [kg, "-Y", "sign", "-n", "file", "-f", pq],
+                    input=short.read_bytes(),
+                    capture_output=True,
+                    check=True,
+                ).stdout
+            )
+            files.verify(short_doc, pq_sig, pq_signer, cancel)
+            expect("verify", lambda: files.verify(doc, pq_sig, pq_signer, cancel))
+            print("Hybrid OpenSSH verification: OK")
+        else:
+            print("Hybrid OpenSSH verification skipped (algorithm unavailable)")
         pub = folder / "one.pub"
         signer = files.read_signer(pub, "local")
         key = signer.key
@@ -2656,6 +2679,10 @@ def check_file_signing() -> None:
         assert dialog.minimumSizeHint().width() <= 800
         dialog.load([sample])
         wait_for_task(dialog)
+        assert not dialog.signature.text()
+        assert dialog.status.objectName() == "signing-warning"
+        dialog.trusted.setText(str(pub))
+        assert not dialog.prepare.isEnabled() and not dialog.action.isEnabled()
         dialog.signature.setText(str(sig))
         dialog.trusted.setText(str(pub))
         dialog.prepare.click()
@@ -2666,6 +2693,44 @@ def check_file_signing() -> None:
         dialog.action.click()
         wait_for_task(dialog)
         assert dialog.table.item(0, 2).text() == "Doğrulandı", dialog.status.text()
+        assert dialog.status.objectName() == "signing-success"
+        dialog.load([short, sig])
+        assert not dialog.documents and not dialog.table.rowCount()
+        assert not dialog.action.isEnabled() and not dialog.key_info.text()
+        doc.destination.write_bytes(sig.read_bytes())
+        from PySide6.QtCore import QMimeData, QPointF, Qt, QUrl
+        from PySide6.QtGui import QDropEvent
+
+        mime = QMimeData()
+        mime.setUrls(
+            [QUrl.fromLocalFile(str(path)) for path in (doc.destination, sample)]
+        )
+        drop = QDropEvent(
+            QPointF(),
+            Qt.DropAction.CopyAction,
+            mime,
+            Qt.MouseButton.LeftButton,
+            Qt.KeyboardModifier.NoModifier,
+        )
+        dialog.dropEvent(drop)
+        assert drop.isAccepted()
+        wait_for_task(dialog)
+        assert dialog.signature.text() == str(doc.destination)
+        assert dialog.documents[0].path == sample
+        dialog.trusted.setText(str(pub))
+        dialog.prepare.click()
+        wait_for_task(dialog)
+        dialog.approve.click()
+        doc.destination.unlink()
+        dialog.action.click()
+        wait_for_task(dialog)
+        assert dialog.status.objectName() == "signing-error"
+        assert ".sig" in dialog.status.text()
+        dialog.signature.setText(str(sig))
+        dialog.prepare.click()
+        wait_for_task(dialog)
+        dialog.approve.click()
+        assert dialog.action.isEnabled()
         dialog.trusted.setText(str(folder / "two.pub"))
         assert not dialog.action.isEnabled() and not dialog.key_info.text()
         assert dialog.table.item(0, 2).text() == "Bekliyor"
@@ -2696,7 +2761,15 @@ def check_file_signing() -> None:
             window.monitor._device = ConnectedDevice("demo", "Test")
             # Device removal during the post-signature check must abort publication.
             missing = files.inspect_file(checksums, cancel)
-            report = SimpleNamespace(read_failed=False, socket=True, keys=(key,))
+            report = SimpleNamespace(
+                read_failed=False,
+                socket=True,
+                keys=(key,),
+                supported=(),
+                version="OpenSSH",
+                client="/usr/bin/ssh",
+                agent="0.2.0",
+            )
             with (
                 patch.object(files.agent, "SOCKET", sock),
                 patch.object(
@@ -2712,7 +2785,32 @@ def check_file_signing() -> None:
                 assert not missing.destination.exists()
             dialog.mode.setCurrentIndex(1)
             token = (1, 2)
+            other = folder / "nested" / sample.name
+            other.parent.mkdir()
+            other.write_bytes(b"nested")
+            dialog.load([sample, other])
+            wait_for_task(dialog)
+            assert dialog.table.item(0, 0).text() != dialog.table.item(1, 0).text()
+            hybrid = replace(key, algorithm=files.agent.ED)
+            report.keys = (key, hybrid)
+            report.supported = (files.agent.EC,)
             with (
+                patch.object(files.agent, "SOCKET", sock),
+                patch.object(files, "with_device", return_value=report),
+            ):
+                dialog._keys_loaded(files.signing_options("demo"))
+                assert dialog.keys.count() == 1 and dialog.keys.currentIndex() == -1
+                assert "sunduğu" in dialog.status.text()
+                report.supported = (files.agent.ED,)
+                dialog._invalidate()
+                dialog._keys_loaded(files.signing_options("demo"))
+                assert dialog.keys.currentData() == hybrid
+            report.keys = (key,)
+            report.supported = ()
+            with (
+                patch.object(
+                    files, "signing_options", return_value=(token, (key,), report)
+                ),
                 patch.object(files.agent, "SOCKET", sock),
                 patch.object(
                     files, "available_keys", return_value=(token, (key,))
@@ -2726,6 +2824,7 @@ def check_file_signing() -> None:
                     wait_for_task(dialog)
                     dialog.prepare.click()
                     wait_for_task(dialog)
+                    assert dialog.status.objectName() == "signing-warning"
                     assert dialog.keys.currentIndex() == -1
                     dialog.keys.setCurrentIndex(0)
                     dialog.approve.click()
@@ -2752,6 +2851,18 @@ def check_file_signing() -> None:
                 assert dialog.table.item(2, 2).text() == "Atlandı"
                 assert not item.destination.exists()
                 assert start.call_count == stop.call_count == 2
+                assert dialog.retry.isVisible()
+                archive.unlink()
+                dialog.retry.click()
+                wait_for_task(dialog)
+                assert dialog.status.objectName() == "signing-error"
+                assert dialog.retry.isVisible() and dialog.remaining == paths[1:]
+                archive.write_bytes(b"")
+                dialog.retry.click()
+                wait_for_task(dialog)
+                assert [d.path for d in dialog.documents] == paths[1:]
+                assert not dialog.approve.isChecked() and not dialog.action.isEnabled()
+                assert dialog.keys.count() == 0 and not dialog.retry.isVisible()
                 available.side_effect = [(token, (key,)), ((9, 9), (key,))]
                 expect("device", lambda: files.sign(item, "demo", token, key, cancel))
                 assert not item.destination.exists()

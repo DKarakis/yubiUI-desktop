@@ -170,11 +170,11 @@ Open **SSH & PQ** (⌘9) with a YubiKey connected. The page estimates candidate 
 
 ## File Signing Center
 
-Open **Page → File Signing Center** (⌘⇧S). Verification works without a connected device. Select a regular file, its detached `.sig` signature and a trusted OpenSSH public key. Use `local` for a bare `.pub` file. For a named signer, provide one line in the form `alice@example.org ssh-ed25519 BASE64` and enter the matching identity. Verify the displayed fingerprint through an independent trusted channel first. A matching signature proves that the holder of that key signed those bytes. The name is a local trust mapping.
+Open **Page → File Signing Center** (⌘⇧S). Verification works without a connected device. Drop a file and its matching `filename.sig` together in either order, or select the file alone to look for its signature in the same folder. You can also browse to a different signature. Select a trusted OpenSSH public key separately. Use `local` for a bare `.pub` file. For a named signer, provide one line in the form `alice@example.org ssh-ed25519 BASE64` and enter the matching identity. Verify the displayed fingerprint through an independent trusted channel first. A matching signature proves that the holder of that key signed those bytes. The name is a local trust mapping.
 
 To sign, choose **Sign with YubiKey** or use **SSH & PQ → Sign files**. Load one or more files and review their destinations and SHA-256 digests. Load keys from the running Homebrew yubikey-agent, check the fingerprint and approve the selection. The agent handles PIN and touch. A compatible OpenSSH installation is required for the chosen algorithm. Classical P-384 requires explicit selection.
 
-The app uses the OpenSSH `file` namespace. Each verified output goes next to its input as `filename.sig`. Any failure stops the queue. Completed files remain intact. Select just the unfinished inputs to retry. To check a signature independently with a trusted signer record, run:
+The app uses the OpenSSH `file` namespace. Each verified output goes next to its input as `filename.sig`. Any failure stops the queue. Completed files remain intact. Use **Reselect remaining files** to review failed and skipped inputs again. Reload the keys and confirm before signing. To check a signature independently with a trusted signer record, run:
 
 ```sh
 ssh-keygen -Y verify -f allowed_signers -I alice@example.org -n file -s document.pdf.sig < document.pdf

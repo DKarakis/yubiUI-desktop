@@ -92,6 +92,10 @@ A dedicated YubiKey 5C NFC with firmware 5.8.0 was provisioned with yubikey-agen
 
 On macOS, test the file signing worker with a dedicated YubiKey 5C NFC (firmware 5.8.0), a private yubikey-agent 0.2.0 socket and OpenSSH 10.6p2. This setup produced an ML-DSA-44 + Ed25519 signature on a disposable test file. After the agent stopped, independent OpenSSH verification and the app verifier both succeeded. Adding a single byte caused rejection. The test used temporary tool paths. It did not provision a production signing identity or sign release assets.
 
+A separate macOS test bundle exercised the signing dialog with the same temporary tools and a test launcher that drove the controls. A user authorized one hybrid signature. After the agent stopped and the test key was physically removed, the dialog verified the original file and rejected a one-byte modification. The normal unsigned package passed bundle and DMG checks separately. Interactive PIN cancellation, a physical touch timeout and testing the standard installed Homebrew paths remain manual checks.
+
+The smoke suite runs real hybrid verification and changed-input rejection when the selected OpenSSH advertises `ssh-mldsa44-ed25519` exactly. On other hosts it prints a skip and still exercises classical signing, verification and simulated algorithm selection.
+
 ## macOS login item validation
 
 On macOS, enabling **Open at login** in the installed v0.2.2 app registered the LaunchAgent and immediately started a second process. Quitting that process through its menu returned exit code 0. Disabling the preference removed both the plist and the registered service. A second enable reproduced the extra process.

@@ -294,7 +294,17 @@ def capture_demo(
         )
         key = PublicKey(ED, "SHA256:DemoFingerprintForPreviewOnly", "")
         if signing:
-            dialog._keys_loaded(((0, 0), (key,)))
+            dialog._keys_loaded(
+                (
+                    (0, 0),
+                    (key,),
+                    SimpleNamespace(
+                        version="OpenSSH_10.6p2",
+                        client="/opt/homebrew/bin/ssh",
+                        agent="0.2.0",
+                    ),
+                )
+            )
         else:
             dialog.trusted.setText("/Documents/trusted.pub")
             dialog._signer_loaded(Signer(key))

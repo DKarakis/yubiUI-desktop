@@ -46,6 +46,13 @@ Use an independent channel to authenticate the release key fingerprint. Document
 
 Out of scope for v0.4.0 are remote server management, Git configuration, private key import, unattended signing and implementing cryptographic primitives.
 
+## Proposed v0.5.0 milestones
+
+1. Add a local trusted signer directory. Require explicit fingerprint confirmation, support removal and key rotation, and test that a replacement key cannot inherit previous approval.
+2. Add batch verification with a separate result for each input, including absent signatures. Keep trust selection explicit. Reuse this flow for a Finder action that opens a review window without signing automatically.
+3. Prototype Git commit and tag signing in a disposable repository. Preview any proposed repository configuration, test independent verification and provide a rollback path.
+4. Pilot verification of yubiUI downloads only after maintainers establish a release identity, independent fingerprint distribution and a revocation procedure. Exercise a rotation and a modified download before enabling the workflow.
+
 ## References
 
 Use the [OpenSSH signing and verification interface](https://man.openbsd.org/ssh-keygen) and [yubikey-agent compatibility guidance](https://github.com/FiloSottile/yubikey-agent). See [the existing hardware test record](TESTING.md#ssh--pq-validation) and [release procedure](../RELEASING.md).
