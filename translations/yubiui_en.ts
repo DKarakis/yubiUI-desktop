@@ -943,42 +943,42 @@ On another Mac, you can download the reference files with &apos;ssh-keygen -K&ap
 <context>
     <name>GenerateKeyDialog</name>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="257"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="258"/>
         <source>Anahtar üret ve sertifika oluştur</source>
         <translation>Generate key and create certificate</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="267"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="268"/>
         <source>Slot:</source>
         <translation>Slot:</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="273"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="274"/>
         <source>Anahtar tipi:</source>
         <translation>Key type:</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="281"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="282"/>
         <source>PIN politikası:</source>
         <translation>PIN policy:</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="289"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="290"/>
         <source>Dokunma politikası:</source>
         <translation>Touch policy:</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="295"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="296"/>
         <source>örn. derda@example.com</source>
         <translation>e.g. derda@example.com</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="298"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="299"/>
         <source>Sertifika CN:</source>
         <translation>Certificate CN:</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="305"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="306"/>
         <source>Geçerlilik (gün):</source>
         <translation>Validity (days):</translation>
     </message>
@@ -1080,115 +1080,115 @@ On another Mac, you can download the reference files with &apos;ssh-keygen -K&ap
 <context>
     <name>MainWindow</name>
     <message>
-        <location filename="../yubiui/ui/main_window.py" line="79"/>
+        <location filename="../yubiui/ui/main_window.py" line="80"/>
         <source>yubiUI — YubiKey Yönetimi</source>
         <translation>yubiUI — YubiKey Management</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/main_window.py" line="113"/>
-        <location filename="../yubiui/ui/main_window.py" line="186"/>
-        <location filename="../yubiui/ui/main_window.py" line="320"/>
+        <location filename="../yubiui/ui/main_window.py" line="116"/>
+        <location filename="../yubiui/ui/main_window.py" line="189"/>
+        <location filename="../yubiui/ui/main_window.py" line="323"/>
         <source>yubiUI</source>
         <translation>yubiUI</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/main_window.py" line="118"/>
+        <location filename="../yubiui/ui/main_window.py" line="121"/>
         <source>YubiKey Yönetimi</source>
         <translation>YubiKey Management</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/main_window.py" line="125"/>
+        <location filename="../yubiui/ui/main_window.py" line="128"/>
         <source>BAĞLI CİHAZLAR</source>
         <translation>CONNECTED DEVICES</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/main_window.py" line="142"/>
+        <location filename="../yubiui/ui/main_window.py" line="145"/>
         <source>UYGULAMALAR</source>
         <translation>APPLICATIONS</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/main_window.py" line="154"/>
+        <location filename="../yubiui/ui/main_window.py" line="157"/>
         <source>Sürüm {0}</source>
         <translation>Version {0}</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/main_window.py" line="189"/>
+        <location filename="../yubiui/ui/main_window.py" line="192"/>
         <source>yubiUI Hakkında</source>
         <translation>About yubiUI</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/main_window.py" line="195"/>
+        <location filename="../yubiui/ui/main_window.py" line="198"/>
         <source>Üçüncü Taraf Lisansları…</source>
         <translation>Third-Party Licenses…</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/main_window.py" line="200"/>
-        <location filename="../yubiui/ui/main_window.py" line="310"/>
+        <location filename="../yubiui/ui/main_window.py" line="203"/>
+        <location filename="../yubiui/ui/main_window.py" line="313"/>
         <source>Dil</source>
         <translation>Language</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/main_window.py" line="207"/>
+        <location filename="../yubiui/ui/main_window.py" line="210"/>
         <source>Sistem varsayılanı</source>
         <translation>System default</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/main_window.py" line="223"/>
+        <location filename="../yubiui/ui/main_window.py" line="226"/>
         <source>Başlangıçta aç</source>
         <translation>Open at login</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/main_window.py" line="231"/>
+        <location filename="../yubiui/ui/main_window.py" line="234"/>
         <source>Kod kopyalanınca pencereyi gizle</source>
         <translation>Hide the window after copying a code</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/main_window.py" line="246"/>
+        <location filename="../yubiui/ui/main_window.py" line="249"/>
         <source>yubiUI&apos;den Çık</source>
         <translation>Quit yubiUI</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/main_window.py" line="254"/>
+        <location filename="../yubiui/ui/main_window.py" line="257"/>
         <source>Sayfa</source>
         <translation>Page</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/main_window.py" line="265"/>
+        <location filename="../yubiui/ui/main_window.py" line="268"/>
         <source>Cihaz</source>
         <translation>Device</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/main_window.py" line="272"/>
+        <location filename="../yubiui/ui/main_window.py" line="275"/>
         <source>Kurtarma sihirbazı…</source>
         <translation>Recovery wizard…</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/main_window.py" line="277"/>
+        <location filename="../yubiui/ui/main_window.py" line="280"/>
         <source>Hızlı TOTP…</source>
         <translation>Quick TOTP…</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/main_window.py" line="283"/>
+        <location filename="../yubiui/ui/main_window.py" line="286"/>
         <source>Sayfayı yenile</source>
         <translation>Refresh page</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/main_window.py" line="292"/>
+        <location filename="../yubiui/ui/main_window.py" line="295"/>
         <source>İşlem geçmişi…</source>
         <translation>Operation history…</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/main_window.py" line="297"/>
+        <location filename="../yubiui/ui/main_window.py" line="300"/>
         <source>Tanılama raporu dışa aktar…</source>
         <translation>Export diagnostic report…</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/main_window.py" line="311"/>
+        <location filename="../yubiui/ui/main_window.py" line="314"/>
         <source>Dil değişikliği yubiUI yeniden başlatıldığında uygulanacak.</source>
         <translation>The language change will take effect after restarting yubiUI.</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/main_window.py" line="321"/>
+        <location filename="../yubiui/ui/main_window.py" line="324"/>
         <source>yubiUI — YubiKey yönetim arayüzü
 
 OATH, PIV, OTP, FIDO2 ve OpenPGP için tek cihaz yönetimi.
@@ -1205,87 +1205,87 @@ Built with yubikit + PySide6.
 Qt/PySide6 is used as replaceable shared libraries under LGPLv3. See Third-Party Licenses for details.</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/main_window.py" line="340"/>
+        <location filename="../yubiui/ui/main_window.py" line="343"/>
         <source>Lisanslar</source>
         <translation>Licenses</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/main_window.py" line="341"/>
+        <location filename="../yubiui/ui/main_window.py" line="344"/>
         <source>Üçüncü taraf lisans dosyası bulunamadı.</source>
         <translation>The third-party license file could not be found.</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/main_window.py" line="348"/>
+        <location filename="../yubiui/ui/main_window.py" line="351"/>
         <source>Üçüncü Taraf Lisansları</source>
         <translation>Third-Party Licenses</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/main_window.py" line="364"/>
+        <location filename="../yubiui/ui/main_window.py" line="367"/>
         <source>Cihaz kimlikleri çakışıyor</source>
         <translation>Conflicting device identities</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/main_window.py" line="367"/>
+        <location filename="../yubiui/ui/main_window.py" line="370"/>
         <source>YubiKey takılı değil</source>
         <translation>No YubiKey connected</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/main_window.py" line="372"/>
-        <location filename="../yubiui/ui/main_window.py" line="377"/>
+        <location filename="../yubiui/ui/main_window.py" line="375"/>
+        <location filename="../yubiui/ui/main_window.py" line="380"/>
         <source>&lt;span style=&quot;color:{0}&quot;&gt;●&lt;/span&gt;</source>
         <translation>&lt;span style=&quot;color:{0}&quot;&gt;●&lt;/span&gt;</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/main_window.py" line="576"/>
+        <location filename="../yubiui/ui/main_window.py" line="579"/>
         <source>Aynı kimliğe sahip YubiKey’ler ayrı ayrı seçilemiyor. Bu cihazlardan yalnızca birini bağlı bırakın.</source>
         <translation>YubiKeys with the same identity cannot be selected separately. Leave only one of these devices connected.</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/main_window.py" line="381"/>
+        <location filename="../yubiui/ui/main_window.py" line="384"/>
         <source>{0} Bağlı: {1}</source>
         <translation>{0} Connected: {1}</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/main_window.py" line="410"/>
+        <location filename="../yubiui/ui/main_window.py" line="413"/>
         <source>Başlangıçta açma</source>
         <translation>Open at login</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/main_window.py" line="448"/>
-        <location filename="../yubiui/ui/main_window.py" line="473"/>
-        <location filename="../yubiui/ui/main_window.py" line="481"/>
+        <location filename="../yubiui/ui/main_window.py" line="451"/>
+        <location filename="../yubiui/ui/main_window.py" line="476"/>
+        <location filename="../yubiui/ui/main_window.py" line="484"/>
         <source>Tanılama</source>
         <translation>Diagnostics</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/main_window.py" line="459"/>
+        <location filename="../yubiui/ui/main_window.py" line="462"/>
         <source>Tanılama raporunu kaydet</source>
         <translation>Save diagnostic report</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/main_window.py" line="461"/>
+        <location filename="../yubiui/ui/main_window.py" line="464"/>
         <source>JSON (*.json)</source>
         <translation>JSON (*.json)</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/main_window.py" line="474"/>
+        <location filename="../yubiui/ui/main_window.py" line="477"/>
         <source>Rapor kaydedilemedi: {0}</source>
         <translation>Could not save report: {0}</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/main_window.py" line="482"/>
+        <location filename="../yubiui/ui/main_window.py" line="485"/>
         <source>Rapor kaydedildi:
 {0}</source>
         <translation>Report saved:
 {0}</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/main_window.py" line="527"/>
+        <location filename="../yubiui/ui/main_window.py" line="530"/>
         <source>Seri numarası okunamadığı için bu cihaza takma ad verilemiyor.</source>
         <translation>An alias cannot be set because the serial number could not be read.</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/main_window.py" line="547"/>
+        <location filename="../yubiui/ui/main_window.py" line="550"/>
         <source>{0}  ••{1}
 Bu Mac’te kullanılacak takma adı girin. Kaldırmak için boş bırakın.</source>
         <translation>{0}  ••{1}
@@ -1295,47 +1295,47 @@ Enter an alias for this Mac. Leave it blank to remove the alias.</translation>
 <context>
     <name>ManagementKeyDialog</name>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="401"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="402"/>
         <source>PIV yönetim anahtarını değiştir</source>
         <translation>Change PIV management key</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="407"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="408"/>
         <source>Yeni anahtarı güvenli bir parola yöneticisinde saklayın. Kaybederseniz PIV anahtar ve sertifika yönetimi için uygulamayı sıfırlamanız gerekir.</source>
         <translation>Store the new key in a secure password manager. If you lose it, you will need to reset the application to manage PIV keys and certificates.</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="420"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="421"/>
         <source>Yeni AES-256 anahtarı (hex):</source>
         <translation>New AES-256 key (hex):</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="426"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="427"/>
         <source>Tekrar:</source>
         <translation>Repeat:</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="430"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="431"/>
         <source>Güvenli rastgele anahtar üret</source>
         <translation>Generate a cryptographically secure random key</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="437"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="438"/>
         <source>Parola yöneticisine kopyala</source>
         <translation>Copy to password manager</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="444"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="445"/>
         <source>Anahtarı göster</source>
         <translation>Show key</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="453"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="454"/>
         <source>Yönetim işlemlerinde dokunma iste</source>
         <translation>Require touch for management operations</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="476"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="477"/>
         <source>Anahtar kopyalandı; {0} saniye sonra pano temizlenecek. Şimdi parola yöneticisine yapıştırın.</source>
         <translation>Key copied; the clipboard will be cleared in {0} seconds. Paste it into your password manager now.</translation>
     </message>
@@ -1706,7 +1706,7 @@ Enter an alias for this Mac. Leave it blank to remove the alias.</translation>
 <context>
     <name>OpenPgpPage</name>
     <message>
-        <location filename="../screenshot.py" line="179"/>
+        <location filename="../screenshot.py" line="182"/>
         <location filename="../yubiui/ui/pages/openpgp.py" line="45"/>
         <source>İmza</source>
         <translation>Signature</translation>
@@ -1727,7 +1727,7 @@ Enter an alias for this Mac. Leave it blank to remove the alias.</translation>
         <translation>None</translation>
     </message>
     <message>
-        <location filename="../screenshot.py" line="181"/>
+        <location filename="../screenshot.py" line="184"/>
         <location filename="../yubiui/ui/pages/openpgp.py" line="53"/>
         <source>Cihazda üretilmiş</source>
         <translation>Generated on device</translation>
@@ -1743,7 +1743,7 @@ Enter an alias for this Mac. Leave it blank to remove the alias.</translation>
         <translation>Off</translation>
     </message>
     <message>
-        <location filename="../screenshot.py" line="185"/>
+        <location filename="../screenshot.py" line="188"/>
         <location filename="../yubiui/ui/pages/openpgp.py" line="58"/>
         <source>Her kullanımda</source>
         <translation>Every use</translation>
@@ -2500,576 +2500,576 @@ Leave empty to generate randomly:</translation>
         <translation>9E — Card Authentication</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="530"/>
-        <location filename="../yubiui/ui/pages/piv.py" line="822"/>
-        <location filename="../yubiui/ui/pages/piv.py" line="1175"/>
-        <location filename="../yubiui/ui/pages/piv.py" line="1224"/>
-        <location filename="../yubiui/ui/pages/piv.py" line="1403"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="531"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="823"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="1176"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="1225"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="1404"/>
         <source>PIV</source>
         <translation>PIV</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="531"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="532"/>
         <source>PIN/PUK, sertifika yaşam döngüsü, CSR ve donanım anahtarları</source>
         <translation>PIN/PUK, certificate lifecycle, CSR, and hardware keys</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="537"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="538"/>
         <source>Durum</source>
         <translation>Status</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="541"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="542"/>
         <source>PIN deneme hakkı</source>
         <translation>PIN attempts remaining</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="544"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="545"/>
         <source>PUK deneme hakkı</source>
         <translation>PUK attempts remaining</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="547"/>
-        <location filename="../yubiui/ui/pages/piv.py" line="798"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="548"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="799"/>
         <source>Yönetim anahtarı</source>
         <translation>Management key</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="552"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="553"/>
         <source>Sertifikalar</source>
         <translation>Certificates</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="557"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="558"/>
         <source>Slot</source>
         <translation>Slot</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="558"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="559"/>
         <source>Sertifika konusu</source>
         <translation>Certificate subject</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="559"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="560"/>
         <source>Bitiş</source>
         <translation>Expires</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="582"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="583"/>
         <source>Anahtar üret…</source>
         <translation>Generate key…</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="587"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="588"/>
         <source>İçe aktar…</source>
         <translation>Import…</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="592"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="593"/>
         <source>Dışa aktar…</source>
         <translation>Export…</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="597"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="598"/>
         <source>Ayrıntılar…</source>
         <translation>Details…</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="604"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="605"/>
         <source>CSR oluştur…</source>
         <translation>Create CSR…</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="609"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="610"/>
         <source>Public key export…</source>
         <translation>Export public key…</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="614"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="615"/>
         <source>Slot sil (anahtar + sertifika)…</source>
         <translation>Delete slot (key + certificate)…</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="634"/>
-        <location filename="../yubiui/ui/pages/piv.py" line="1045"/>
-        <location filename="../yubiui/ui/pages/piv.py" line="1096"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="635"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="1046"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="1097"/>
         <source>SSH</source>
         <translation>SSH</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="637"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="638"/>
         <source>Anahtar cihaz üzerinde üretilir ve cihazdan ayrılmaz. SSH, PKCS#11 modülü (ykcs11, yubico-piv-agent veya OpenSC) üzerinden cihazı kullanır.</source>
         <translation>The key is generated on the device and never leaves it. SSH uses the device through a PKCS#11 module (ykcs11, yubico-piv-agent, or OpenSC).</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="647"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="648"/>
         <source>SSH anahtarı oluştur…</source>
         <translation>Create SSH key…</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="652"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="653"/>
         <source>Public key göster (seçili slot)…</source>
         <translation>Show public key (selected slot)…</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="660"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="661"/>
         <source>PIN ve yönetim</source>
         <translation>PIN and management</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="665"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="666"/>
         <source>Yönetim anahtarı (hex, opsiyonel):</source>
         <translation>Management key (hex, optional):</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="672"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="673"/>
         <source>Boş = varsayılan anahtar</source>
         <translation>Empty = default key</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="680"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="681"/>
         <source>Yenile</source>
         <translation>Refresh</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="682"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="683"/>
         <source>PIN değiştir…</source>
         <translation>Change PIN…</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="687"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="688"/>
         <source>PUK değiştir…</source>
         <translation>Change PUK…</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="692"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="693"/>
         <source>PIN kilidini aç…</source>
         <translation>Unblock PIN…</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="697"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="698"/>
         <source>Yönetim anahtarını değiştir…</source>
         <translation>Change management key…</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="702"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="703"/>
         <source>PIV sıfırla…</source>
         <translation>Reset PIV…</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="738"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="739"/>
         <source>  (varsayılan PIN — değiştirin!)</source>
         <translation>  (default PIN — change it!)</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="744"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="745"/>
         <source>  (varsayılan PUK — değiştirin!)</source>
         <translation>  (default PUK — change it!)</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="750"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="751"/>
         <source> — VARSAYILAN (değiştirmeniz önerilir)</source>
         <translation> — DEFAULT (change recommended)</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="754"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="755"/>
         <source> — özel anahtar</source>
         <translation> — custom key</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="765"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="766"/>
         <source>{0} · {1} gün</source>
         <translation>{0} · {1} days</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="772"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="773"/>
         <source>Sertifikanın süresi dolmuş</source>
         <translation>The certificate has expired</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="779"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="780"/>
         <source>Sertifika yakında sona erecek</source>
         <translation>Certificate expires soon</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="803"/>
-        <location filename="../yubiui/ui/pages/piv.py" line="1257"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="804"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="1258"/>
         <source>Geçersiz anahtar</source>
         <translation>Invalid key</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="813"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="814"/>
         <source>Seçim yok</source>
         <translation>Nothing selected</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="814"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="815"/>
         <source>Önce tablodan bir slot seçin.</source>
         <translation>Select a slot in the table first.</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="832"/>
-        <location filename="../yubiui/ui/pages/piv.py" line="841"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="833"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="842"/>
         <source>PIN değiştir</source>
         <translation>Change PIN</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="833"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="834"/>
         <source>Mevcut PIN:</source>
         <translation>Current PIN:</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="842"/>
-        <location filename="../yubiui/ui/pages/piv.py" line="904"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="843"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="905"/>
         <source>Yeni PIN (6-8 hane):</source>
         <translation>New PIN (6-8 digits):</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="856"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="857"/>
         <source>PIN güncellendi.</source>
         <translation>PIN updated.</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="857"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="858"/>
         <source>PIV PIN değiştir</source>
         <translation>Change PIV PIN</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="863"/>
-        <location filename="../yubiui/ui/pages/piv.py" line="872"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="864"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="873"/>
         <source>PUK değiştir</source>
         <translation>Change PUK</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="864"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="865"/>
         <source>Mevcut PUK:</source>
         <translation>Current PUK:</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="873"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="874"/>
         <source>Yeni PUK (6-8 hane):</source>
         <translation>New PUK (6-8 digits):</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="887"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="888"/>
         <source>PUK güncellendi.</source>
         <translation>PUK updated.</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="888"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="889"/>
         <source>PIV PUK değiştir</source>
         <translation>Change PIV PUK</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="894"/>
-        <location filename="../yubiui/ui/pages/piv.py" line="903"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="895"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="904"/>
         <source>PIN kilidini aç</source>
         <translation>Unblock PIN</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="895"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="896"/>
         <source>PUK:</source>
         <translation>PUK:</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="919"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="920"/>
         <source>PIN kilidi açıldı ve güncellendi.</source>
         <translation>PIN unblocked and updated.</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="923"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="924"/>
         <source>PIV PIN kilidini aç</source>
         <translation>Unblock PIV PIN</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="938"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="939"/>
         <source>Seçilen slot dolu. Önce tablodan seçip &apos;Slot sil (anahtar + sertifika)…&apos; ile temizleyin.</source>
         <translation>The selected slot is occupied. Select it in the table and clear it with &apos;Delete slot (key + certificate)…&apos; first.</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="968"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="969"/>
         <source>PIV işlemi tamamlanamadı; otomatik temizlik de başarısız oldu. Slot, bu işlemde üretilen anahtar/sertifika artıklarını içerebilir. Slotu kontrol edin: {0}</source>
         <translation>The PIV operation could not be completed, and automatic cleanup also failed. The slot may contain key/certificate remnants from this operation. Check the slot: {0}</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="974"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="975"/>
         <source>PIV sertifikası oluşturulamadı veya yüklenemedi; bu işlemde üretilen anahtar ve varsa sertifika temizlendi.</source>
         <translation>The PIV certificate could not be created or installed; the key generated by this operation and any certificate were cleaned up.</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="994"/>
-        <location filename="../yubiui/ui/pages/piv.py" line="1022"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="995"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="1023"/>
         <source>Eksik bilgi</source>
         <translation>Missing information</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="995"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="996"/>
         <source>Sertifika için bir CN girin.</source>
         <translation>Enter a CN for the certificate.</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="1002"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="1003"/>
         <source>Anahtar üretildi ve sertifika yüklendi.</source>
         <translation>The key was generated and the certificate was installed.</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="1006"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="1007"/>
         <source>PIV {0} anahtarı ve sertifikası üret</source>
         <translation>Generate PIV {0} key and certificate</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="1023"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="1024"/>
         <source>Public key için bir yorum (comment) girin.</source>
         <translation>Enter a comment for the public key.</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="1031"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="1032"/>
         <source>Geçersiz yorum</source>
         <translation>Invalid comment</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="1032"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="1033"/>
         <source>SSH yorumu satır sonu içeremez.</source>
         <translation>The SSH comment cannot contain a newline.</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="1046"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="1047"/>
         <source>Anahtar üretildi ancak OpenSSH formatına çevrilemedi: {0}</source>
         <translation>The key was generated but could not be converted to OpenSSH format: {0}</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="1059"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="1060"/>
         <source>PIV {0} SSH anahtarı üret</source>
         <translation>Generate PIV {0} SSH key</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="1077"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="1078"/>
         <source>{0} slotunda anahtar yok.</source>
         <translation>There is no key in slot {0}.</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="1084"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="1085"/>
         <source>{0} slotundan public key okunamadı.</source>
         <translation>The public key could not be read from slot {0}.</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="1097"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="1098"/>
         <source>Bu anahtar tipi OpenSSH formatına çevrilemedi: {0}</source>
         <translation>This key type could not be converted to OpenSSH format: {0}</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="1126"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="1127"/>
         <source>CSR oluştur</source>
         <translation>Create CSR</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="1127"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="1128"/>
         <source>Common Name (CN):</source>
         <translation>Common Name (CN):</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="1134"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="1135"/>
         <source>CSR imzalama</source>
         <translation>CSR signing</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="1135"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="1136"/>
         <source>PIV PIN:</source>
         <translation>PIV PIN:</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="1157"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="1158"/>
         <source>CSR kaydet</source>
         <translation>Save CSR</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="1159"/>
-        <location filename="../yubiui/ui/pages/piv.py" line="1205"/>
-        <location filename="../yubiui/ui/pages/piv.py" line="1387"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="1160"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="1206"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="1388"/>
         <source>PEM (*.pem)</source>
         <translation>PEM (*.pem)</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="1169"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="1170"/>
         <source>CSR kaydedilemedi</source>
         <translation>Could not save CSR</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="1176"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="1177"/>
         <source>{0} için CSR kaydedildi:
 {1}</source>
         <translation>CSR saved for {0}:
 {1}</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="1184"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="1185"/>
         <source>PIV {0} CSR oluştur</source>
         <translation>Create PIV {0} CSR</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="1203"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="1204"/>
         <source>Public key kaydet</source>
         <translation>Save public key</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="1218"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="1219"/>
         <source>Public key kaydedilemedi</source>
         <translation>Could not save public key</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="1225"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="1226"/>
         <source>{0} public key&apos;i kaydedildi:
 {1}</source>
         <translation>Public key saved for {0}:
 {1}</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="1242"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="1243"/>
         <source>Anahtarlar eşleşmiyor</source>
         <translation>The keys do not match</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="1243"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="1244"/>
         <source>Yeni yönetim anahtarını iki kez aynı girin.</source>
         <translation>Enter the same new management key twice.</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="1252"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="1253"/>
         <source>Yeni yönetim anahtarı</source>
         <translation>New management key</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="1263"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="1264"/>
         <source>Yönetim anahtarını değiştir</source>
         <translation>Change management key</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="1264"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="1265"/>
         <source>Yeni anahtarı güvenli bir yere kaydettiğinizi onaylıyor musunuz?</source>
         <translation>Confirm that you have saved the new key in a secure location.</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="1282"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="1283"/>
         <source>Yönetim anahtarı değiştirildi. Yeni anahtarı güvenli saklayın.</source>
         <translation>Management key changed. Store the new key securely.</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="1287"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="1288"/>
         <source>PIV yönetim anahtarını değiştir</source>
         <translation>Change PIV management key</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="1302"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="1303"/>
         <source>Sertifika seç</source>
         <translation>Select certificate</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="1304"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="1305"/>
         <source>Sertifika (*.pem *.crt *.cer *.der);;Tüm dosyalar (*)</source>
         <translation>Certificates (*.pem *.crt *.cer *.der);;All files (*)</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="1315"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="1316"/>
         <source>Sertifika dosyası 1 MiB sınırını aşıyor.</source>
         <translation>The certificate file exceeds the 1 MiB limit.</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="1326"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="1327"/>
         <source>Sertifika okunamadı</source>
         <translation>Could not read certificate</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="1338"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="1339"/>
         <source>{0} slotunda sertifikayla eşleştirilecek bir anahtar yok.</source>
         <translation>Slot {0} has no key that can be matched with the certificate.</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="1350"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="1351"/>
         <source>Sertifikanın public key&apos;i seçilen donanım anahtarıyla eşleşmiyor.</source>
         <translation>The certificate&apos;s public key does not match the selected hardware key.</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="1362"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="1363"/>
         <source>Sertifika {0} slotuna yüklendi.</source>
         <translation>The certificate was installed in slot {0}.</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="1366"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="1367"/>
         <source>PIV {0} sertifikası içe aktar</source>
         <translation>Import PIV {0} certificate</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="1385"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="1386"/>
         <source>Sertifikayı kaydet</source>
         <translation>Save certificate</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="1397"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="1398"/>
         <source>Kaydedilemedi</source>
         <translation>Could not save</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="1404"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="1405"/>
         <source>Sertifika kaydedildi: {0}</source>
         <translation>Certificate saved: {0}</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="1414"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="1415"/>
         <source>{0} slotunda sertifika yok.</source>
         <translation>There is no certificate in slot {0}.</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="1425"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="1426"/>
         <source>Cihaz durumu yenilenmeli</source>
         <translation>Device state must be refreshed</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="1426"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="1427"/>
         <source>Güncel slot listesi okunmadan silme işlemi yapılamaz. Sayfayı yenileyin.</source>
         <translation>Cannot delete before reading the current slot list. Refresh the page.</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="1441"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="1442"/>
         <source>Slot temizle</source>
         <translation>Clear slot</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="1442"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="1443"/>
         <source>{0} slotundaki sertifika VE anahtar silinsin mi? Bu işlem geri alınamaz.</source>
         <translation>Delete BOTH the certificate and key in slot {0}? This cannot be undone.</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="1456"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="1457"/>
         <source>Slot temizlendi (sertifika + anahtar).</source>
         <translation>Slot cleared (certificate + key).</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="1460"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="1461"/>
         <source>PIV {0} slotunu temizle</source>
         <translation>Clear PIV {0} slot</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="1468"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="1469"/>
         <source>PIV sıfırlama</source>
         <translation>PIV reset</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="1469"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="1470"/>
         <source>TÜM PIV verileri (anahtarlar, sertifikalar, PIN/PUK) silinecek ve varsayılanlara dönülecek. Bu işlem geri alınamaz.</source>
         <translation>ALL PIV data (keys, certificates, and PIN/PUK) will be deleted and reset to defaults. This cannot be undone.</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="1473"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="1474"/>
         <source>SIFIRLA</source>
         <translation>RESET</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="1485"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="1486"/>
         <source>PIV uygulaması sıfırlandı.</source>
         <translation>The PIV application was reset.</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="1487"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="1488"/>
         <source>PIV uygulamasını sıfırla</source>
         <translation>Reset PIV application</translation>
     </message>
@@ -3341,7 +3341,7 @@ Information is held only in memory.</translation>
         <translation>Different physical devices must be selected for daily use and backup.</translation>
     </message>
     <message>
-        <location filename="../smoke_test.py" line="2326"/>
+        <location filename="../smoke_test.py" line="2328"/>
         <location filename="../yubiui/core/recovery.py" line="124"/>
         <source>KURTARMA PLANI</source>
         <translation>RECOVERY PLAN</translation>
@@ -3578,13 +3578,13 @@ Information is held only in memory.</translation>
         <translation>Set a custom management key for key and certificate administration.</translation>
     </message>
     <message>
-        <location filename="../screenshot.py" line="60"/>
+        <location filename="../screenshot.py" line="63"/>
         <location filename="../yubiui/core/audit.py" line="74"/>
         <source>PIV yönetim anahtarı özel</source>
         <translation>Custom PIV management key</translation>
     </message>
     <message>
-        <location filename="../screenshot.py" line="63"/>
+        <location filename="../screenshot.py" line="66"/>
         <location filename="../yubiui/core/audit.py" line="77"/>
         <source>Varsayılan yönetim anahtarı kullanılmıyor.</source>
         <translation>The default management key is not in use.</translation>
@@ -3620,13 +3620,13 @@ Information is held only in memory.</translation>
         <translation>PIV could not be audited</translation>
     </message>
     <message>
-        <location filename="../screenshot.py" line="70"/>
+        <location filename="../screenshot.py" line="73"/>
         <location filename="../yubiui/core/audit.py" line="137"/>
         <source>FIDO2 PIN ayarlı</source>
         <translation>FIDO2 PIN is set</translation>
     </message>
     <message>
-        <location filename="../screenshot.py" line="73"/>
+        <location filename="../screenshot.py" line="76"/>
         <location filename="../yubiui/core/audit.py" line="138"/>
         <source>Passkey yönetimi PIN ile korunuyor.</source>
         <translation>Passkey management is protected by a PIN.</translation>
@@ -3703,13 +3703,13 @@ Information is held only in memory.</translation>
         <translation>Authenticator accounts are protected by an access password.</translation>
     </message>
     <message>
-        <location filename="../screenshot.py" line="80"/>
+        <location filename="../screenshot.py" line="83"/>
         <location filename="../yubiui/core/audit.py" line="229"/>
         <source>OATH erişim parolası yok</source>
         <translation>No OATH access password</translation>
     </message>
     <message>
-        <location filename="../screenshot.py" line="83"/>
+        <location filename="../screenshot.py" line="86"/>
         <location filename="../yubiui/core/audit.py" line="232"/>
         <source>Hesap listesine erişimi sınırlamak için parola ayarlanabilir.</source>
         <translation>You can set a password to restrict access to the account list.</translation>
@@ -3847,39 +3847,240 @@ The audit does not attempt a PIN or change device configuration.</translation>
     </message>
 </context>
 <context>
+    <name>SshAgentPage</name>
+    <message>
+        <location filename="../yubiui/ui/pages/ssh_agent.py" line="35"/>
+        <source>SSH &amp; PQ</source>
+        <translation>SSH &amp; PQ</translation>
+    </message>
+    <message>
+        <location filename="../yubiui/ui/pages/ssh_agent.py" line="36"/>
+        <source>Kuantum sonrası SSH • YubiKey ve OpenSSH uyumluluğu</source>
+        <translation>Post-quantum SSH • YubiKey and OpenSSH compatibility</translation>
+    </message>
+    <message>
+        <location filename="../yubiui/ui/pages/ssh_agent.py" line="85"/>
+        <source>Uyumluluk</source>
+        <translation>Compatibility</translation>
+    </message>
+    <message>
+        <location filename="../yubiui/ui/pages/ssh_agent.py" line="90"/>
+        <source>Adaylar donanım tahminidir. İstemci ve sunucu aynı algoritmayı desteklemeli.</source>
+        <translation>Candidates are estimated from hardware. Both client and server must support the same algorithm.</translation>
+    </message>
+    <message>
+        <location filename="../yubiui/ui/pages/ssh_agent.py" line="97"/>
+        <source>Kur / güncelle</source>
+        <translation>Install / upgrade</translation>
+    </message>
+    <message>
+        <location filename="../yubiui/ui/pages/ssh_agent.py" line="98"/>
+        <source>Başlat</source>
+        <translation>Start</translation>
+    </message>
+    <message>
+        <location filename="../yubiui/ui/pages/ssh_agent.py" line="99"/>
+        <source>Durdur</source>
+        <translation>Stop</translation>
+    </message>
+    <message>
+        <location filename="../yubiui/ui/pages/ssh_agent.py" line="100"/>
+        <source>Yenile</source>
+        <translation>Refresh</translation>
+    </message>
+    <message>
+        <location filename="../yubiui/ui/pages/ssh_agent.py" line="104"/>
+        <source>Anahtar kurulumunu hazırla…</source>
+        <translation>Prepare key setup…</translation>
+    </message>
+    <message>
+        <location filename="../yubiui/ui/pages/ssh_agent.py" line="105"/>
+        <source>Soket komutunu kopyala</source>
+        <translation>Copy socket command</translation>
+    </message>
+    <message>
+        <location filename="../yubiui/ui/pages/ssh_agent.py" line="107"/>
+        <source>Seçili cihazın açık anahtarları</source>
+        <translation>Public keys for the selected device</translation>
+    </message>
+    <message>
+        <location filename="../yubiui/ui/pages/ssh_agent.py" line="116"/>
+        <source>Anahtarları listele</source>
+        <translation>List keys</translation>
+    </message>
+    <message>
+        <location filename="../yubiui/ui/pages/ssh_agent.py" line="117"/>
+        <location filename="../yubiui/ui/pages/ssh_agent.py" line="301"/>
+        <source>Görüntüle ve kaydet…</source>
+        <translation>View and save…</translation>
+    </message>
+    <message>
+        <location filename="../yubiui/ui/pages/ssh_agent.py" line="119"/>
+        <location filename="../yubiui/ui/pages/ssh_agent.py" line="268"/>
+        <source>Sunucuya geçiş</source>
+        <translation>Server migration</translation>
+    </message>
+    <message>
+        <location filename="../yubiui/ui/pages/ssh_agent.py" line="123"/>
+        <source>Mevcut oturumu açık tutun. Yeni anahtarı ayrı bir oturumda doğrulayın.</source>
+        <translation>Keep the current session open. Verify the new key in a separate session.</translation>
+    </message>
+    <message>
+        <location filename="../yubiui/ui/pages/ssh_agent.py" line="127"/>
+        <source>Geçiş sihirbazı…</source>
+        <translation>Migration wizard…</translation>
+    </message>
+    <message>
+        <location filename="../yubiui/ui/pages/ssh_agent.py" line="159"/>
+        <source>Homebrew çalışıyor…</source>
+        <translation>Running Homebrew…</translation>
+    </message>
+    <message>
+        <location filename="../yubiui/ui/pages/ssh_agent.py" line="162"/>
+        <source>Soket bulundu</source>
+        <translation>Socket found</translation>
+    </message>
+    <message>
+        <location filename="../yubiui/ui/pages/ssh_agent.py" line="162"/>
+        <source>Soket bulunamadı</source>
+        <translation>Socket not found</translation>
+    </message>
+    <message>
+        <location filename="../yubiui/ui/pages/ssh_agent.py" line="164"/>
+        <source>Kurulu değil</source>
+        <translation>Not installed</translation>
+    </message>
+    <message>
+        <location filename="../yubiui/ui/pages/ssh_agent.py" line="184"/>
+        <source>Saptanamadı</source>
+        <translation>Undetected</translation>
+    </message>
+    <message>
+        <location filename="../yubiui/ui/pages/ssh_agent.py" line="187"/>
+        <source>USB üzerinden PIV kapalı veya desteklenmiyor</source>
+        <translation>PIV over USB is disabled or unsupported</translation>
+    </message>
+    <message>
+        <location filename="../yubiui/ui/pages/ssh_agent.py" line="189"/>
+        <source>Firmware {0} · Adaylar: {1}
+{2} ({3}) · Hibrit SSH: {4}</source>
+        <translation>Firmware {0} · Candidates: {1}
+{2} ({3}) · Hybrid SSH: {4}</translation>
+    </message>
+    <message>
+        <location filename="../yubiui/ui/pages/ssh_agent.py" line="203"/>
+        <source>Liste alınamadı. Servisi, cihazı ve ssh-add sürümünü kontrol edin.</source>
+        <translation>Could not list keys. Check the service, device and ssh-add version.</translation>
+    </message>
+    <message>
+        <location filename="../yubiui/ui/pages/ssh_agent.py" line="208"/>
+        <source>Seçili cihazla eşleşen açık anahtar bulunamadı.</source>
+        <translation>No public key matched the selected device.</translation>
+    </message>
+    <message>
+        <location filename="../yubiui/ui/pages/ssh_agent.py" line="213"/>
+        <source>Yalnızca ssh-add aracının tanıdığı anahtarlar gösterilir. Parmak izini doğrulayın.</source>
+        <translation>Only keys recognized by ssh-add are shown. Verify the fingerprint.</translation>
+    </message>
+    <message>
+        <location filename="../yubiui/ui/pages/ssh_agent.py" line="224"/>
+        <source>Komut kopyalandı. Terminal’de inceleyip çalıştırın, ardından sayfayı yenileyin.
+{0}</source>
+        <translation>Command copied. Review and run it in Terminal, then refresh this page.
+{0}</translation>
+    </message>
+    <message>
+        <location filename="../yubiui/ui/pages/ssh_agent.py" line="238"/>
+        <source>Komut seçili cihaza bağlı değildir. Çalıştırmadan hemen önce yalnızca hedef YubiKey’in takılı olduğunu yeniden doğrulayın. Önce PIV yuvalarını ve yedek erişimi kontrol edin. Kurulum PIV anahtarları oluşturabilir, PIN, PUK ve yönetim anahtarını değiştirebilir. Komutu çalıştırmadan önce yubiUI’ı ve diğer kart uygulamalarını kapatın. PIN’i yalnızca Terminal’de girin. Kurulum komutu kopyalansın mı?</source>
+        <translation>The command is independent of the selection. Immediately before running it, verify again that only the intended YubiKey is connected. Check PIV slots and backup access first. Setup can generate PIV keys and change the PIN, PUK and management key. Quit yubiUI and other smart-card apps before running the command. Enter the PIN only in Terminal. Copy the setup command?</translation>
+    </message>
+    <message>
+        <location filename="../yubiui/ui/pages/ssh_agent.py" line="254"/>
+        <source>Yalnızca seri numarası okunabilen hedef YubiKey takılı olmalı.</source>
+        <translation>Connect only the intended YubiKey. Its serial number must be readable.</translation>
+    </message>
+    <message>
+        <location filename="../yubiui/ui/pages/ssh_agent.py" line="273"/>
+        <source>Yedek erişim</source>
+        <translation>Backup access</translation>
+    </message>
+    <message>
+        <location filename="../yubiui/ui/pages/ssh_agent.py" line="275"/>
+        <source>Mevcut oturumu açık tutun. Yedek giriş yöntemini ayrı bir oturumda deneyin.</source>
+        <translation>Keep the existing session open. Test a backup login method in a separate session.</translation>
+    </message>
+    <message>
+        <location filename="../yubiui/ui/pages/ssh_agent.py" line="279"/>
+        <source>Açık anahtarı ekleyin</source>
+        <translation>Add the public key</translation>
+    </message>
+    <message>
+        <location filename="../yubiui/ui/pages/ssh_agent.py" line="281"/>
+        <source>Parmak izini doğrulayın. Sunucudaki authorized_keys dosyasına yalnızca desteklenen en güçlü anahtarı ekleyin.</source>
+        <translation>Verify the fingerprint. Add only the strongest supported key to authorized_keys on the server.</translation>
+    </message>
+    <message>
+        <location filename="../yubiui/ui/pages/ssh_agent.py" line="285"/>
+        <source>Girişi doğrulayın</source>
+        <translation>Verify login</translation>
+    </message>
+    <message>
+        <location filename="../yubiui/ui/pages/ssh_agent.py" line="287"/>
+        <source>Yeni bir oturumda bu parmak iziyle giriş yapıldığını doğrulayın. Eski kaydı ancak başarılı testten sonra kaldırın.</source>
+        <translation>Confirm that a new session used this fingerprint. Remove the old entry only after a successful test.</translation>
+    </message>
+    <message>
+        <location filename="../yubiui/ui/pages/ssh_agent.py" line="304"/>
+        <source>Bu adımı tamamladım</source>
+        <translation>I completed this step</translation>
+    </message>
+    <message>
+        <location filename="../yubiui/ui/pages/ssh_agent.py" line="314"/>
+        <source>Bu komut kullanıcı hesabının tamamını ve oturum açılışında otomatik başlatmayı etkiler. Devam edilsin mi?
+{0}</source>
+        <translation>This command affects your entire user account and automatic startup at login. Continue?
+{0}</translation>
+    </message>
+    <message>
+        <location filename="../yubiui/ui/pages/ssh_agent.py" line="349"/>
+        <source>Homebrew işlemi başarısız. Terminal’de brew services info yubikey-agent ile kontrol edin.</source>
+        <translation>Homebrew failed. Check brew services info yubikey-agent in Terminal.</translation>
+    </message>
+</context>
+<context>
     <name>SshKeyDialog</name>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="332"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="333"/>
         <source>SSH anahtarı oluştur</source>
         <translation>Create SSH key</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="340"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="341"/>
         <source>Slot:</source>
         <translation>Slot:</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="346"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="347"/>
         <source>Anahtar tipi:</source>
         <translation>Key type:</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="353"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="354"/>
         <source>PIN politikası:</source>
         <translation>PIN policy:</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="361"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="362"/>
         <source>Dokunma politikası:</source>
         <translation>Touch policy:</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="367"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="368"/>
         <source>Yorum (comment):</source>
         <translation>Comment:</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="374"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="375"/>
         <source>Sertifika geçerliliği (gün):</source>
         <translation>Certificate validity (days):</translation>
     </message>
@@ -4170,8 +4371,8 @@ Type &quot;{1}&quot; to confirm:</translation>
     </message>
     <message>
         <location filename="../yubiui/ui/pages/piv.py" line="199"/>
-        <source>Bu satırı sunucudaki ~/.ssh/authorized_keys dosyasına ekleyin. Özel anahtar cihazda kalır; SSH bağlantısında kart PIN&apos;i istenir.</source>
-        <translation>Add this line to ~/.ssh/authorized_keys on the server. The private key stays on the device; SSH will ask for the card PIN.</translation>
+        <source>Parmak izini doğruladıktan sonra bu satırı sunucudaki ~/.ssh/authorized_keys dosyasına ekleyin.</source>
+        <translation>After verifying the fingerprint, add this line to ~/.ssh/authorized_keys on the server.</translation>
     </message>
     <message>
         <location filename="../yubiui/ui/pages/piv.py" line="209"/>
@@ -4219,19 +4420,19 @@ Type &quot;{1}&quot; to confirm:</translation>
         <translation>Public key saved: {0}</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="494"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="495"/>
         <source>{0} · kritik={1}
 {2}</source>
         <translation>{0} · critical={1}
 {2}</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="498"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="499"/>
         <source>Uzantı yok</source>
         <translation>No extensions</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="499"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="500"/>
         <source>Slot: {0}
 Konu: {1}
 Yayıncı: {2}
@@ -4262,7 +4463,7 @@ Extensions:
 {11}</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/pages/piv.py" line="517"/>
+        <location filename="../yubiui/ui/pages/piv.py" line="518"/>
         <source>Sertifika ayrıntıları</source>
         <translation>Certificate details</translation>
     </message>

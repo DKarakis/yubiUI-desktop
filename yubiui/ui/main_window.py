@@ -54,6 +54,7 @@ from .pages.openpgp import OpenPgpPage
 from .pages.otp import OtpPage
 from .pages.piv import PivPage
 from .pages.security import SecurityPage
+from .pages.ssh_agent import SshAgentPage
 from .quick_totp import QuickTotpDialog
 from .recovery import RecoveryWizard
 from .theme import current_theme
@@ -93,6 +94,7 @@ class MainWindow(QMainWindow):
         self.dashboard = DashboardPage()
         security_page = SecurityPage()
         security_page.navigateRequested.connect(self._open_page)
+        self.ssh_agent = SshAgentPage()
         self.pages: list[BasePage] = [
             self.dashboard,
             security_page,
@@ -102,6 +104,7 @@ class MainWindow(QMainWindow):
             FidoPage(),
             OpenPgpPage(),
             AdvancedPage(),
+            self.ssh_agent,
         ]
 
         sidebar_container = QWidget()
@@ -498,7 +501,7 @@ class MainWindow(QMainWindow):
         self.monitor.stop()
         self.menu_bar.shutdown()
         clear_pending()
-        worker.shutdown(on_complete=on_complete)
+        self.ssh_agent.shutdown(lambda: worker.shutdown(on_complete=on_complete))
 
     def _alias(self, device: ConnectedDevice) -> str:
         if not device.suffix:

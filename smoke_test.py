@@ -181,17 +181,18 @@ def check_demo_screenshots() -> None:
         assert [path.name for path in paths] == [
             "yubiui-overview-light-en.png",
             "yubiui-authenticator-light-en.png",
+            "yubiui-ssh-agent-light-en.png",
         ]
         with patch.dict(os.environ, {"YUBIUI_LANGUAGE": "tr", "YUBIUI_THEME": "dark"}):
             paths += capture_demo(root, "tr", "dark")
-        assert paths[-1].name == "yubiui-authenticator-dark-tr.png"
-        assert len(paths) == 4
+        assert paths[-1].name == "yubiui-ssh-agent-dark-tr.png"
+        assert len(paths) == 6
         for path in paths:
             assert path.stat().st_size > 10_000
             image = QImage(str(path))
             assert not image.isNull()
             assert image.width() == 980
-            assert image.height() == 640
+            assert image.height() == (740 if "ssh-agent" in path.name else 640)
     install_translators(app, "tr")
     print("Sanitized demo screenshots without device I/O: OK")
 
@@ -2182,6 +2183,7 @@ def check_english_ui() -> None:
             "FIDO2",
             "OpenPGP",
             "Advanced",
+            "SSH & PQ",
         ]
         assert [page.title for page in window.pages] == expected
         assert [
@@ -2332,11 +2334,192 @@ def check_english_ui() -> None:
     print("English catalog, runtime UI, dynamic messages, and language settings: OK")
 
 
+def check_ssh_agent() -> None:
+    import base64
+    import hashlib
+    import socket
+    from unittest.mock import patch
+
+    from PySide6.QtCore import QCoreApplication, QEvent, QTimer
+    from PySide6.QtWidgets import QPlainTextEdit
+    from yubikit.core import TRANSPORT
+    from yubikit.management import CAPABILITY
+
+    from yubiui.core import ssh_agent as agent
+    from yubiui.ui.pages import ssh_agent as ui
+
+    assert agent.candidates("5.6.9", True) == (agent.EC,)
+    assert agent.candidates("5.7.0", True) == (agent.EC, agent.ED)
+    assert agent.candidates("6.0.0", True) == (agent.ED,)
+    assert not agent.candidates("unknown", True)
+    assert not agent.candidates("5.8.0", False)
+    assert not agent.supports_setup("0.1.6")
+    assert not agent.supports_setup("?")
+    assert agent.supports_setup("0.2.0_1")
+
+    blob = b"\0\0\0\x0bssh-ed25519\0\0\0\x20" + bytes(range(32))
+    line = "ssh-ed25519 " + base64.b64encode(blob).decode()
+    comment = "YubiKey #1234 PIV Slot 9a"
+    output = "\n".join(
+        [
+            line + " " + comment,
+            line + " YubiKey #12345 PIV Slot 9a",
+            "ssh-ed25519 !!! " + comment,
+            line + " other",
+        ]
+    )
+    keys = agent.selected_keys(output, 1234)
+    assert len(keys) == 1 and keys[0].line == line
+    assert keys[0].fingerprint == "SHA256:" + base64.b64encode(
+        hashlib.sha256(blob).digest()
+    ).decode().rstrip("=")
+    assert not agent.selected_keys(output, None)
+    assert not agent.selected_keys(output, 123)
+    mixed = [output]
+    for name in (agent.ED, agent.EC):
+        payload = len(name).to_bytes(4) + name.encode() + bytes(32)
+        mixed.append(f"{name} {base64.b64encode(payload).decode()} {comment}")
+    assert [k.algorithm for k in agent.selected_keys("\n".join(mixed), 1234)] == [
+        agent.EC,
+        agent.ED,
+        "ssh-ed25519",
+    ]
+
+    config = SimpleNamespace(enabled_capabilities={TRANSPORT.USB: CAPABILITY.PIV})
+    device = SimpleNamespace(
+        info=SimpleNamespace(version_name="5.8.0", config=config, serial=1234)
+    )
+    with (
+        tempfile.TemporaryDirectory() as directory,
+        socket.socket(socket.AF_UNIX) as sock,
+    ):
+        path = Path(directory) / "agent"
+        sock.bind(str(path))
+        with (
+            patch.object(agent, "SOCKET", path),
+            patch.object(agent, "agent_version", return_value="0.2.0"),
+            patch.object(agent, "run_probe") as probe,
+        ):
+            version = (0, "OpenSSH_10.5, LibreSSL")
+            names = (0, agent.ED + "@openssh.com")
+            probe.side_effect = [
+                version,
+                names,
+                version,
+                (0, agent.ED),
+                (0, output),
+                version,
+                names,
+                (-1, ""),
+                version,
+                names,
+                (1, "The agent has no identities.\n"),
+                version,
+                names,
+                (1, ""),
+            ]
+            assert not agent.inspect_agent(device).supported
+            assert probe.call_count == 2
+            report = agent.inspect_agent(device, list_keys=True)
+            assert report.keys == keys and report.supported == (agent.ED,)
+            assert probe.call_args.kwargs == {"SSH_AUTH_SOCK": str(path)}
+            assert probe.call_args.args[-1] == "-L"
+            assert agent.inspect_agent(device, list_keys=True).read_failed
+            empty = agent.inspect_agent(device, list_keys=True)
+            assert empty.keys == () and not empty.read_failed
+            assert agent.inspect_agent(device, list_keys=True).read_failed
+    with patch.object(agent, "list_all_devices", return_value=[device]) as scan:
+        assert agent.only_selected(device)
+        scan.return_value = [device, device]
+        assert not agent.only_selected(device)
+        scan.return_value = []
+        assert not agent.only_selected(device)
+    with (
+        patch.object(agent, "socket_identity", side_effect=[(1, 2), (1, 3)]),
+        patch.object(agent, "run_probe", side_effect=[version, names, (0, output)]),
+    ):
+        changed = agent.inspect_agent(device, list_keys=True)
+        assert changed.keys is None and changed.read_failed and not changed.socket
+    with patch.object(
+        agent.subprocess, "run", return_value=SimpleNamespace(returncode=0, stdout="")
+    ) as run:
+        agent.run_probe("/usr/bin/ssh", "-V")
+        assert set(run.call_args.kwargs["env"]) == {"PATH", "LC_ALL"}
+    page = ui.SshAgentPage()
+    page.set_device(ConnectedDevice("one", "Demo"))
+    page._show(report)
+    assert page.setup.isEnabled() and page.export.isEnabled()
+    assert page.keys.currentData() == keys[0]
+    with (
+        patch.object(ui, "confirm", return_value=False),
+        patch.object(page, "_copy") as copy,
+        patch.object(page.process, "start") as start,
+    ):
+        page.setup.click()
+        page.start.click()
+        copy.assert_not_called()
+        start.assert_not_called()
+
+    def inspect_wizard(wizard):
+        assert len(wizard.pageIds()) == 3
+        wizard.restart()
+        assert not wizard.currentPage().isComplete()
+        wizard.currentPage().findChild(ui.QCheckBox).click()
+        assert wizard.currentPage().isComplete()
+        wizard.next()
+        assert not wizard.currentPage().isComplete()
+        return 0
+
+    with patch.object(ui.QWizard, "exec", inspect_wizard):
+        page._migrate()
+    with (
+        patch.object(ui, "confirm", return_value=True),
+        patch.object(page.process, "start") as start,
+    ):
+        page.start.click()
+        start.assert_called_once_with(
+            str(agent.BREW), ["services", "start", "yubikey-agent"]
+        )
+        assert page.tracked_operation_pending and not page.setup.isEnabled()
+        with patch.object(page, "refresh"):
+            page._finished(0, ui.QProcess.ExitStatus.NormalExit)
+        assert not page.tracked_operation_pending
+    page._show(report)
+    for _ in range(3):
+        QTimer.singleShot(0, lambda: QApplication.activeModalWidget().reject())
+        page._export()
+    QTimer.singleShot(0, lambda: page.set_device(ConnectedDevice("two", "Demo")))
+    page._export()
+    QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+    assert not page.findChildren(QPlainTextEdit)
+    assert not page.keys.count() and not page.export.isEnabled()
+    assert not page.setup.isEnabled() and page.report is None
+    page.close()
+    with patch("yubiui.ui.main_window.DeviceMonitor.start"):
+        window = MainWindow()
+    service = window.ssh_agent
+    service.tracked_operation_pending = True
+    completed = []
+    with (
+        patch.object(service, "refresh") as refresh,
+        patch.object(ui, "error_box") as error,
+    ):
+        window.shutdown(completed.append)
+        assert not completed
+        service._finished(-1, ui.QProcess.ExitStatus.CrashExit)
+        assert completed == [True]
+        refresh.assert_not_called()
+        error.assert_not_called()
+    window.close()
+    print("SSH agent compatibility, socket isolation, selection and cancellation: OK")
+
+
 def main() -> int:
     check_config_constructors()
 
     app = QApplication(sys.argv)
     check_english_ui()
+    check_ssh_agent()
     check_demo_screenshots()
     check_discovery_retry()
     check_device_identity()
@@ -2406,7 +2589,7 @@ def main() -> int:
             connected = window.monitor.device is not None
             message = window.device_status.text()
             assert ("takılı değil" in message) != connected, message
-            print(f"durum çubuğu: OK ({message!r})")
+            print("durum çubuğu: OK")
             assert window.sidebar.item(0).sizeHint().height() == 40
             piv_page = next(page for page in window.pages if page.title == "PIV")
             assert piv_page.table.columnWidth(2) == 120
@@ -2419,7 +2602,7 @@ def main() -> int:
             connected = window.monitor.device is not None
             menu_status = window.menu_bar.status_action.text()
             expected_menu_status = (
-                f"Bağlı: {window.monitor.device.name}"
+                f"Bağlı: {window.device_label(window.monitor.device).replace('&', '&&')}"
                 if connected
                 else "YubiKey takılı değil"
             )
