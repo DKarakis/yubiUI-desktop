@@ -2791,6 +2791,45 @@ def check_file_signing() -> None:
         assert not dialog.action.isEnabled() and not dialog.key_info.text()
         assert dialog.table.item(0, 2).text() == "Bekliyor"
 
+        # Independent results for valid, missing and wrong signatures. Reversed
+        # pairs must not turn detached signatures into additional documents.
+        doc.destination.write_bytes(sig.read_bytes())
+        altered = folder / "altered"
+        altered.write_bytes(b"changed")
+        altered_sig = Path(str(altered) + ".sig")
+        altered_sig.write_bytes(sig.read_bytes())
+        dialog.load([altered_sig, altered, short, doc.destination, sample])
+        wait_for_task(dialog)
+        assert not dialog.browse_signature.isEnabled()
+        assert [entry.path for entry in dialog.documents] == [altered, short, sample]
+        dialog.trusted.setText(str(pub))
+        dialog.prepare.click()
+        wait_for_task(dialog)
+        dialog.approve.click()
+        dialog.action.click()
+        wait_for_task(dialog)
+        assert [dialog.table.item(row, 2).text() for row in range(3)] == [
+            "Doğrulanamadı",
+            "İmza yok veya okunamadı",
+            "Doğrulandı",
+        ]
+        assert (
+            "1/3" in dialog.status.text()
+            and dialog.status.objectName() == "signing-error"
+        )
+        dialog.approve.click()
+        dialog.action.click()
+        dialog.reject()
+        wait_for_task(dialog)
+        assert dialog.table.item(2, 2).text() == "Atlandı"
+        dialog.identity.setText("changed")
+        assert all(dialog.table.item(i, 2).text() == "Bekliyor" for i in range(3))
+        assert not dialog.action.isEnabled()
+        doc.destination.unlink()
+        dialog.load([sample])
+        wait_for_task(dialog)
+        assert dialog.browse_signature.isEnabled() and not dialog.signature.text()
+
         # Only the private, temporary test agent receives this ephemeral key.
         sock = folder / "agent"
         process = subprocess.Popen(

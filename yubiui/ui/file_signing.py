@@ -140,6 +140,8 @@ class FileSigningDialog(QDialog):
             browse = QPushButton(self.tr("Seç…"))
             browse.setAccessibleName(name)
             browse.clicked.connect(lambda _, target=field: self._browse(target))
+            if field is self.signature:
+                self.browse_signature = browse
             if field is self.trusted:
                 self.key_row = path_row
             path_row.addWidget(browse)
@@ -221,6 +223,7 @@ class FileSigningDialog(QDialog):
         self.path_display.clear()
         self.path_display.hide()
         self.details.clear()
+        self.browse_signature.setEnabled(True)
         self.signature.clear()
         self.trusted.clear()
         self.identity.setText("local")
@@ -230,7 +233,7 @@ class FileSigningDialog(QDialog):
             self.tr("Bir veya daha fazla dosyayı buraya bırakın.")
             if self.signing
             else self.tr(
-                "Dosyayı tek başına veya .sig imzasıyla bırakın. Çevrimdışı doğrulama için YubiKey gerekmez."
+                "Dosyaları tek başına veya .sig imzalarıyla bırakın. Çevrimdışı doğrulama için YubiKey gerekmez."
             )
         )
         self.prepare.setText(
@@ -333,8 +336,9 @@ class FileSigningDialog(QDialog):
         self.key_info.clear()
         self.approve.setChecked(False)
         self._status()
-        if not self.signing and self.table.rowCount():
-            self._result(0, self.tr("Bekliyor"))
+        if not self.signing:
+            for row in range(self.table.rowCount()):
+                self._result(row, self.tr("Bekliyor"))
         self._enabled()
 
     def _status(self, text="", kind="info"):
@@ -438,21 +442,24 @@ class FileSigningDialog(QDialog):
         if not paths:
             return
         if not self.signing and len(paths) > 1:
-            paths.sort(key=str)
-            if len(paths) != 2 or paths[1] != Path(str(paths[0]) + ".sig"):
+            sources = [p for p in paths if not p.name.endswith(".sig")]
+            expected = {p.with_name(p.name + ".sig") for p in sources}
+            if not sources or any(
+                p.name.endswith(".sig") and p not in expected for p in paths
+            ):
                 self._status(
                     self.tr(
-                        "Tek dosya veya aynı klasördeki dosya ve .sig çiftini seçin."
+                        "Her .sig imzasıyla birlikte aynı klasördeki asıl dosyayı seçin."
                     ),
                     "warning",
                 )
                 return
-            paths = paths[:1]
+            paths = sources
         signing = self.signing
 
         def inspect():
             docs = [files.inspect_file(p, self.cancel) for p in paths]
-            if not signing:
+            if not signing and len(docs) == 1:
                 try:
                     files.read_signature(docs[0].destination)
                 except files.SigningError:
@@ -481,7 +488,10 @@ class FileSigningDialog(QDialog):
             self._result(row, self.tr("Bekliyor"))
         self.table.setCurrentCell(0, 0)
         if not self.signing:
-            if has_signature:
+            if len(docs) > 1:
+                self.browse_signature.setEnabled(False)
+                self.signature.setText(self.tr("Her dosyanın yanındaki .sig imzası"))
+            elif has_signature:
                 self.signature.setText(str(docs[0].destination))
             else:
                 self._status(self._message("signature"), "warning")
@@ -498,10 +508,13 @@ class FileSigningDialog(QDialog):
             stored = self.saved.currentData()
             path = Path(self.trusted.text())
             identity = self.identity.text()
-            signature = Path(self.signature.text())
+            signature = (
+                Path(self.signature.text()) if len(self.documents) == 1 else None
+            )
 
             def prepare():
-                files.read_signature(signature)
+                if signature is not None:
+                    files.read_signature(signature)
                 return stored or files.read_signer(path, identity)
 
             self._task(prepare, self._signer_loaded)
@@ -595,21 +608,56 @@ class FileSigningDialog(QDialog):
         if self.signing:
             self.monitor.stop()
             self._sign_next(0)
-        else:
-            if not self._current_entry():
+        elif self._current_entry():
+            for row in range(len(self.documents)):
+                self._result(row, self.tr("Bekliyor"))
+            self._verify_next(0, 0)
+
+    def _verify_next(self, row, passed):
+        doc = self.documents[row]
+        total = len(self.documents)
+        signer = self.signer
+        signature = doc.destination if total > 1 else Path(self.signature.text())
+        self.table.setCurrentCell(row, 0)
+        self._result(row, self.tr("Doğrulanıyor"))
+
+        def completed(reason=None):
+            if reason:
+                label = (
+                    self.tr("İmza yok veya okunamadı")
+                    if reason == "signature"
+                    else self.tr("Doğrulanamadı")
+                )
+                self._result(row, label)
+                self.table.item(row, 2).setToolTip(self._message(reason))
+            else:
+                self._result(row, self.tr("Doğrulandı"))
+            if reason == "cancelled":
+                self._result(row, self._message(reason))
+                for skipped in range(row + 1, total):
+                    self._result(skipped, self.tr("Atlandı"))
                 return
-            doc = self.documents[0]
-            signer = self.signer
-            signature = Path(self.signature.text())
-            self._result(0, self.tr("Doğrulanıyor"))
-            self._task(
-                lambda: files.verify(doc, signature, signer, self.cancel),
-                self._verified,
-                lambda _: self._result(0, self.tr("Doğrulanamadı")),
+            if total == 1:
+                if not reason:
+                    self._verified()
+                return
+            count = passed + int(reason is None)
+            if row + 1 < total:
+                if self._current_entry():
+                    self._verify_next(row + 1, count)
+                return
+            self._status(
+                self.tr("{0}/{1} dosya doğrulandı.").format(count, total),
+                "success" if count == total else "error",
             )
 
-    def _verified(self, _):
-        self._result(0, self.tr("Doğrulandı"))
+        self._task(
+            lambda: files.verify(doc, signature, signer, self.cancel),
+            lambda _: completed(),
+            completed,
+        )
+
+    def _verified(self):
         self._status(
             self.tr(
                 "İmza, seçtiğiniz güvenilir anahtar ve gösterilen dosya içeriğiyle eşleşiyor."
