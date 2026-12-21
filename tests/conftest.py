@@ -20,3 +20,14 @@ def key_line():
         return algorithm + " " + base64.b64encode(raw).decode()
 
     return make
+
+
+def pytest_terminal_summary(terminalreporter):
+    if not os.environ.get("YUBIUI_TEST_OPENSSH_BIN") and any(
+        report.nodeid.split("::")[0].endswith(("test_openssh.py", "test_rehearsal.py"))
+        for report in terminalreporter.stats.get("passed", [])
+    ):
+        terminalreporter.write_line(
+            "OpenSSH integration used system tools. Hybrid signatures require "
+            "YUBIUI_TEST_OPENSSH_BIN (see docs/TESTING.md)."
+        )

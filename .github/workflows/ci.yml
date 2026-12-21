@@ -89,11 +89,15 @@ jobs:
 
       - name: Build isolated OpenSSH for mandatory hybrid signing
         run: |
+          echo "Runner $RUNNER_OS $RUNNER_ARCH image ${ImageVersion:-unknown}"
+          uv run --frozen python -c 'import sys, PySide6; print(sys.version, "PySide6", PySide6.__version__)'
+          git --version
           args=()
           if [ "$RUNNER_OS" = macOS ]; then
             args+=("--with-ssl-dir=$(brew --prefix openssl@3)")
           fi
           sh tools/build_test_openssh.sh "$RUNNER_TEMP/openssh" "${args[@]}"
+          "$RUNNER_TEMP/openssh/ssh" -V
           echo "YUBIUI_TEST_OPENSSH_BIN=$RUNNER_TEMP/openssh" >> "$GITHUB_ENV"
 
       - name: Test hybrid Git commit and tag signing
@@ -114,7 +118,8 @@ jobs:
         if: runner.os == 'Linux' && github.event_name != 'push'
         run: |
           if [ "$GITHUB_EVENT_NAME" != pull_request ]; then
-            HYPOTHESIS_PROFILE=nightly uv run --frozen pytest -q tests/property
+            echo "Hypothesis seed $GITHUB_RUN_ID"
+            HYPOTHESIS_PROFILE=nightly uv run --frozen pytest -q tests/property --hypothesis-seed="$GITHUB_RUN_ID"
           fi
           uv run --frozen --group mutation mutmut run --max-children 2
           uv run --frozen --group mutation mutmut export-cicd-stats

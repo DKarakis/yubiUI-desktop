@@ -72,7 +72,7 @@ YUBIUI_TEST_OPENSSH_BIN="$work/ssh" uv run --frozen pytest -q tests/integration/
 uv run --frozen python tools/git_signing_demo.py --hybrid --openssh-bin "$work/ssh"
 ```
 
-On macOS with Homebrew OpenSSL, append `--with-ssl-dir="$(brew --prefix openssl@3)"` to the build command. Setting the directory requires exact ML-DSA-44 + Ed25519 support. Without it the file test uses system Ed25519 and the application rehearsal uses P-384. Smoke checks the selected toolchain and fails on missing hybrid support when an explicit directory is supplied. The rehearsal exercises the app’s Git commands against a temporary agent with synthetic device metadata, including cancellation and a socket change after commit verification. These tests establish local interoperability only.
+On macOS with Homebrew OpenSSL, append `--with-ssl-dir="$(brew --prefix openssl@3)"` to the build command. Setting the directory requires exact ML-DSA-44 + Ed25519 support. Without it the file test uses system Ed25519 and agent-based file signing and Git rehearsal use P-384. The terminal summary flags these system-tool runs. Smoke checks the selected toolchain and fails on missing hybrid support when an explicit directory is supplied. The rehearsal exercises the app’s Git commands against a temporary agent with synthetic device metadata, including cancellation and a socket change after commit verification. These tests establish local interoperability only.
 
 The smoke suite substitutes device discovery and persists temporary preferences in an isolated INI file. A failed shutdown or clipboard check reports failure and exits the event loop. CI limits this step to five minutes. Catalog validation includes untracked files.
 
@@ -89,7 +89,7 @@ The local hybrid run measured 89% combined core coverage. Tests detected 76 of 7
 
 ## GitHub Actions
 
-CI runs on pushes to `main`, pull requests, manual dispatch and nightly at 02:23 UTC. Pull requests include mutation testing. Manual and nightly runs also raise the Hypothesis budget to 500 examples per property and run mutation testing. It uses read-only permissions and full commit-SHA-pinned actions. It performs lockfile verification, dependency installation, Ruff, translation freshness, compile checks, and smoke tests. The macOS job additionally builds and verifies an unsigned `.app` and DMG. It uses `macos-15-intel` because `macos-latest` jobs were repeatedly canceled while queued without starting; the CI-only x86_64 artifact is not a release artifact and does not change the arm64 distribution build.
+CI runs on pushes to `main`, pull requests, manual dispatch and nightly at 02:23 UTC. Pull requests include mutation testing. Manual and nightly runs also raise the Hypothesis budget to 500 examples per property and run mutation testing. Replay the recorded seed by appending `--hypothesis-seed=<run-id>` to the property command above. CI uses read-only permissions and full commit-SHA-pinned actions. It performs lockfile verification, dependency installation, Ruff, translation freshness, compile checks, and smoke tests. The macOS job additionally builds and verifies an unsigned `.app` and DMG. It uses `macos-15-intel` because `macos-latest` jobs were repeatedly canceled while queued without starting; the CI-only x86_64 artifact is not a release artifact and does not change the arm64 distribution build.
 
 No real device access, Developer ID signing, Apple upload, notarization, release publication, or repository-visibility change is part of CI.
 

@@ -78,3 +78,16 @@ def test_agent_report(monkeypatch, code, message, changed, failed):
     assert report.socket is not changed
     assert report.keys == (None if failed else ())
     assert probe.call_args.kwargs == {"SSH_AUTH_SOCK": str(ssh.SOCKET)}
+
+
+@pytest.mark.parametrize("missing", [None, "ssh", "ssh-add", "ssh-keygen"])
+def test_complete_homebrew_toolset_required(monkeypatch, tmp_path, missing):
+    from pathlib import Path
+
+    monkeypatch.setattr(ssh, "PREFIX", tmp_path)
+    tools = tmp_path / "bin"
+    tools.mkdir()
+    for name in ("ssh", "ssh-add", "ssh-keygen"):
+        if name != missing:
+            (tools / name).touch()
+    assert ssh.openssh_directory() == (Path("/usr/bin") if missing else tools)

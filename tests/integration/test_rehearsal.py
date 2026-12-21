@@ -111,3 +111,30 @@ def test_application_rehearsal(signing_agent, monkeypatch, interruption):
         expected.extend(["tag", "verify-tag"])
     assert [stage for _, stage in calls] == expected
     assert all(not home.exists() for home, _ in calls)
+
+
+def test_application_file_signing(signing_agent, tmp_path, monkeypatch):
+    options, token = signing_agent
+    source = tmp_path / "example"
+    source.write_bytes(b"application signing test")
+    stop = Event()
+    doc = git.files.inspect_file(source, stop)
+    git.files.sign(doc, "test", token, options.key, stop)
+    # Public-key verification must still work without a reachable agent.
+    monkeypatch.setattr(ssh, "SOCKET", tmp_path / "missing")
+    signer = git.files.Signer(options.key)
+    git.files.verify(doc, doc.destination, signer, stop)
+    source.write_bytes(b"changed")
+    with pytest.raises(git.SigningError, match="^verify$"):
+        git.files.verify(
+            git.files.inspect_file(source, stop), doc.destination, signer, stop
+        )
+
+
+def test_reject_changed_tool(signing_agent, tmp_path):
+    from dataclasses import replace
+
+    options, token = signing_agent
+    changed = replace(options, program=tmp_path / "ssh-keygen")
+    with pytest.raises(git.SigningError, match="^unsupported$"):
+        git.rehearse(changed, "test", token, Event())
