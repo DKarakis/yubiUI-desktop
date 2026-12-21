@@ -140,12 +140,16 @@ uv run --frozen ruff check .
 uv run --frozen ruff format --check .
 uv run --frozen python packaging/update_translations.py
 uv run --frozen python -m compileall -q yubiui main.py smoke_test.py screenshot.py tools/*.py packaging/*.py
-uv run --frozen python smoke_test.py
+uv run --frozen pytest -q --cov --cov-report=
+QT_QPA_PLATFORM=offscreen YUBIUI_LANGUAGE=tr uv run --frozen python -m coverage run --append smoke_test.py
+uv run --frozen python -m coverage report --fail-under=80
 YUBIUI_LANGUAGE=en YUBIUI_THEME=dark uv run --frozen python screenshot.py
 YUBIUI_LANGUAGE=tr YUBIUI_THEME=light uv run --frozen python screenshot.py
 ```
 
-CI runs the same lock, lint, translation, compile, and device-free smoke checks on Ubuntu and macOS, then verifies an unsigned macOS package on macOS. No real device or signing credential is required.
+[Test guide](docs/TESTING.md#automated-quality-checks) · CI checks unit, integration, property, Qt and smoke tests on Ubuntu and macOS. Linux also verifies hybrid signatures on files, Git commits and tags using temporary software keys.
+
+Local macOS baseline for this test suite was **88% combined statement and branch coverage** for `yubiui.core` and **76/76 mutations detected** in `trusted_signers.py` alone. CI enforces floors of 80% and 95% respectively. See the CI logs for current measurements.
 
 Screenshots are written to a temporary `yubiui-screenshots-*` directory. Do not publish screenshots containing real device serial numbers or account metadata.
 

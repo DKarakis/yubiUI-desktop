@@ -22,3 +22,8 @@ xcuserdata/
 *.p12
 *.pfx
 ios/
+.coverage
+.coverage.*
+.hypothesis/
+mutants/
+htmlcov/

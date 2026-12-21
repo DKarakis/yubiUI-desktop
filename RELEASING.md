@@ -24,7 +24,9 @@ uv run --frozen ruff format --check .
 uv run --frozen python packaging/update_translations.py
 git diff --exit-code
 uv run --frozen python -m compileall -q yubiui main.py smoke_test.py screenshot.py tools/*.py packaging/*.py
-uv run --frozen python smoke_test.py
+uv run --frozen pytest -q --cov --cov-report=
+QT_QPA_PLATFORM=offscreen YUBIUI_LANGUAGE=tr uv run --frozen python -m coverage run --append smoke_test.py
+uv run --frozen python -m coverage report --fail-under=80
 ```
 
 Check both interface languages and light/dark themes. Manual device-write tests require a dedicated test key, a recovery path, and explicit approval; they are never part of CI.
