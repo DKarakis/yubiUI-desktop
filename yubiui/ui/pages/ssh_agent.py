@@ -112,11 +112,12 @@ class SshAgentPage(BasePage):
         )
         keys.addWidget(self.keys)
         self.result = note(keys)
-        self.read, self.export, self.files_button = actions(
+        self.read, self.export, self.files_button, self.git_button = actions(
             keys,
             (self.tr("Anahtarları listele"), partial(self._load, True)),
             (self.tr("Görüntüle ve kaydet…"), self._export),
             (self.tr("Dosya imzala…"), None),
+            (self.tr("Git imzalama…"), None),
         )
         migration = section(self.tr("Sunucuya geçiş"))
         note(
@@ -147,6 +148,7 @@ class SshAgentPage(BasePage):
         r = self.report
         idle = not self.tracked_operation_pending and not self.is_busy
         self.files_button.setEnabled(idle)
+        self.git_button.setEnabled(idle)
         self.install.setEnabled(idle and bool(r))
         self.reload.setEnabled(idle)
         self.start.setEnabled(idle and bool(r and r.agent))

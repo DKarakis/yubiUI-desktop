@@ -213,7 +213,7 @@ QLineEdit, QComboBox, QSpinBox {
     selection-background-color: $accent;
 }
 QLineEdit:focus, QComboBox:focus, QSpinBox:focus { border-color: $accent; }
-QPlainTextEdit#recoveryPlan {
+QPlainTextEdit#recoveryPlan, QPlainTextEdit#gitPreview {
     background: $base;
     color: $text;
     border: 1px solid $border;

@@ -104,7 +104,7 @@ A macOS source run with a dedicated test YubiKey and temporary OpenSSH and agent
 
 The smoke suite checks that both Finder modes preserve multiple paths, reject malformed and concurrent requests, and leave approval and key selection empty. A local Cocoa test invoked the bundled service provider through a private AppKit pasteboard with two files including spaces, Unicode and emoji. Compare file identity on macOS because Unicode normalization may change the path spelling. The remaining manual check is to use Finder’s Services menu after installing the bundle and verify the localized titles and cold launch.
 
-The [Git rehearsal](FILE_SIGNING.md#git-signing-rehearsal) passed with system Ed25519 and a temporary OpenSSH 10.6p2 toolchain supporting ML-DSA-44 + Ed25519. This test used temporary software keys. Git signing with a hardware identity has not been exercised.
+The [Git rehearsal](FILE_SIGNING.md#git-signing-rehearsal) passed with system Ed25519 and a temporary OpenSSH 10.6p2 toolchain supporting ML-DSA-44 + Ed25519. This test used temporary software keys. In a separate macOS source run, the Git signing window used a dedicated YubiKey with temporary OpenSSH 10.6p2 and yubikey-agent 0.2.0 paths. The first attempt ended in a generic signing failure. A second attempt signed and verified a commit and tag with ML-DSA-44 + Ed25519 without changing the selected test repository. The single-window transition between prompts and the result timer were tested separately with synthetic events.
 
 ## macOS login item validation
 

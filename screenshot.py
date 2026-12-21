@@ -1,6 +1,7 @@
 """Generate page screenshots for design review using the offscreen backend."""
 
 import argparse
+import base64
 import hashlib
 import os
 import sys
@@ -19,9 +20,10 @@ from yubikit.management import CAPABILITY
 from yubikit.openpgp import KEY_REF, PIN_POLICY, PwStatus
 
 from yubiui.core.file_signing import Document, Signer
+from yubiui.core.git_signing import Repository
 from yubiui.core.i18n import install_translators
 from yubiui.core.monitor import ConnectedDevice
-from yubiui.core.ssh_agent import EC, ED, PublicKey, Report
+from yubiui.core.ssh_agent import EC, ED, PublicKey, Report, public_key
 from yubiui.ui.file_signing import FileSigningDialog
 from yubiui.ui.main_window import MainWindow
 from yubiui.ui.pages.piv import SLOTS
@@ -272,6 +274,25 @@ def capture_demo(
         if not window.grab().save(str(path)):
             raise RuntimeError(f"Could not save demo screenshot: {path}")
         paths.append(path)
+    if page_name == "git-signing":
+        window.show_git_signing()
+        dialog = window.signing_dialog
+        blob = len(ED).to_bytes(4, "big") + ED.encode() + bytes(400)
+        key = public_key(ED + " " + base64.b64encode(blob).decode())
+        dialog._opened(
+            Repository(Path("/Projects/example"), (0, 1), b"", "", ("user.signingkey",))
+        )
+        dialog._loaded(
+            ((0, 0), (key,), SimpleNamespace(client="/opt/homebrew/bin/ssh"))
+        )
+        dialog.keys.setCurrentIndex(0)
+        dialog.commits.setChecked(True)
+        app.processEvents()
+        path = output_dir / f"yubiui-git-signing-{theme}-{language}.png"
+        if not dialog.grab().save(str(path)):
+            raise RuntimeError(f"Could not save demo screenshot: {path}")
+        paths.append(path)
+        dialog.reject()
     if page_name == "touch":
         popup = TouchPopup(window, "agent", " · 1/3")
         popup.show()
@@ -349,6 +370,7 @@ def main() -> int:
             "file-signing",
             "file-verification",
             "touch",
+            "git-signing",
         ),
         help="capture only one preview page (default: all)",
     )

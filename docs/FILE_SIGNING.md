@@ -50,7 +50,7 @@ Out of scope for v0.4.0 are remote server management, Git configuration, private
 
 1. The local signer directory requires explicit fingerprint confirmation. Tests cover removal and rotation without transferring prior approval.
 2. Batch verification reports separate results, including absent signatures. Finder services pass paths to the same review window without choosing keys or signing automatically.
-3. The Git signing prototype below uses a disposable repository. Integration with an existing repository remains future work.
+3. The [Git signing window](../README.md#git-signing) supports an isolated agent test and reversible repository settings. The command-line rehearsal below uses ephemeral software keys.
 4. Pilot verification of yubiUI downloads only after maintainers establish a release identity, independent fingerprint distribution and a revocation procedure. Exercise a rotation and a modified download before enabling the workflow.
 
 ## Git signing rehearsal

@@ -1,6 +1,7 @@
 """Offline OpenSSH verification and interactive YubiKey file signing."""
 
 from collections import Counter
+from dataclasses import dataclass
 from pathlib import Path
 from threading import Event
 
@@ -29,6 +30,30 @@ from ..core.trusted_signers import TrustedSigners
 from ..core.worker import run_task
 from .touch import TouchFeedback
 from .widgets import confirm
+
+
+@dataclass(frozen=True)
+class Unavailable:
+    path: Path
+
+
+def _sources(paths):
+    if len(paths) < 2:
+        return paths
+    selected = set(paths)
+    sources = []
+    for path in paths:
+        if path.name.endswith(".sig"):
+            companion = Path(str(path) + ".sig")
+            # A selected a.sig can be both a signature and an input for a.sig.sig.
+            if companion not in selected and path.parent / path.name[:-4] in selected:
+                continue
+            if companion not in selected and not companion.is_file():
+                raise files.SigningError("pair")
+        sources.append(path)
+    if not sources:
+        raise files.SigningError("pair")
+    return sources
 
 
 def _label(text=""):
@@ -213,6 +238,7 @@ class FileSigningDialog(QDialog):
         return self.mode.currentIndex() == 1
 
     def _reset(self):
+        self.touch_feedback.stop()
         self.saved.setCurrentIndex(0)
         self.remaining = []
         self.retry.hide()
@@ -339,7 +365,7 @@ class FileSigningDialog(QDialog):
         self._status()
         if not self.signing:
             for row in range(self.table.rowCount()):
-                self._result(row, self.tr("Bekliyor"))
+                self._pending(row)
         self._enabled()
 
     def _status(self, text="", kind="info"):
@@ -362,7 +388,11 @@ class FileSigningDialog(QDialog):
         self._enabled()
 
     def _enabled(self):
-        ready = bool(self.documents) and not self.busy and not self.finished_queue
+        ready = (
+            any(not isinstance(doc, Unavailable) for doc in self.documents)
+            and not self.busy
+            and not self.finished_queue
+        )
         selected = self.keys.currentData() if self.signing else self.signer
         self.approve.setEnabled(ready and bool(selected))
         self.action.setEnabled(ready and bool(selected) and self.approve.isChecked())
@@ -400,7 +430,17 @@ class FileSigningDialog(QDialog):
             self.path_display.setText(str(path))
             self.path_display.setCursorPosition(len(str(path)))
             self.path_display.show()
-            self.details.setText(f"SHA-256   {doc.digest}")
+            self.details.setText(
+                "" if isinstance(doc, Unavailable) else f"SHA-256   {doc.digest}"
+            )
+
+    def _pending(self, row):
+        self._result(
+            row,
+            self.tr("Dosya okunamadı")
+            if isinstance(self.documents[row], Unavailable)
+            else self.tr("Bekliyor"),
+        )
 
     def _result(self, row, text):
         item = QTableWidgetItem(text)
@@ -442,24 +482,18 @@ class FileSigningDialog(QDialog):
         paths = list(dict.fromkeys(paths))
         if not paths:
             return
-        if not self.signing and len(paths) > 1:
-            sources = [p for p in paths if not p.name.endswith(".sig")]
-            expected = {p.with_name(p.name + ".sig") for p in sources}
-            if not sources or any(
-                p.name.endswith(".sig") and p not in expected for p in paths
-            ):
-                self._status(
-                    self.tr(
-                        "Her .sig imzasıyla birlikte aynı klasördeki asıl dosyayı seçin."
-                    ),
-                    "warning",
-                )
-                return
-            paths = sources
         signing = self.signing
 
         def inspect():
-            docs = [files.inspect_file(p, self.cancel) for p in paths]
+            sources = paths if signing else _sources(paths)
+            docs = []
+            for path in sources:
+                try:
+                    docs.append(files.inspect_file(path, self.cancel))
+                except (OSError, files.SigningError):
+                    if signing or len(sources) == 1 or self.cancel.is_set():
+                        raise
+                    docs.append(Unavailable(path))
             if not signing and len(docs) == 1:
                 try:
                     files.read_signature(docs[0].destination)
@@ -485,8 +519,14 @@ class FileSigningDialog(QDialog):
             item = QTableWidgetItem(label)
             item.setToolTip(str(doc.path))
             self.table.setItem(row, 0, item)
-            self.table.setItem(row, 1, QTableWidgetItem(f"{doc.size:,}"))
-            self._result(row, self.tr("Bekliyor"))
+            self.table.setItem(
+                row,
+                1,
+                QTableWidgetItem(
+                    "—" if isinstance(doc, Unavailable) else f"{doc.size:,}"
+                ),
+            )
+            self._pending(row)
         self.table.setCurrentCell(0, 0)
         if not self.signing:
             if len(docs) > 1:
@@ -582,7 +622,6 @@ class FileSigningDialog(QDialog):
                 return None, "file"
 
         def finish(pair):
-            self.touch_feedback.stop()
             result, reason = pair
             self.busy = False
             self.device_task = False
@@ -603,7 +642,9 @@ class FileSigningDialog(QDialog):
 
         worker = (
             self.touch_feedback.watch(
-                run, f" · {self.table.currentRow() + 1}/{len(self.documents)}"
+                run,
+                f" · {self.table.currentRow() + 1}/{len(self.documents)}",
+                continuation=self.table.currentRow() > 0,
             )
             if interactive
             else run
@@ -617,12 +658,17 @@ class FileSigningDialog(QDialog):
             self._sign_next(0)
         elif self._current_entry():
             for row in range(len(self.documents)):
-                self._result(row, self.tr("Bekliyor"))
+                self._pending(row)
             self._verify_next(0, 0)
 
     def _verify_next(self, row, passed):
-        doc = self.documents[row]
         total = len(self.documents)
+        while row < total and isinstance(self.documents[row], Unavailable):
+            row += 1
+        if row == total:
+            self._summary(passed, total)
+            return
+        doc = self.documents[row]
         signer = self.signer
         signature = doc.destination if total > 1 else Path(self.signature.text())
         self.table.setCurrentCell(row, 0)
@@ -653,15 +699,18 @@ class FileSigningDialog(QDialog):
                 if self._current_entry():
                     self._verify_next(row + 1, count)
                 return
-            self._status(
-                self.tr("{0}/{1} dosya doğrulandı.").format(count, total),
-                "success" if count == total else "error",
-            )
+            self._summary(count, total)
 
         self._task(
             lambda: files.verify(doc, signature, signer, self.cancel),
             lambda _: completed(),
             completed,
+        )
+
+    def _summary(self, count, total):
+        self._status(
+            self.tr("{0}/{1} dosya doğrulandı.").format(count, total),
+            "success" if count == total else "error",
         )
 
     def _verified(self):
@@ -690,10 +739,12 @@ class FileSigningDialog(QDialog):
             elif row + 1 < len(self.documents):
                 self._sign_next(row + 1)
             else:
+                self.touch_feedback.finish_signing(True)
                 self._status(self.tr("İmzalar doğrulanıp kaydedildi."), "success")
                 self._invalidate_queue()
 
         def failed(reason):
+            self.touch_feedback.finish_signing(False)
             self._result(row, self._message(reason))
             for index in range(row + 1, len(self.documents)):
                 self._result(index, self.tr("Atlandı"))
@@ -720,6 +771,9 @@ class FileSigningDialog(QDialog):
 
     def _message(self, reason):
         return {
+            "pair": self.tr(
+                "Her .sig imzasıyla birlikte aynı klasördeki asıl dosyayı seçin."
+            ),
             "directory": self.tr("İmzalayan rehberine erişilemedi."),
             "rotation": self.tr(
                 "Bu kimlik için farklı bir anahtar kayıtlı. Önce eski kaydı kaldırın ve yeni parmak izini doğrulayın."

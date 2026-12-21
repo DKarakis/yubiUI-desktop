@@ -168,6 +168,16 @@ Open **SSH & PQ** (⌘9) with a YubiKey connected. The page estimates candidate 
 3. **Copy socket command** sets up the current Terminal session when pasted and executed. It replaces the agent for that shell. The app leaves shell profiles and SSH configuration untouched.
 4. **List keys** queries only the user-owned Homebrew socket with `ssh-add -L`. Results depend on client support and the upstream serial comment format. Unmatched entries are omitted and comments are stripped. Verify the SHA256 fingerprint independently before using a key. The migration wizard guides manual steps and never connects to servers or edits authorized_keys.
 
+## Git signing
+
+Open **Page → Git signing** or use **SSH & PQ → Git signing**. Load the agent keys, explicitly select a key and compare its fingerprint. **Test signing** signs a temporary commit and tag with that key and verifies both against the selected public key. It can require two touches. The test uses a disposable repository with its own identity and no user hooks.
+
+Choose the root of an ordinary Git repository to configure it. Review the proposal and confirm before applying. The app appends a marked section to `.git/config` with the public signing key, SSH format and ssh-keygen location. Linked worktrees share this configuration. Unchecked automatic signing options leave existing preferences unchanged. A linked worktree checkout or a submodule with a `.git` file cannot be selected directly.
+
+Set the displayed `SSH_AUTH_SOCK` in the shell that runs Git. Use `git commit -S` or `git tag -s` to request signatures. External Git processes do not show the yubiUI animation. Configure your own allowed signers separately for verification. To undo, reopen the repository, review the section and confirm its removal. If that section was edited or later settings were appended, inspect the file manually.
+
+[Git signing preview](docs/assets/yubiui-git-signing-dark-tr.png)
+
 ## Touch guidance
 
 When a supported operation waits for your YubiKey, yubiUI shows an animated contact and the operation name. Wait for the physical light to blink before touching the key. **Hide** dismisses the hint while the operation continues. For file signing, enter your PIN only in the separate agent prompt. The agent can also send its own macOS banner. Requests from other applications do not open the yubiUI prompt.
