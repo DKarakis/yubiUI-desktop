@@ -1,11 +1,35 @@
 # yubiUI
 
 [![CI](https://github.com/DKarakis/yubiUI-desktop/actions/workflows/ci.yml/badge.svg)](https://github.com/DKarakis/yubiUI-desktop/actions/workflows/ci.yml)
+[![Latest release](https://img.shields.io/github/v/release/DKarakis/yubiUI-desktop)](https://github.com/DKarakis/yubiUI-desktop/releases/latest)
+[![macOS 13+](https://img.shields.io/badge/macOS-13%2B-333333)](#requirements)
+[![Apple Silicon](https://img.shields.io/badge/Apple-Silicon-555555)](#download)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
-A macOS desktop application for managing a selected YubiKey with Turkish and English interfaces, including a read-only two-key recovery wizard. Built with Python 3.13, PySide6, and `yubikit`.
+**Manage your YubiKey on macOS and check whether your setup supports hybrid post-quantum SSH signatures.** Use a compatible key to sign Git commits, tags and files. Verify file signatures offline, even with the YubiKey unplugged.
+
+[Download](#download) · [SSH & PQ setup](#ssh--pq-on-apple-silicon) · [Git signing](#git-signing) · [File Signing Center](#file-signing-center)
+
+## Post-quantum SSH signatures
+
+Open **SSH & PQ** (⌘9) to compare your YubiKey’s capabilities with local OpenSSH support. Connect to `yubikey-agent` to see which public keys are available. For example, `ssh-mldsa44-ed25519` combines ML-DSA-44 with Ed25519.
+
+Try **Git signing → Test signing** to sign and verify a temporary commit and tag before changing a repository. This tests local signing. SSH login also depends on the server’s accepted algorithms and authorized keys. The check does not test SSH transport key exchange.
+
+<table>
+  <tr>
+    <th>SSH &amp; PQ · English</th>
+    <th>Git signing · Turkish</th>
+  </tr>
+  <tr>
+    <td><img src="docs/assets/yubiui-ssh-agent-light-en.png" alt="SSH and post-quantum compatibility checks in English"></td>
+    <td><img src="docs/assets/yubiui-git-signing-dark-tr.png" alt="Repository signing setup and test controls in Turkish"></td>
+  </tr>
+</table>
 
 ## Preview
+
+Switch between Turkish and English, manage authenticator accounts and compare two keys with the read-only recovery wizard.
 
 <table>
   <tr>
@@ -18,11 +42,13 @@ English light theme and Turkish dark theme, shown with synthetic data only. No r
 
 ## Status
 
+[Hardware tests](docs/TESTING.md#finder-and-git-signing-tests) with a dedicated YubiKey, OpenSSH 10.6p2 and yubikey-agent 0.2.0 verified ML-DSA-44 + Ed25519 signatures on a Git commit and tag. A separate test verified a signed file after the key was removed. These tests used temporary tool paths.
+
 Core read-only flows and the macOS UI have been validated with a YubiKey 5C NFC running firmware 5.8.0. Touch-required TOTP generation and PIV key/certificate/CSR generation were also validated on a second test key, including independent signature checks and cleanup. Other destructive or device-writing flows still require validation on a dedicated test key. Remaining validation and hardening work is tracked in the [v0.1.x hardening milestone](https://github.com/DKarakis/yubiUI-desktop/milestone/1). Use recovery information and a second security key where appropriate.
 
 ## Download
 
-The latest stable release is available from [GitHub Releases](https://github.com/DKarakis/yubiUI-desktop/releases/latest). It includes the Developer ID signed, Apple-notarized, and stapled DMG, plus the desktop-only source archive and SHA-256 checksums. Third-party notices and the official Qt SBOMs are bundled.
+The latest stable release for Apple Silicon Macs running macOS 13 or later is available from [GitHub Releases](https://github.com/DKarakis/yubiUI-desktop/releases/latest). It includes the Developer ID signed, Apple-notarized, and stapled DMG, plus the desktop-only source archive and SHA-256 checksums. Third-party notices and the official Qt SBOMs are bundled.
 
 ### Homebrew
 
@@ -36,14 +62,18 @@ brew install --cask yubiui
 
 Homebrew 7 and later requires explicit trust for third-party casks. The second command trusts only the yubiUI cask, not the entire tap. See the [yubiUI tap](https://github.com/DKarakis/homebrew-yubiui) for package details.
 
+To update an existing Homebrew installation, run `brew update && brew upgrade --cask yubiui`.
+
 ## Features
 
 - Turkish and English interfaces with system-locale detection and a persistent language menu
 - Device overview and read-only security audit
 - Read-only recovery wizard for comparing two YubiKeys and planning independent recovery access
 - OATH TOTP/HOTP accounts, QR/URI/manual enrollment, favorites, access-password support, and a ⌘K quick-copy palette
-- Offline file verification and single or batch file signing with a YubiKey (⌘⇧S)
-- SSH & PQ compatibility checks, Homebrew service controls, public key export and a guided SSH migration
+- [Post-quantum SSH compatibility checks](#ssh--pq-on-apple-silicon), Homebrew service controls, public key export and guided SSH migration
+- [Git signing](#git-signing) with per-repository previews, a disposable test repository and undo
+- [File Signing Center](#file-signing-center) (⌘⇧S) with Finder actions, batch signing, offline batch verification and an optional trusted signer directory
+- [Animated touch guidance](#touch-guidance) during supported operations
 - PIV keys, certificates, CSR, SSH public keys, PIN/PUK, and management-key rotation
 - Physical Yubico OTP slot configuration with backup confirmation
 - FIDO2 PIN, resident passkeys, and security-key SSH generation
@@ -60,8 +90,9 @@ Homebrew 7 and later requires explicit trust for third-party casks. The second c
 ## Requirements
 
 - macOS 13 or later
-- Python 3.13 and [uv](https://docs.astral.sh/uv/)
-- A supported YubiKey
+- A supported YubiKey for device operations
+- Compatible OpenSSH tools and yubikey-agent for hybrid signing
+- Python 3.13 and [uv](https://docs.astral.sh/uv/) when running from source
 - System `ssh-keygen` for FIDO2 security-key SSH generation
 
 The project intentionally pins `yubikit==1.0.0b1`. Review OATH, PIV CSR, OpenPGP, and ClientPin behavior before upgrading it.
@@ -121,6 +152,8 @@ Screenshots are written to a temporary `yubiui-screenshots-*` directory. Do not 
 To regenerate the sanitized preview images used above:
 
 ```bash
+YUBIUI_LANGUAGE=en YUBIUI_THEME=light uv run --frozen python screenshot.py --demo --page ssh-agent --output docs/assets
+YUBIUI_LANGUAGE=tr YUBIUI_THEME=dark uv run --frozen python screenshot.py --demo --page git-signing --output docs/assets
 YUBIUI_LANGUAGE=en YUBIUI_THEME=light uv run --frozen python screenshot.py --demo --page overview --output docs/assets
 YUBIUI_LANGUAGE=tr YUBIUI_THEME=dark uv run --frozen python screenshot.py --demo --page authenticator --output docs/assets
 ```
@@ -175,8 +208,6 @@ Open **Page → Git signing** or use **SSH & PQ → Git signing**. Load the agen
 Choose the root of an ordinary Git repository to configure it. Review the proposal and confirm before applying. The app appends a marked section to `.git/config` with the public signing key, SSH format and ssh-keygen location. Linked worktrees share this configuration. Unchecked automatic signing options leave existing preferences unchanged. A linked worktree checkout or a submodule with a `.git` file cannot be selected directly.
 
 Set the displayed `SSH_AUTH_SOCK` in the shell that runs Git. Use `git commit -S` or `git tag -s` to request signatures. External Git processes do not show the yubiUI animation. Configure your own allowed signers separately for verification. To undo, reopen the repository, review the section and confirm its removal. If that section was edited or later settings were appended, inspect the file manually.
-
-[Git signing preview](docs/assets/yubiui-git-signing-dark-tr.png)
 
 ## Touch guidance
 
