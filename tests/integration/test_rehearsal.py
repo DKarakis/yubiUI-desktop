@@ -138,3 +138,32 @@ def test_reject_changed_tool(signing_agent, tmp_path):
     changed = replace(options, program=tmp_path / "ssh-keygen")
     with pytest.raises(git.SigningError, match="^unsupported$"):
         git.rehearse(changed, "test", token, Event())
+
+
+def test_smoke_agent_reaped_when_window_fails(monkeypatch):
+    import smoke_test
+
+    agents = []
+    launch = subprocess.Popen
+
+    def track(args, *extra, **kwargs):
+        process = launch(args, *extra, **kwargs)
+        if Path(args[0]).name == "ssh-agent":
+            agents.append(process)
+        return process
+
+    def fail():
+        raise RuntimeError("window init probe")
+
+    monkeypatch.setattr(smoke_test, "MainWindow", fail)
+    monkeypatch.setattr(subprocess, "Popen", track)
+    try:
+        with pytest.raises(RuntimeError, match="window init probe"):
+            smoke_test.check_git_signing()
+        assert len(agents) == 1
+        assert agents[0].returncode is not None
+    finally:
+        for agent in agents:
+            if agent.poll() is None:
+                agent.terminate()
+                agent.wait(timeout=5)

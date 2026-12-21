@@ -2598,8 +2598,9 @@ def check_git_signing() -> None:
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
         )
-        window = MainWindow()
+        window = None
         try:
+            window = MainWindow()
             wait_for(sock.is_socket)
             env["SSH_AUTH_SOCK"] = str(sock)
             subprocess.run(
@@ -2793,10 +2794,13 @@ def check_git_signing() -> None:
                 dialog.reject()
                 assert window.signing_dialog is None
         finally:
-            window.shutdown()
-            window.close()
-            process.terminate()
-            process.wait(timeout=5)
+            try:
+                if window is not None:
+                    window.shutdown()
+                    window.close()
+            finally:
+                process.terminate()
+                process.wait(timeout=5)
     print(
         "Git signing, approval, temporary commit and tag, rollback and touch phases: OK"
     )

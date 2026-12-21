@@ -115,9 +115,9 @@ jobs:
           uv run --frozen python -m coverage report --fail-under=80
 
       - name: Extended properties and mutations for signers and touch events
-        if: runner.os == 'Linux' && github.event_name != 'push'
+        if: runner.os == 'Linux'
         run: |
-          if [ "$GITHUB_EVENT_NAME" != pull_request ]; then
+          if [ "$GITHUB_EVENT_NAME" = schedule ] || [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
             echo "Hypothesis seed $GITHUB_RUN_ID"
             HYPOTHESIS_PROFILE=nightly uv run --frozen pytest -q tests/property --hypothesis-seed="$GITHUB_RUN_ID"
           fi
