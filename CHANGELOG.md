@@ -4,6 +4,8 @@ Notable changes are documented here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-21
+
 ### Added
 
 - Git signing setup previews per-repository changes, supports undo and tests a commit and tag in a temporary repository.

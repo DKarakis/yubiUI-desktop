@@ -1,4 +1,4 @@
-# File Signing Center · v0.4.0
+# File Signing Center · v0.5.0
 
 The desktop app implements local signing, a multi-file queue and offline verification in the standard OpenSSH file namespace. Use the [desktop walkthrough](../README.md#file-signing-center) to try them. This release plan also tracks future work. Production release signing, a release-specific namespace, automated manifest generation and publishing a release key are pending maintainer decisions.
 
@@ -44,7 +44,7 @@ Use an independent channel to authenticate the release key fingerprint. Document
 - Test a three-file release rehearsal in a temporary directory. Check all four language and theme combinations using synthetic data.
 - Publish no production signatures until the release identity and its distribution channel have been reviewed.
 
-Out of scope for v0.4.0 are remote server management, Git configuration, private key import, unattended signing and implementing cryptographic primitives.
+Out of scope for v0.5.0 are remote server management, private key import, unattended signing and implementing cryptographic primitives.
 
 ## v0.5.0 progress
 

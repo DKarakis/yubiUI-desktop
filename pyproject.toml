@@ -1,6 +1,6 @@
 [project]
 name = "yubiui"
-version = "0.4.0"
+version = "0.5.0"
 description = "YubiKey management for macOS: OATH, PIV, OTP, FIDO2, OpenPGP, and security audits"
 readme = "README.md"
 license = "Apache-2.0"
