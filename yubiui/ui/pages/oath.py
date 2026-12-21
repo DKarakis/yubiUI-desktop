@@ -47,6 +47,7 @@ from yubikit.oath import (
 )
 
 from ...core.clipboard import copy_one_time_code
+from ...core.touch import touch_phase
 from ..widgets import ask_new_secret, ask_secret, confirm, error_box, info_box
 from .base import BasePage
 
@@ -765,12 +766,12 @@ class OathPage(BasePage):
             touch_required=credential["touch"],
         )
 
+        def calculate(oath):
+            with touch_phase("oath", hardware_credential.touch_required):
+                return oath.calculate_code(hardware_credential)
+
         def op(device):
-            return _authorized(
-                device,
-                self._access_key,
-                lambda oath: oath.calculate_code(hardware_credential),
-            )
+            return _authorized(device, self._access_key, calculate)
 
         def ok(code) -> None:
             current_credential = None

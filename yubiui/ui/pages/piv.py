@@ -45,6 +45,7 @@ from yubikit.piv import (
 )
 
 from ...core.clipboard import clear_sensitive, copy_sensitive
+from ...core.touch import touch_phase
 from ..widgets import (
     InfoGrid,
     ask_new_secret,
@@ -109,7 +110,8 @@ def _read_state(device):
 def _authenticated_op(device, mgmt_key: bytes, fn):
     conn, piv = _open_piv(device)
     with conn, piv:
-        piv.authenticate(mgmt_key)
+        with touch_phase("piv"):
+            piv.authenticate(mgmt_key)
         return fn(piv)
 
 
@@ -952,14 +954,19 @@ class PivPage(BasePage):
                 subject = x509.Name(
                     [x509.NameAttribute(NameOID.COMMON_NAME, cn)]
                 ).rfc4514_string()
-                cert = generate_self_signed_certificate(
-                    piv,
-                    values["slot"],
-                    public_key,
-                    subject,
-                    now - timedelta(days=1),
-                    now + timedelta(days=values["days"]),
-                )
+                with touch_phase(
+                    "piv",
+                    values["touch_policy"]
+                    in (TOUCH_POLICY.ALWAYS, TOUCH_POLICY.CACHED),
+                ):
+                    cert = generate_self_signed_certificate(
+                        piv,
+                        values["slot"],
+                        public_key,
+                        subject,
+                        now - timedelta(days=1),
+                        now + timedelta(days=values["days"]),
+                    )
                 piv.put_certificate(values["slot"], cert, compress=True)
             except Exception as exc:
                 try:
@@ -1148,9 +1155,13 @@ class PivPage(BasePage):
                 subject = x509.Name(
                     [x509.NameAttribute(NameOID.COMMON_NAME, common_name)]
                 )
-                return generate_csr(
-                    piv, slot, metadata.public_key, subject.rfc4514_string()
-                )
+                with touch_phase(
+                    "piv",
+                    metadata.touch_policy in (TOUCH_POLICY.ALWAYS, TOUCH_POLICY.CACHED),
+                ):
+                    return generate_csr(
+                        piv, slot, metadata.public_key, subject.rfc4514_string()
+                    )
 
         def save(csr) -> None:
             path, _ = QFileDialog.getSaveFileName(

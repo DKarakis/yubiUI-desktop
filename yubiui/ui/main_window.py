@@ -524,7 +524,10 @@ class MainWindow(QMainWindow):
             return
         self._shutting_down = True
         if self.signing_dialog is not None:
+            self.signing_dialog.touch_feedback.stop()
             self.signing_dialog.cancel.set()
+        for page in self.pages:
+            page.touch_feedback.stop()
         self.monitor.stop()
         self.menu_bar.shutdown()
         clear_pending()

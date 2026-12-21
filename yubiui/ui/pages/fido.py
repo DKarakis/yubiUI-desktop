@@ -32,6 +32,7 @@ from yubikit.ctap2 import (
 )
 
 from ...core.ssh import generate_fido_ssh_key
+from ...core.touch import touch_phase
 from ..widgets import (
     InfoGrid,
     ask_new_secret,
@@ -630,7 +631,8 @@ class FidoPage(BasePage):
             device.reinsert()
             with device.open_connection(FidoConnection) as conn:
                 with Ctap2Session(conn) as ctap:
-                    ctap.reset()
+                    with touch_phase("reset"):
+                        ctap.reset()
 
         self.run_op(
             op,

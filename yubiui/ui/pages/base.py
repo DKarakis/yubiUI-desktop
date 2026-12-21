@@ -19,6 +19,7 @@ from ...core.history import HistoryStore
 from ...core.monitor import ConnectedDevice
 from ...core.ops import with_device
 from ...core.worker import run_task
+from ..touch import TouchFeedback
 from ..widgets import error_box, info_box
 
 
@@ -34,6 +35,7 @@ class BasePage(QWidget):
         self.subtitle = QCoreApplication.translate(context, self.subtitle)
         self._connected: ConnectedDevice | None = None
         self._busy = False
+        self.touch_feedback = TouchFeedback(self)
         self.tracked_operation_pending = False
         self._device_generation = 0
         self.history: HistoryStore | None = None
@@ -98,6 +100,7 @@ class BasePage(QWidget):
         self._connected = device
         if old_fp != new_fp:
             self._device_generation += 1
+            self.touch_feedback.stop()
         if device is None or old_fp != new_fp:
             self.reset_transient()
         if device is None:
@@ -148,6 +151,7 @@ class BasePage(QWidget):
 
         def finish(succeeded: bool) -> bool:
             """Record completion even if the device changed, but discard stale page data."""
+            self.touch_feedback.stop()
             self._busy = False
             if history_action is not None:
                 self.tracked_operation_pending = False
@@ -205,4 +209,8 @@ class BasePage(QWidget):
                 self, QCoreApplication.translate("BasePage", "İşlem başarısız"), message
             )
 
-        run_task(lambda: with_device(expected_fingerprint, fn), ok, fail)
+        run_task(
+            self.touch_feedback.watch(lambda: with_device(expected_fingerprint, fn)),
+            ok,
+            fail,
+        )

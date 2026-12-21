@@ -168,6 +168,12 @@ Open **SSH & PQ** (⌘9) with a YubiKey connected. The page estimates candidate 
 3. **Copy socket command** sets up the current Terminal session when pasted and executed. It replaces the agent for that shell. The app leaves shell profiles and SSH configuration untouched.
 4. **List keys** queries only the user-owned Homebrew socket with `ssh-add -L`. Results depend on client support and the upstream serial comment format. Unmatched entries are omitted and comments are stripped. Verify the SHA256 fingerprint independently before using a key. The migration wizard guides manual steps and never connects to servers or edits authorized_keys.
 
+## Touch guidance
+
+When a supported operation waits for your YubiKey, yubiUI shows an animated contact and the operation name. Wait for the physical light to blink before touching the key. **Hide** dismisses the hint while the operation continues. For file signing, enter your PIN only in the separate agent prompt. The agent can also send its own macOS banner. Requests from other applications do not open the yubiUI prompt.
+
+![Touch guidance in Turkish](docs/assets/yubiui-touch-dark-tr.png)
+
 ## File Signing Center
 
 Open **Page → File Signing Center** (⌘⇧S). Verification works without a connected device. Drop a file and its matching `filename.sig` together in either order, or select the file alone to look for its signature in the same folder. You can also browse to a different signature. Select a trusted OpenSSH public key separately. Use `local` for a bare `.pub` file. For a named signer, provide one line in the form `alice@example.org ssh-ed25519 BASE64` and enter the matching identity. Verify the displayed fingerprint through an independent trusted channel first. A matching signature proves that the holder of that key signed those bytes. The name is a local trust mapping.

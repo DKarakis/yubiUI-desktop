@@ -96,6 +96,10 @@ A separate macOS test bundle exercised the signing dialog with the same temporar
 
 The smoke suite runs real hybrid verification and changed-input rejection when the selected OpenSSH advertises `ssh-mldsa44-ed25519` exactly. On other hosts it prints a skip and still exercises classical signing, verification and simulated algorithm selection.
 
+## In-app touch guidance
+
+A macOS source run with a dedicated test YubiKey and temporary OpenSSH and agent paths signed one disposable file. The app observed the visible animated prompt during the request and its dismissal after success. Offline verification succeeded after stopping the agent. The OATH and cancellation checks use synthetic inputs. PIV writes and FIDO resets are outside this test.
+
 ## macOS login item validation
 
 On macOS, enabling **Open at login** in the installed v0.2.2 app registered the LaunchAgent and immediately started a second process. Quitting that process through its menu returned exit code 0. Disabling the preference removed both the plist and the registered service. A second enable reproduced the extra process.

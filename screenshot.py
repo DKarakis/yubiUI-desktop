@@ -26,6 +26,7 @@ from yubiui.ui.file_signing import FileSigningDialog
 from yubiui.ui.main_window import MainWindow
 from yubiui.ui.pages.piv import SLOTS
 from yubiui.ui.theme import apply_theme
+from yubiui.ui.touch import TouchPopup
 
 
 def populate_demo(window: MainWindow) -> None:
@@ -271,6 +272,16 @@ def capture_demo(
         if not window.grab().save(str(path)):
             raise RuntimeError(f"Could not save demo screenshot: {path}")
         paths.append(path)
+    if page_name == "touch":
+        popup = TouchPopup(window, "agent", " · 1/3")
+        popup.show()
+        app.processEvents()
+        popup.art.pulse.setCurrentTime(540)
+        path = output_dir / f"yubiui-touch-{theme}-{language}.png"
+        if not popup.grab().save(str(path)):
+            raise RuntimeError(f"Could not save demo screenshot: {path}")
+        paths.append(path)
+        popup.close()
     for name in ("file-signing", "file-verification"):
         if page_name and name != page_name:
             continue
@@ -337,6 +348,7 @@ def main() -> int:
             "ssh-agent",
             "file-signing",
             "file-verification",
+            "touch",
         ),
         help="capture only one preview page (default: all)",
     )

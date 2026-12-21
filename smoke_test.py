@@ -399,7 +399,7 @@ def check_oath_calculate_ui() -> None:
     import threading
     from unittest.mock import patch
 
-    from PySide6.QtCore import QTimer
+    from PySide6.QtCore import Qt, QTimer
     from PySide6.QtGui import QGuiApplication
     from yubikit.oath import Code
 
@@ -450,10 +450,25 @@ def check_oath_calculate_ui() -> None:
         page._calculate(credential)
         assert page.calculate_btn.text() == "Dokunun…"
         assert QGuiApplication.overrideCursor() is None
+        deadline = time.monotonic() + 1.5
+        while page.touch_feedback.popup is None and time.monotonic() < deadline:
+            app.processEvents()
+            time.sleep(0.01)
+        popup = page.touch_feedback.popup
+        assert popup and popup.isVisible()
+        assert popup.art.pulse.state() == popup.art.pulse.State.Running
+        assert credential["name"] not in popup.detail.text()
+        assert popup.testAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
+        popup.dismiss.click()
+        assert (
+            not popup.isVisible()
+            and popup.art.pulse.state() == popup.art.pulse.State.Stopped
+        )
         release.set()
         timeout.start(3000)
         app.exec()
     timeout.stop()
+    assert page.touch_feedback.popup is None
     assert page.table.item(0, 2).text() == "12345678"
     assert page.calculate_btn.text() == "Kod üret"
     assert page.calculate_btn.isEnabled()
@@ -2936,13 +2951,29 @@ def check_file_signing() -> None:
                 assert not item.destination.exists()
 
                 def wait_until_cancelled(doc, fingerprint, token, key, cancelled):
-                    if cancelled.wait(3):
-                        raise files.SigningError("cancelled")
+                    from yubiui.core.touch import touch_phase
+
+                    with touch_phase("agent"):
+                        if cancelled.wait(3):
+                            raise files.SigningError("cancelled")
                     raise AssertionError("Missing cancellation signal")
 
                 with patch.object(files, "sign", side_effect=wait_until_cancelled):
                     queue(wait=False)
+                    deadline = time.monotonic() + 2
+                    while (
+                        dialog.touch_feedback.popup is None
+                        and time.monotonic() < deadline
+                    ):
+                        QApplication.processEvents()
+                        time.sleep(0.01)
+                    popup = dialog.touch_feedback.popup
+                    assert popup and popup.isVisible() and "1/3" in popup.context.text()
+                    assert popup.detail.height() >= popup.detail.heightForWidth(
+                        popup.detail.width()
+                    )
                     dialog.reject()
+                    assert dialog.touch_feedback.popup is None
                     wait_for_task(dialog)
                     assert dialog.cancel.is_set()
                     assert dialog.table.item(1, 2).text() == "Atlandı"

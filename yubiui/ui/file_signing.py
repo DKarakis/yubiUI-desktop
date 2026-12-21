@@ -27,6 +27,7 @@ from PySide6.QtWidgets import (
 from ..core import file_signing as files
 from ..core.trusted_signers import TrustedSigners
 from ..core.worker import run_task
+from .touch import TouchFeedback
 from .widgets import confirm
 
 
@@ -44,6 +45,7 @@ class FileSigningDialog(QDialog):
         self.owner = window
         self.monitor = window.monitor
         self.cancel = Event()
+        self.touch_feedback = TouchFeedback(self)
         self.busy = False
         self.documents = []
         self.token = None
@@ -320,6 +322,7 @@ class FileSigningDialog(QDialog):
         )
         if self.signing:
             if self.busy:
+                self.touch_feedback.stop()
                 self.cancel.set()
             self._invalidate()
 
@@ -560,6 +563,7 @@ class FileSigningDialog(QDialog):
                 return None, "file"
 
         def finish(pair):
+            self.touch_feedback.stop()
             result, reason = pair
             self.busy = False
             if self.cancel.is_set() and not interactive:
@@ -577,7 +581,14 @@ class FileSigningDialog(QDialog):
             else:
                 success(result)
 
-        run_task(run, finish, lambda _: finish((None, "file")))
+        worker = (
+            self.touch_feedback.watch(
+                run, f" · {self.table.currentRow() + 1}/{len(self.documents)}"
+            )
+            if interactive
+            else run
+        )
+        run_task(worker, finish, lambda _: finish((None, "file")))
 
     def _run(self):
         self.approve.setChecked(False)
@@ -681,6 +692,7 @@ class FileSigningDialog(QDialog):
         }.get(reason, self.tr("Dosyaya erişilemedi veya işlem tamamlanamadı."))
 
     def reject(self):
+        self.touch_feedback.stop()
         if self.busy:
             self.cancel.set()
             self._status(self.tr("İptal ediliyor…"))

@@ -14,6 +14,7 @@ from threading import Event
 
 from . import ssh_agent as agent
 from .ops import with_device
+from .touch import touch_phase
 
 P384 = "ecdsa-sha2-nistp384"
 SIGNING_TYPES = (agent.ED, agent.EC, P384)
@@ -188,9 +189,10 @@ def _stream(doc, args, cancel, *, signing=False):
             _unchanged(doc)
             check()
             pipe.close()
-            while process.poll() is None:
-                check()
-                cancel.wait(0.05)
+            with touch_phase("agent", signing):
+                while process.poll() is None:
+                    check()
+                    cancel.wait(0.05)
             check()
             _unchanged(doc)
             if process.returncode:
