@@ -399,7 +399,7 @@ def check_oath_calculate_ui() -> None:
     import threading
     from unittest.mock import patch
 
-    from PySide6.QtCore import QTimer
+    from PySide6.QtCore import Qt, QTimer
     from PySide6.QtGui import QGuiApplication
     from yubikit.oath import Code
 
@@ -450,10 +450,31 @@ def check_oath_calculate_ui() -> None:
         page._calculate(credential)
         assert page.calculate_btn.text() == "Dokunun…"
         assert QGuiApplication.overrideCursor() is None
+        deadline = time.monotonic() + 1.5
+        while page.touch_feedback.popup is None and time.monotonic() < deadline:
+            app.processEvents()
+            time.sleep(0.01)
+        popup = page.touch_feedback.popup
+        assert popup and popup.isVisible()
+        assert popup.art.pulse.state() == popup.art.pulse.State.Running
+        assert credential["name"] not in popup.detail.text()
+        assert popup.testAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
+        popup.dismiss.click()
+        assert (
+            not popup.isVisible()
+            and popup.art.pulse.state() == popup.art.pulse.State.Stopped
+        )
         release.set()
         timeout.start(3000)
         app.exec()
     timeout.stop()
+    assert page.touch_feedback.popup is None
+    # Late worker notifications must not reopen a prompt after removal.
+    previous = page.touch_feedback.generation
+    page.touch_feedback.changed.emit(previous, "oath")
+    page.touch_feedback.stop()
+    app.processEvents()
+    assert not page.touch_feedback.delay.isActive()
     assert page.table.item(0, 2).text() == "12345678"
     assert page.calculate_btn.text() == "Kod üret"
     assert page.calculate_btn.isEnabled()
@@ -2516,6 +2537,331 @@ def check_ssh_agent() -> None:
     print("SSH agent compatibility, socket isolation, selection and cancellation: OK")
 
 
+def check_git_signing() -> None:
+    import subprocess
+    from threading import Event
+    from unittest.mock import patch
+
+    from yubiui.core import git_signing as git
+    from yubiui.core.touch import touch_phase
+
+    def wait_for(condition):
+        deadline = time.monotonic() + 8
+        while not condition() and time.monotonic() < deadline:
+            QApplication.processEvents()
+            time.sleep(0.01)
+        assert condition()
+
+    def expect(code, work):
+        try:
+            work()
+        except git.SigningError as exc:
+            assert str(exc) == code, str(exc)
+        else:
+            raise AssertionError(code)
+
+    with (
+        tempfile.TemporaryDirectory() as tmp,
+        patch("yubiui.ui.main_window.DeviceMonitor.start"),
+    ):
+        folder = Path(tmp)
+        repo = folder / "Örnek repo"
+        repo.mkdir()
+        env = git._environment(folder)
+
+        def command(*args):
+            return subprocess.check_output(args, cwd=repo, env=env)
+
+        command(git.GIT, "init", "--quiet", "--template=")
+        command(git.GIT, "config", "user.signingkey", "old")
+        command(git.GIT, "config", "gpg.format", "openpgp")
+        config = repo / ".git/config"
+        lock = repo / ".git/config.lock"
+        original = config.read_bytes()
+        command(
+            "/usr/bin/ssh-keygen",
+            "-q",
+            "-t",
+            "ecdsa",
+            "-b",
+            "384",
+            "-N",
+            "",
+            "-f",
+            folder / "test",
+        )
+        key = git.agent.public_key((folder / "test.pub").read_text())
+        sock = folder / "git-agent.sock"
+        process = subprocess.Popen(
+            ["/usr/bin/ssh-agent", "-D", "-a", sock],
+            env=env,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+        window = MainWindow()
+        try:
+            wait_for(sock.is_socket)
+            env["SSH_AUTH_SOCK"] = str(sock)
+            subprocess.run(
+                ["/usr/bin/ssh-add", folder / "test"],
+                env=env,
+                check=True,
+                capture_output=True,
+            )
+            (folder / "test").unlink()
+            window.monitor._device = ConnectedDevice("demo", "Demo")
+            report = SimpleNamespace(client="/usr/bin/ssh")
+            opts = git.Options(key, Path("/usr/bin/ssh-keygen"), True, True)
+            cancel = Event()
+            with (
+                patch.object(git.agent, "SOCKET", sock),
+                patch.object(
+                    git.agent, "openssh_directory", return_value=Path("/usr/bin")
+                ),
+                patch.object(
+                    git.files, "signing_options", return_value=("token", (key,), report)
+                ),
+            ):
+                # Interrupt a real Git signing subprocess while its dummy
+                # signer waits. Git's temporary payload must stay in the lab.
+                from threading import Thread
+
+                marker = folder / "started"
+                dummy = folder / "signer"
+                dummy.write_text(
+                    '#!/bin/sh\nprintf "%s" "$TMPDIR" > "'
+                    + str(marker)
+                    + '"\nexec sleep 15\n'
+                )
+                dummy.chmod(0o700)
+                with tempfile.TemporaryDirectory(dir=folder) as lab:
+                    isolated = Path(lab)
+                    git._demo_command(
+                        isolated, ["init", "--quiet", "--template="], cancel
+                    )
+
+                    def stop_signer():
+                        deadline = time.monotonic() + 5
+                        while not marker.exists() and time.monotonic() < deadline:
+                            time.sleep(0.02)
+                        cancel.set()
+
+                    watcher = Thread(target=stop_signer)
+                    watcher.start()
+                    try:
+                        expect(
+                            "cancelled",
+                            lambda: git._demo_command(
+                                isolated,
+                                [
+                                    "-c",
+                                    "user.name=Test",
+                                    "-c",
+                                    "user.email=test@example.invalid",
+                                    "-c",
+                                    "gpg.format=ssh",
+                                    "-c",
+                                    f"gpg.ssh.program={dummy}",
+                                    "-c",
+                                    "user.signingkey=key::" + key.line,
+                                    "commit",
+                                    "-S",
+                                    "--allow-empty",
+                                    "-m",
+                                    "test",
+                                ],
+                                cancel,
+                                "commit",
+                            ),
+                        )
+                    finally:
+                        watcher.join()
+                    assert Path(marker.read_text()) == isolated
+                    cancel.clear()
+                assert not isolated.exists()
+                snapshot = git.inspect(repo)
+
+                def apply():
+                    git.update(snapshot, opts, "demo", "token", cancel)
+
+                lock.write_bytes(b"other")
+                expect("locked", apply)
+                assert lock.read_bytes() == b"other"
+                lock.unlink()
+                cancel.set()
+                expect("cancelled", apply)
+                cancel.clear()
+                assert not lock.exists() and config.read_bytes() == original
+                config.write_bytes(original + b"\n# changed\n")
+                expect("changed", apply)
+                assert config.read_bytes().endswith(b"# changed\n")
+                config.write_bytes(original)
+                expect(
+                    "device",
+                    lambda: git.update(snapshot, opts, "demo", "wrong", cancel),
+                )
+                apply()
+                managed = config.read_bytes()
+                assert (
+                    command(git.GIT, "config", "--local", "--get", "gpg.format")
+                    == b"ssh\n"
+                )
+                assert (
+                    command(git.GIT, "config", "--local", "--get", "user.signingkey")
+                    .decode()
+                    .strip()
+                    == "key::" + key.line
+                )
+                config.write_bytes(
+                    managed.replace(b"gpgSign = true", b"gpgSign = false")
+                )
+                expect("edited", lambda: git.inspect(repo))
+                config.write_bytes(managed)
+                git.update(git.inspect(repo), None, None, None, cancel)
+                assert config.read_bytes() == original
+                window.git_action.trigger()
+                dialog = window.signing_dialog
+
+                def wait():
+                    wait_for(lambda: not dialog.busy)
+
+                dialog.load_keys.click()
+                wait()
+                assert dialog.keys.currentIndex() == -1
+                dialog.keys.setCurrentIndex(0)
+                dialog.approve.click()
+                dialog.commits.click()
+                assert not dialog.apply.isEnabled()
+                dialog.approve.click()
+                dialog.test.click()
+                wait()
+                assert "doğrulandı" in dialog.status.text(), dialog.status.text()
+                assert (
+                    config.read_bytes() == original and not dialog.approve.isChecked()
+                )
+                dialog.approve.click()
+                dialog.open_repo(repo)
+                wait()
+                assert dialog.options.key == key and dialog.commits.isChecked()
+                assert not dialog.approve.isChecked()
+                dialog.approve.click()
+                dialog.apply.click()
+                wait()
+                assert dialog.removing and not dialog.apply.isEnabled(), (
+                    dialog.status.text()
+                )
+                assert (
+                    b"[commit]" in config.read_bytes()
+                    and b"[tag]" not in config.read_bytes()
+                )
+                window.monitor._device = None
+                dialog._device_changed()
+                dialog.approve.click()
+                before = git.inspect(repo)
+                with patch.object(
+                    git, "inspect", side_effect=[before, OSError("refresh")]
+                ):
+                    dialog.apply.click()
+                    wait()
+                assert "kaydedildi" in dialog.status.text(), dialog.status.text()
+                assert not dialog.repo and not dialog.apply.isEnabled()
+                assert not dialog.preview.toPlainText()
+                assert config.read_bytes() == original and not lock.exists()
+
+                feedback = dialog.touch_feedback
+
+                def prompt():
+                    with touch_phase("commit"):
+                        wait_for(lambda: feedback.popup is not None)
+                    QApplication.processEvents()
+                    popup = feedback.popup
+                    assert popup.art.state == "checking" and popup.isVisible()
+                    with touch_phase("tag"):
+                        QApplication.processEvents()
+                        assert feedback.popup is popup and "2/2" in popup.context.text()
+                        assert popup.art.state == "touch"
+                    QApplication.processEvents()
+                    assert popup.art.state == "checking"
+
+                feedback.watch(prompt)()
+                feedback.finish_signing(True)
+                assert (
+                    feedback.popup.art.state == "done"
+                    and feedback.linger.interval() >= 2000
+                )
+                wait_for(lambda: feedback.popup is None)
+                dialog.reject()
+                assert window.signing_dialog is None
+        finally:
+            window.shutdown()
+            window.close()
+            process.terminate()
+            process.wait(timeout=5)
+    print(
+        "Git signing, approval, temporary commit and tag, rollback and touch phases: OK"
+    )
+
+
+def check_finder_services() -> None:
+    from unittest.mock import patch
+
+    from yubiui.ui.finder import FinderServices
+
+    with (
+        tempfile.TemporaryDirectory() as temp,
+        patch("yubiui.ui.main_window.DeviceMonitor.start"),
+        patch("yubiui.ui.finder.ctypes.CDLL"),
+        patch("yubiui.ui.file_signing.files.sign") as sign,
+    ):
+        folder = Path(temp)
+        files = [folder / "bir dosya.txt", folder / "Örnek 🚀.txt"]
+        for path in files:
+            path.write_bytes(b"test")
+        payload = json.dumps(list(map(str, files))).encode()
+        window = MainWindow()
+        window._settings = QSettings(str(folder / "finder.ini"), QSettings.IniFormat)
+        provider = FinderServices(window, folder / "test.dylib")
+        try:
+            for malformed in (
+                b"{}",
+                b"[]",
+                b'["relative"]',
+                b'["https://example.org"]',
+                b"bad",
+            ):
+                assert not provider.callback(0, malformed)
+            assert not provider.callback(2, payload)
+            assert window.signing_dialog is None
+            for mode in (1, 0):
+                assert provider.callback(mode, payload)
+                dialog = window.signing_dialog
+                assert dialog.isVisible() and dialog.signing == bool(mode)
+                assert not provider.callback(1 - mode, payload)
+                if mode:
+                    # Initial device discovery can finish after Finder opens the files.
+                    dialog._device_changed()
+                    assert not dialog.cancel.is_set()
+                deadline = time.monotonic() + 5
+                while dialog.busy and time.monotonic() < deadline:
+                    QApplication.processEvents()
+                    time.sleep(0.01)
+                assert [doc.path for doc in dialog.documents] == files
+                assert not dialog.action.isEnabled() and not dialog.approve.isChecked()
+                assert not dialog.signer and not dialog.keys.count()
+                assert not any(doc.destination.exists() for doc in dialog.documents)
+                dialog.reject()
+                QApplication.processEvents()
+                assert window.signing_dialog is None
+            sign.assert_not_called()
+            window.shutdown()
+            assert not provider.callback(0, payload)
+        finally:
+            provider.close()
+            window.shutdown()
+            window.close()
+    print("Finder review, busy rejection and explicit approval: OK")
+
+
 def check_file_signing() -> None:
     import subprocess
     from dataclasses import replace
@@ -2670,6 +3016,7 @@ def check_file_signing() -> None:
 
         with patch("yubiui.ui.main_window.DeviceMonitor.start"):
             window = MainWindow()
+        window._settings = QSettings(str(folder / "signers.ini"), QSettings.IniFormat)
         dialog = FileSigningDialog(window)
         long_path = folder / ("a" * 240)
         dialog._loaded([replace(doc, path=long_path)])
@@ -2690,12 +3037,54 @@ def check_file_signing() -> None:
         assert not dialog.action.isEnabled()
         dialog.approve.click()
         assert dialog.action.isEnabled()
+        with patch("yubiui.ui.file_signing.confirm", return_value=False):
+            dialog.save_key.click()
+        assert not dialog.directory.entries()
+        with patch("yubiui.ui.file_signing.confirm", return_value=True):
+            dialog.save_key.click()
+        assert dialog.directory.entries() == [signer]
+        assert str(pub) not in window._settings.value(dialog.directory.SETTING)
+        dialog.saved.setCurrentIndex(1)
+        assert not dialog.action.isEnabled() and not dialog.approve.isChecked()
+        assert not dialog.trusted.text() and dialog.identity.isReadOnly()
+        dialog.prepare.click()
+        wait_for_task(dialog)
+        assert dialog.signer == signer
+        dialog.approve.click()
+        dialog.directory.update(signer, remove=True)
+        dialog.action.click()
+        assert not dialog.busy and not dialog.signer and not dialog.approve.isChecked()
+        assert dialog.status.objectName() == "signing-error"
+        dialog.directory.update(signer)
+        dialog._reload_directory()
+        dialog.saved.setCurrentIndex(1)
+        dialog.prepare.click()
+        wait_for_task(dialog)
+        dialog.approve.click()
         dialog.action.click()
         wait_for_task(dialog)
         assert dialog.table.item(0, 2).text() == "Doğrulandı", dialog.status.text()
         assert dialog.status.objectName() == "signing-success"
         dialog.load([short, sig])
+        wait_for_task(dialog)
+        assert ".sig" in dialog.status.text()
         assert not dialog.documents and not dialog.table.rowCount()
+        dialog.saved.setCurrentIndex(1)
+        with patch("yubiui.ui.file_signing.confirm", return_value=True):
+            dialog.remove_key.click()
+        assert not dialog.directory.entries() and dialog.saved.count() == 1
+        assert not dialog.identity.isReadOnly() and not dialog.action.isEnabled()
+        dialog.directory.update(named)
+        replacement = replace(wrong, identity=named.identity)
+        expect("rotation", lambda: dialog.directory.update(replacement))
+        assert dialog.directory.entries() == [named]
+        dialog.directory.update(named, remove=True)
+        dialog.directory.update(replacement)
+        assert dialog.directory.entries() == [replacement]
+        dialog.directory.update(replacement, remove=True)
+        window._settings.setValue(dialog.directory.SETTING, "broken")
+        expect("directory", dialog.directory.entries)
+        window._settings.remove(dialog.directory.SETTING)
         assert not dialog.action.isEnabled() and not dialog.key_info.text()
         doc.destination.write_bytes(sig.read_bytes())
         from PySide6.QtCore import QMimeData, QPointF, Qt, QUrl
@@ -2735,6 +3124,93 @@ def check_file_signing() -> None:
         assert not dialog.action.isEnabled() and not dialog.key_info.text()
         assert dialog.table.item(0, 2).text() == "Bekliyor"
 
+        # Independent results for valid, missing and wrong signatures. Reversed
+        # pairs must not turn detached signatures into additional documents.
+        doc.destination.write_bytes(sig.read_bytes())
+        altered = folder / "altered"
+        altered.write_bytes(b"changed")
+        altered_sig = Path(str(altered) + ".sig")
+        altered_sig.write_bytes(sig.read_bytes())
+        dialog.load([altered_sig, altered, short, doc.destination, sample])
+        wait_for_task(dialog)
+        assert not dialog.browse_signature.isEnabled()
+        assert [entry.path for entry in dialog.documents] == [altered, short, sample]
+        dialog.trusted.setText(str(pub))
+        dialog.prepare.click()
+        wait_for_task(dialog)
+        dialog.approve.click()
+        dialog.action.click()
+        wait_for_task(dialog)
+        assert [dialog.table.item(row, 2).text() for row in range(3)] == [
+            "Doğrulanamadı",
+            "İmza yok veya okunamadı",
+            "Doğrulandı",
+        ]
+        assert (
+            "1/3" in dialog.status.text()
+            and dialog.status.objectName() == "signing-error"
+        )
+        dialog.approve.click()
+        dialog.action.click()
+        dialog.reject()
+        wait_for_task(dialog)
+        assert dialog.table.item(2, 2).text() == "Atlandı"
+        dialog.identity.setText("changed")
+        assert all(dialog.table.item(i, 2).text() == "Bekliyor" for i in range(3))
+        assert not dialog.action.isEnabled()
+        doc.destination.unlink()
+        dialog.load([sample])
+        wait_for_task(dialog)
+        assert dialog.browse_signature.isEnabled() and not dialog.signature.text()
+
+        # Detached signatures can themselves be inputs with .sig.sig companions.
+        for name in ("a.sig", "b.sig"):
+            (folder / name).write_bytes(sample.read_bytes())
+            (folder / (name + ".sig")).write_bytes(sig.read_bytes())
+        missing = folder / "absent"
+        dialog.load(
+            [missing, folder / "a.sig", folder / "b.sig.sig", folder / "b.sig", symlink]
+        )
+        wait_for_task(dialog)
+        assert len(dialog.documents) == 4, dialog.status.text()
+        dialog.trusted.setText(str(pub))
+        dialog.prepare.click()
+        wait_for_task(dialog)
+        dialog.approve.click()
+        dialog.action.click()
+        wait_for_task(dialog)
+        assert "2/4" in dialog.status.text(), dialog.status.text()
+        assert [dialog.table.item(i, 2).text() for i in range(4)] == [
+            "Dosya okunamadı",
+            "Doğrulandı",
+            "Doğrulandı",
+            "Dosya okunamadı",
+        ]
+        (folder / "a").write_bytes(sample.read_bytes())
+        (folder / "a.sig").write_bytes(sig.read_bytes())
+        (folder / "a.sig.sig").write_bytes(
+            subprocess.run(
+                [kg, "-Y", "sign", "-n", "file", "-f", folder / "one"],
+                input=sig.read_bytes(),
+                capture_output=True,
+                check=True,
+            ).stdout
+        )
+        dialog.load([folder / "a.sig.sig", folder / "a", folder / "a.sig"])
+        wait_for_task(dialog)
+        assert [doc.path.name for doc in dialog.documents] == ["a", "a.sig"]
+        dialog.trusted.setText(str(pub))
+        dialog.prepare.click()
+        wait_for_task(dialog)
+        dialog.approve.click()
+        dialog.action.click()
+        wait_for_task(dialog)
+        assert "2/2" in dialog.status.text()
+        assert dialog.table.item(0, 2).text() == "Doğrulandı"
+        assert dialog.table.item(1, 2).text() == "Doğrulandı"
+        dialog.load([missing, symlink])
+        wait_for_task(dialog)
+        assert not dialog.prepare.isEnabled()
         # Only the private, temporary test agent receives this ephemeral key.
         sock = folder / "agent"
         process = subprocess.Popen(
@@ -2895,13 +3371,29 @@ def check_file_signing() -> None:
                 assert not item.destination.exists()
 
                 def wait_until_cancelled(doc, fingerprint, token, key, cancelled):
-                    if cancelled.wait(3):
-                        raise files.SigningError("cancelled")
+                    from yubiui.core.touch import touch_phase
+
+                    with touch_phase("agent"):
+                        if cancelled.wait(3):
+                            raise files.SigningError("cancelled")
                     raise AssertionError("Missing cancellation signal")
 
                 with patch.object(files, "sign", side_effect=wait_until_cancelled):
                     queue(wait=False)
+                    deadline = time.monotonic() + 2
+                    while (
+                        dialog.touch_feedback.popup is None
+                        and time.monotonic() < deadline
+                    ):
+                        QApplication.processEvents()
+                        time.sleep(0.01)
+                    popup = dialog.touch_feedback.popup
+                    assert popup and popup.isVisible() and "1/3" in popup.context.text()
+                    assert popup.detail.height() >= popup.detail.heightForWidth(
+                        popup.detail.width()
+                    )
                     dialog.reject()
+                    assert dialog.touch_feedback.popup is None
                     wait_for_task(dialog)
                     assert dialog.cancel.is_set()
                     assert dialog.table.item(1, 2).text() == "Atlandı"
@@ -2929,6 +3421,8 @@ def main() -> int:
     app = QApplication(sys.argv)
     check_english_ui()
     check_ssh_agent()
+    check_git_signing()
+    check_finder_services()
     check_file_signing()
     check_demo_screenshots()
     check_discovery_retry()

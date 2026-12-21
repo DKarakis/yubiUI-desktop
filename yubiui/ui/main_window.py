@@ -44,6 +44,7 @@ from ..core.login_item import LoginItemManager
 from ..core.monitor import ConnectedDevice, DeviceMonitor
 from ..core.ops import with_device
 from .file_signing import FileSigningDialog
+from .git_signing import GitSigningDialog
 from .history import HistoryDialog
 from .menu_bar import MenuBarController
 from .pages.advanced import AdvancedPage
@@ -100,6 +101,7 @@ class MainWindow(QMainWindow):
         self.ssh_agent.files_button.clicked.connect(
             lambda: self.show_file_signing(True)
         )
+        self.ssh_agent.git_button.clicked.connect(self.show_git_signing)
         self.pages: list[BasePage] = [
             self.dashboard,
             security_page,
@@ -276,6 +278,9 @@ class MainWindow(QMainWindow):
         self.file_action.setShortcut("Ctrl+Shift+S")
         self.file_action.triggered.connect(lambda: self.show_file_signing(False))
         page_menu.addAction(self.file_action)
+        self.git_action = QAction(self.tr("Git imzalama…"), self)
+        self.git_action.triggered.connect(self.show_git_signing)
+        page_menu.addAction(self.git_action)
 
         device_menu = self.menuBar().addMenu(
             QCoreApplication.translate("MainWindow", "Cihaz")
@@ -438,17 +443,29 @@ class MainWindow(QMainWindow):
         dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         dialog.exec()
 
-    def show_file_signing(self, signing=False) -> None:
+    def show_git_signing(self):
+        if self.signing_dialog is None and not self._shutting_down:
+            self._show_signing(GitSigningDialog(self))
+
+    def show_file_signing(self, signing=False, paths=None) -> None:
         if self._shutting_down or self.signing_dialog is not None:
             return
-        dialog = FileSigningDialog(self, signing)
+        self._show_signing(FileSigningDialog(self, signing), paths)
+
+    def _show_signing(self, dialog, paths=None):
         self.signing_dialog = dialog
-        try:
-            dialog.exec()
-        finally:
+
+        def finished(_result):
             dialog.cancel.set()
             dialog.deleteLater()
             self.signing_dialog = None
+
+        # Return to AppKit immediately, including when launched from Finder.
+        dialog.finished.connect(finished)
+        dialog.setWindowModality(Qt.WindowModality.ApplicationModal)
+        dialog.show()
+        if paths:
+            dialog.load(paths)
 
     def show_recovery_wizard(self) -> None:
         RecoveryWizard(self, self.monitor).exec()
@@ -524,7 +541,10 @@ class MainWindow(QMainWindow):
             return
         self._shutting_down = True
         if self.signing_dialog is not None:
+            self.signing_dialog.touch_feedback.stop()
             self.signing_dialog.cancel.set()
+        for page in self.pages:
+            page.touch_feedback.stop()
         self.monitor.stop()
         self.menu_bar.shutdown()
         clear_pending()

@@ -11,6 +11,7 @@ from PySide6.QtCore import QCoreApplication
 from yubikit.device import list_all_devices
 
 from .ops import device_fingerprint
+from .touch import touch_phase
 
 
 def build_sk_command(
@@ -128,17 +129,18 @@ def generate_fido_ssh_key(device, values: dict, pin: str) -> dict:
                         "DISPLAY": "yubiui:0",
                     }
                 )
-                completed = subprocess.run(
-                    command,
-                    stdin=subprocess.DEVNULL,
-                    stdout=subprocess.PIPE,
-                    stderr=subprocess.STDOUT,
-                    text=True,
-                    env=env,
-                    timeout=180,
-                    check=False,
-                    pass_fds=(read_fd,),
-                )
+                with touch_phase("fido"):
+                    completed = subprocess.run(
+                        command,
+                        stdin=subprocess.DEVNULL,
+                        stdout=subprocess.PIPE,
+                        stderr=subprocess.STDOUT,
+                        text=True,
+                        env=env,
+                        timeout=180,
+                        check=False,
+                        pass_fds=(read_fd,),
+                    )
             except subprocess.TimeoutExpired:
                 raise RuntimeError(
                     QCoreApplication.translate(

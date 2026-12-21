@@ -10,6 +10,7 @@ from yubiui import __version__
 
 ROOT = Path.cwd()
 datas = [
+    (str(ROOT / "packaging" / "tr.lproj"), "tr.lproj"),
     (str(ROOT / "yubiui" / "assets" / "icon.png"), "yubiui/assets"),
     (str(ROOT / "yubiui" / "assets" / "trayTemplate.png"), "yubiui/assets"),
     (
@@ -21,7 +22,14 @@ datas = [
     (str(ROOT / "build" / "licenses" / "THIRD_PARTY_NOTICES.txt"), "licenses"),
     (str(ROOT / "build" / "licenses"), "licenses"),
 ]
-binaries = []
+service = ROOT / "build" / "libYubiUIServices.dylib"
+service.parent.mkdir(exist_ok=True)
+subprocess.run([
+    "xcrun", "clang", "-dynamiclib", "-fobjc-arc", "-mmacosx-version-min=13.0",
+    "-framework", "AppKit", "-Wl,-install_name,@rpath/libYubiUIServices.dylib",
+    str(ROOT / "packaging" / "finder_services.m"), "-o", str(service),
+], check=True)
+binaries = [(str(service), ".")]
 hiddenimports = []
 for package in ("yubikit", "_yubikit_native", "zxingcpp"):
     package_datas, package_binaries, package_hiddenimports = collect_all(package)
@@ -118,10 +126,23 @@ app = BUNDLE(
     bundle_identifier="app.yubiui",
     info_plist={
         "CFBundleName": "yubiUI",
+        "CFBundleDevelopmentRegion": "en",
+        "CFBundleLocalizations": ["en", "tr"],
         "CFBundleDisplayName": "yubiUI",
         "CFBundleShortVersionString": __version__,
         "CFBundleVersion": __version__,
         "LSMinimumSystemVersion": "13.0",
         "NSHighResolutionCapable": True,
+        "NSServices": [
+            {
+                "NSMenuItem": {"default": title},
+                "NSMessage": "reviewFiles",
+                "NSPortName": "yubiUI",
+                "NSSendFileTypes": ["public.data"],
+                "NSRequiredContext": {},
+                "NSUserData": mode,
+            }
+            for mode, title in (("sign", "Sign with yubiUI…"), ("verify", "Verify with yubiUI…"))
+        ],
     },
 )

@@ -143,11 +143,11 @@ Outputs:
 Create a source-only archive from the reviewed desktop commit with:
 
 ```bash
-git archive --format=tar.gz --prefix=yubiUI-0.4.0/ \
-  --output=dist/yubiUI-0.4.0-source.tar.gz HEAD
+git archive --format=tar.gz --prefix=yubiUI-0.5.0/ \
+  --output=dist/yubiUI-0.5.0-source.tar.gz HEAD
 ```
 
-With `CODESIGN_IDENTITY` set and `NOTARY_PROFILE` unset, the outputs are `dist/yubiUI.app` and `dist/yubiUI-0.4.0.dmg`, signed locally but not notarized; nothing is uploaded to Apple. A signing identity's SHA-1 value can be used if a localized identity name is not accepted by `codesign`.
+With `CODESIGN_IDENTITY` set and `NOTARY_PROFILE` unset, the outputs are `dist/yubiUI.app` and `dist/yubiUI-0.5.0.dmg`, signed locally but not notarized; nothing is uploaded to Apple. A signing identity's SHA-1 value can be used if a localized identity name is not accepted by `codesign`.
 
 Notarization requires your own credentials and an explicit decision to upload the package to Apple:
 
@@ -168,9 +168,31 @@ Open **SSH & PQ** (⌘9) with a YubiKey connected. The page estimates candidate 
 3. **Copy socket command** sets up the current Terminal session when pasted and executed. It replaces the agent for that shell. The app leaves shell profiles and SSH configuration untouched.
 4. **List keys** queries only the user-owned Homebrew socket with `ssh-add -L`. Results depend on client support and the upstream serial comment format. Unmatched entries are omitted and comments are stripped. Verify the SHA256 fingerprint independently before using a key. The migration wizard guides manual steps and never connects to servers or edits authorized_keys.
 
+## Git signing
+
+Open **Page → Git signing** or use **SSH & PQ → Git signing**. Load the agent keys, explicitly select a key and compare its fingerprint. **Test signing** signs a temporary commit and tag with that key and verifies both against the selected public key. It can require two touches. The test uses a disposable repository with its own identity and no user hooks.
+
+Choose the root of an ordinary Git repository to configure it. Review the proposal and confirm before applying. The app appends a marked section to `.git/config` with the public signing key, SSH format and ssh-keygen location. Linked worktrees share this configuration. Unchecked automatic signing options leave existing preferences unchanged. A linked worktree checkout or a submodule with a `.git` file cannot be selected directly.
+
+Set the displayed `SSH_AUTH_SOCK` in the shell that runs Git. Use `git commit -S` or `git tag -s` to request signatures. External Git processes do not show the yubiUI animation. Configure your own allowed signers separately for verification. To undo, reopen the repository, review the section and confirm its removal. If that section was edited or later settings were appended, inspect the file manually.
+
+[Git signing preview](docs/assets/yubiui-git-signing-dark-tr.png)
+
+## Touch guidance
+
+When a supported operation waits for your YubiKey, yubiUI shows an animated contact and the operation name. Wait for the physical light to blink before touching the key. **Hide** dismisses the hint while the operation continues. For file signing, enter your PIN only in the separate agent prompt. The agent can also send its own macOS banner. Requests from other applications do not open the yubiUI prompt.
+
+![Touch guidance in Turkish](docs/assets/yubiui-touch-dark-tr.png)
+
 ## File Signing Center
 
+In the macOS app bundle, select one or more local files in Finder. Right-click and choose **Services → Sign with yubiUI…** or **Verify with yubiUI…**. Both actions open a review window. Finish any active dialog before sending a new selection. The Finder menu follows the macOS language setting. The Python development launcher does not register these services.
+
 Open **Page → File Signing Center** (⌘⇧S). Verification works without a connected device. Drop a file and its matching `filename.sig` together in either order, or select the file alone to look for its signature in the same folder. You can also browse to a different signature. Select a trusted OpenSSH public key separately. Use `local` for a bare `.pub` file. For a named signer, provide one line in the form `alice@example.org ssh-ed25519 BASE64` and enter the matching identity. Verify the displayed fingerprint through an independent trusted channel first. A matching signature proves that the holder of that key signed those bytes. The name is a local trust mapping.
+
+To verify a batch with one public key, select the original files together. Each file uses its own adjacent `.sig`. A missing or invalid signature appears on its own row and verification continues for the remaining files. Select a single file to browse to a custom signature path.
+
+After inspecting and independently confirming a fingerprint, choose **Save** to keep the identity and public key in local app settings. The directory omits paths and key comments. Select a saved signer and inspect the fingerprint again before each verification. For a named key rotation, remove the old entry, then inspect and confirm its replacement. Removing a record leaves the source file intact.
 
 To sign, choose **Sign with YubiKey** or use **SSH & PQ → Sign files**. Load one or more files and review their destinations and SHA-256 digests. Load keys from the running Homebrew yubikey-agent, check the fingerprint and approve the selection. The agent handles PIN and touch. A compatible OpenSSH installation is required for the chosen algorithm. Classical P-384 requires explicit selection.
 

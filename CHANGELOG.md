@@ -4,6 +4,18 @@ Notable changes are documented here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-21
+
+### Added
+
+- Git signing setup previews per-repository changes, supports undo and tests a commit and tag in a temporary repository.
+- Signing prompts stay open between steps, then display the result briefly.
+- Finder services open selected files for signing or verification with explicit review.
+- A developer tool rehearses SSH commit and tag signing in an isolated repository.
+- Batch verification reports independent results for files signed by the same key.
+- Animated touch guidance for file signing, touch-required one-time codes, FIDO2 SSH enrollment and reset, and PIV operations.
+- An optional local signer directory lets you save, review and remove public keys for offline file verification.
+
 ## [0.4.0] - 2026-12-21
 
 ### Added

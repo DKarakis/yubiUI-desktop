@@ -14,6 +14,7 @@ from threading import Event
 
 from . import ssh_agent as agent
 from .ops import with_device
+from .touch import touch_phase
 
 P384 = "ecdsa-sha2-nistp384"
 SIGNING_TYPES = (agent.ED, agent.EC, P384)
@@ -83,9 +84,13 @@ def read_signature(path: Path) -> bytes:
 
 def read_signer(path: Path, identity: str) -> Signer:
     """Bare .pub files use a local label. Named signers need an explicit binding."""
+    return parse_signer(_small(path).decode("utf-8", errors="replace"), identity)
+
+
+def parse_signer(text: str, identity: str) -> Signer:
     if not re.fullmatch(r"[a-zA-Z0-9_][a-zA-Z0-9@._+-]{0,253}", identity):
         raise SigningError("identity")
-    lines = _small(path).strip().decode("utf-8", errors="replace").splitlines()
+    lines = text.strip().splitlines()
     if len(lines) != 1:
         raise SigningError("key")
     line = lines[0]
@@ -184,9 +189,10 @@ def _stream(doc, args, cancel, *, signing=False):
             _unchanged(doc)
             check()
             pipe.close()
-            while process.poll() is None:
-                check()
-                cancel.wait(0.05)
+            with touch_phase("agent", signing):
+                while process.poll() is None:
+                    check()
+                    cancel.wait(0.05)
             check()
             _unchanged(doc)
             if process.returncode:

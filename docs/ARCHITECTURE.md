@@ -80,6 +80,14 @@ The standalone dialog uses the serialized worker. Verification snapshots a singl
 
 Input bytes are streamed to OpenSSH while hashing. The worker compares the approved digest, inode and timestamps, verifies the signature and uses a same-directory hard link for atomic creation without replacement. Filesystems without hard-link support fail closed. Cancellation stops the client process. The independently running agent owns any outstanding PIN prompt. No filenames or signature results are recorded in operation history.
 
+Batch verification reports each file independently. Users can opt in to saving signer identities and public keys in QSettings. On macOS a native Finder Services bridge passes selected paths to the review dialog. Opening a selection never starts signing automatically.
+
+### Git signing and touch prompts
+
+The Git dialog previews a marked block in the repository's local config. Apply and undo acquire `config.lock`, recheck the file and replace it atomically. The signing test creates a commit and tag in a disposable repository.
+
+The Qt touch prompt stays open across signing steps and displays the final result for 2.4 seconds on success or 3.2 seconds on failure. The external SSH agent handles PIN entry and may still issue macOS notifications.
+
 ## Internationalization
 
 The UI supports Turkish and English. Existing Turkish source strings are translated into English through `translations/yubiui_en.ts` and the compiled `yubiui/assets/translations/yubiui_en.qm` catalog.
