@@ -2598,8 +2598,9 @@ def check_git_signing() -> None:
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
         )
-        window = MainWindow()
+        window = None
         try:
+            window = MainWindow()
             wait_for(sock.is_socket)
             env["SSH_AUTH_SOCK"] = str(sock)
             subprocess.run(
@@ -2793,10 +2794,13 @@ def check_git_signing() -> None:
                 dialog.reject()
                 assert window.signing_dialog is None
         finally:
-            window.shutdown()
-            window.close()
-            process.terminate()
-            process.wait(timeout=5)
+            try:
+                if window is not None:
+                    window.shutdown()
+                    window.close()
+            finally:
+                process.terminate()
+                process.wait(timeout=5)
     print(
         "Git signing, approval, temporary commit and tag, rollback and touch phases: OK"
     )
@@ -2970,6 +2974,8 @@ def check_file_signing() -> None:
             expect("verify", lambda: files.verify(doc, pq_sig, pq_signer, cancel))
             print("Hybrid OpenSSH verification: OK")
         else:
+            if os.environ.get("YUBIUI_TEST_OPENSSH_BIN"):
+                raise AssertionError("Required hybrid algorithm unavailable")
             print("Hybrid OpenSSH verification skipped (algorithm unavailable)")
         pub = folder / "one.pub"
         signer = files.read_signer(pub, "local")
@@ -3416,6 +3422,46 @@ def check_file_signing() -> None:
 
 
 def main() -> int:
+    from contextlib import ExitStack
+    from unittest.mock import patch
+
+    with tempfile.TemporaryDirectory() as folder, ExitStack() as stack:
+        # Keep normal monitor scheduling but never enumerate attached devices.
+        for module in ("monitor", "ops", "ssh", "ssh_agent"):
+            stack.enter_context(
+                patch(f"yubiui.core.{module}.list_all_devices", return_value=[])
+            )
+
+        def settings(*args):
+            return QSettings(
+                str(Path(folder) / "smoke.ini"), QSettings.Format.IniFormat
+            )
+
+        for module in (
+            "core.i18n",
+            "core.history",
+            "ui.main_window",
+            "ui.menu_bar",
+            "ui.pages.oath",
+        ):
+            stack.enter_context(patch(f"yubiui.{module}.QSettings", settings))
+        return run_checks()
+
+
+def finish_smoke(app, window, exit_code):
+    try:
+        window.shutdown()
+        if app.clipboard().text():
+            raise AssertionError("kapanışta hassas pano temizlenmedi")
+    except Exception as exc:
+        print(f"SMOKE KAPANIŞ HATASI: {exc}")
+        exit_code = 1
+    finally:
+        app.quit()
+    return exit_code
+
+
+def run_checks() -> int:
     check_config_constructors()
 
     app = QApplication(sys.argv)
@@ -3423,7 +3469,13 @@ def main() -> int:
     check_ssh_agent()
     check_git_signing()
     check_finder_services()
-    check_file_signing()
+    if tools := os.environ.get("YUBIUI_TEST_OPENSSH_BIN"):
+        from unittest.mock import patch
+
+        with patch("yubiui.core.ssh_agent.openssh_directory", return_value=Path(tools)):
+            check_file_signing()
+    else:
+        check_file_signing()
     check_demo_screenshots()
     check_discovery_retry()
     check_device_identity()
@@ -3475,24 +3527,16 @@ def main() -> int:
                 "süresi dolan tek kullanımlık kod panoda kalmamalı"
             )
             print("tek kullanımlık kodun panodan temizlenmesi: OK")
-            connected = window.monitor.device is not None
+            assert window.monitor.device is None
             sidebar = window.sidebar
             for index in range(sidebar.count()):
                 sidebar.setCurrentRow(index)
                 app.processEvents()
                 page = window.pages[index]
-                expected = page.scroll if connected else page.placeholder
-                assert page.stack.currentWidget() is expected, (
-                    f"{page.title}: cihaz durumu={'var' if connected else 'yok'} "
-                    "ile görünüm uyuşmuyor"
-                )
-            print(
-                f"sayfa geçişleri + görünüm durumu: OK (cihaz {'var' if connected else 'yok'})"
-            )
+                assert page.stack.currentWidget() is page.placeholder, page.title
+            print("sayfa geçişleri + görünüm durumu: OK (cihaz yok)")
             app.processEvents()
-            connected = window.monitor.device is not None
-            message = window.device_status.text()
-            assert ("takılı değil" in message) != connected, message
+            assert "takılı değil" in window.device_status.text()
             print("durum çubuğu: OK")
             assert window.sidebar.item(0).sizeHint().height() == 40
             piv_page = next(page for page in window.pages if page.title == "PIV")
@@ -3503,16 +3547,8 @@ def main() -> int:
             assert oath_page.calculate_btn.objectName() == "primary"
             print("kenar çubuğu + PIV sütunu + ana eylem stilleri: OK")
             app.processEvents()
-            connected = window.monitor.device is not None
-            menu_status = window.menu_bar.status_action.text()
-            expected_menu_status = (
-                f"Bağlı: {window.device_label(window.monitor.device).replace('&', '&&')}"
-                if connected
-                else "YubiKey takılı değil"
-            )
-            assert menu_status == expected_menu_status, (
-                f"{menu_status!r} != {expected_menu_status!r}"
-            )
+            assert window.monitor.device is None
+            assert window.menu_bar.status_action.text() == "YubiKey takılı değil"
             assert not window.menu_bar.tray.icon().isNull()
             assert window.menu_bar.tray.icon().isMask()
             oath_page = next(
@@ -3592,12 +3628,7 @@ def main() -> int:
             print(f"SMOKE TEST HATASI: {exc}")
             exit_code = 1
         finally:
-            window.shutdown()
-            if exit_code == 0:
-                assert app.clipboard().text() == "", (
-                    "kapanışta hassas pano temizlenmedi"
-                )
-            app.quit()
+            exit_code = finish_smoke(app, window, exit_code)
 
     QTimer.singleShot(2500, exercise)
     app.exec()

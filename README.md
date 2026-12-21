@@ -147,9 +147,9 @@ YUBIUI_LANGUAGE=en YUBIUI_THEME=dark uv run --frozen python screenshot.py
 YUBIUI_LANGUAGE=tr YUBIUI_THEME=light uv run --frozen python screenshot.py
 ```
 
-[Test guide](docs/TESTING.md#automated-quality-checks) · CI checks unit, integration, property, Qt and smoke tests on Ubuntu and macOS. Linux also verifies hybrid signatures on files, Git commits and tags using temporary software keys.
+[Test guide](docs/TESTING.md#automated-quality-checks) · CI checks unit, integration, property, Qt and smoke tests on Ubuntu and macOS. Both platforms require hybrid file, Git commit and tag verification with temporary software keys. The Git tests exercise the app’s own rehearsal and an independent command-line demo.
 
-Local macOS baseline for this test suite was **88% combined statement and branch coverage** for `yubiui.core` and **76/76 mutations detected** in `trusted_signers.py` alone. CI enforces floors of 80% and 95% respectively. See the CI logs for current measurements.
+The local hybrid run measured **89% combined statement and branch coverage** for `yubiui.core`. Tests detected **76/76 signer directory mutations** and **3/3 touch listener mutations**. CI requires 80% core coverage and a 95% mutation score in each targeted module. See the CI logs for current measurements.
 
 Screenshots are written to a temporary `yubiui-screenshots-*` directory. Do not publish screenshots containing real device serial numbers or account metadata.
 
