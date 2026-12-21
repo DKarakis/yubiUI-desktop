@@ -565,7 +565,9 @@ class FileSigningDialog(QDialog):
                 "SSH & PQ ekranından yubikey-agent bağlantısını ve cihazı kontrol edin."
             ),
             "unsupported": self.tr("Uyumlu bir OpenSSH kurulumu bulunamadı."),
-            "sign": self.tr("İmzalama tamamlanamadı. Agent ve cihazı kontrol edin."),
+            "sign": self.tr(
+                "İmza alınamadı. PIN girişi iptal edilmiş veya dokunma süresi dolmuş olabilir. Agent ve cihazı kontrol edip kalan dosyaları yeniden seçin."
+            ),
             "verify": self.tr(
                 "İmza doğrulanamadı. Dosyayı, imzayı ve güvenilen anahtarı kontrol edin."
             ),

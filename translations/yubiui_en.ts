@@ -1200,22 +1200,22 @@ On another Mac, you can download the reference files with &apos;ssh-keygen -K&ap
         <translation>No compatible OpenSSH installation found.</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/file_signing.py" line="568"/>
-        <source>İmzalama tamamlanamadı. Agent ve cihazı kontrol edin.</source>
-        <translation>Signing failed. Check the agent and device.</translation>
+        <location filename="../yubiui/ui/file_signing.py" line="569"/>
+        <source>İmza alınamadı. PIN girişi iptal edilmiş veya dokunma süresi dolmuş olabilir. Agent ve cihazı kontrol edip kalan dosyaları yeniden seçin.</source>
+        <translation>No signature received. PIN entry may have been cancelled or the touch prompt may have timed out. Check the agent and device, then reselect the remaining files.</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/file_signing.py" line="570"/>
+        <location filename="../yubiui/ui/file_signing.py" line="572"/>
         <source>İmza doğrulanamadı. Dosyayı, imzayı ve güvenilen anahtarı kontrol edin.</source>
         <translation>Could not verify the signature. Check the file, signature and trusted key.</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/file_signing.py" line="572"/>
+        <location filename="../yubiui/ui/file_signing.py" line="574"/>
         <source>Dosyaya erişilemedi veya işlem tamamlanamadı.</source>
         <translation>File unavailable or operation failed.</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/file_signing.py" line="577"/>
+        <location filename="../yubiui/ui/file_signing.py" line="579"/>
         <source>İptal ediliyor…</source>
         <translation>Cancelling…</translation>
     </message>
