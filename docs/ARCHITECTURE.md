@@ -72,6 +72,8 @@ PIV supports AES-256 management keys (32 bytes / 64 hexadecimal characters), PIN
 
 FIDO2 SSH PINs are passed to `ssh-keygen` through an inherited askpass file descriptor, never through a command-line argument, environment variable, or askpass file. Output is staged locally and published without overwriting existing files only after the selected-device checks. OpenSSH chooses the authenticator itself, so the selected YubiKey must remain connected throughout generation.
 
+The SSH & PQ page probes the local OpenSSH client on the serialized worker. Listing keys is explicit and uses the user-owned Homebrew socket. A device serial in the upstream agent comment is a filter, not proof of ownership. The UI removes comments before display and export. Verify the fingerprint independently. The service buttons invoke Homebrew through a separate asynchronous process after confirmation. Installation, shell setup and PIV provisioning remain explicit Terminal steps.
+
 ## Internationalization
 
 The UI supports Turkish and English. Existing Turkish source strings are translated into English through `translations/yubiui_en.ts` and the compiled `yubiui/assets/translations/yubiui_en.qm` catalog.

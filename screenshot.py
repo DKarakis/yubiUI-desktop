@@ -19,6 +19,7 @@ from yubikit.openpgp import KEY_REF, PIN_POLICY, PwStatus
 
 from yubiui.core.i18n import install_translators
 from yubiui.core.monitor import ConnectedDevice
+from yubiui.core.ssh_agent import EC, ED, PublicKey, Report
 from yubiui.ui.main_window import MainWindow
 from yubiui.ui.pages.piv import SLOTS
 from yubiui.ui.theme import apply_theme
@@ -26,7 +27,9 @@ from yubiui.ui.theme import apply_theme
 
 def populate_demo(window: MainWindow) -> None:
     """Fill every page with synthetic data and never access a real device."""
-    dashboard, security, oath, piv, otp, fido, openpgp, advanced = window.pages
+    dashboard, security, oath, piv, otp, fido, openpgp, advanced, ssh_agent = (
+        window.pages
+    )
     demo_device = ConnectedDevice("demo-device", "YubiKey 5C NFC")
     window.monitor._device = demo_device
     window.monitor.changed.emit(demo_device)
@@ -197,6 +200,20 @@ def populate_demo(window: MainWindow) -> None:
         )
     )
 
+    ssh_agent._show(
+        Report(
+            firmware="5.8.0",
+            piv=True,
+            candidates=(EC, ED),
+            client="/opt/homebrew/bin/ssh",
+            version="OpenSSH_10.6p2",
+            supported=(ED,),
+            agent="0.2.0",
+            socket=True,
+            keys=(PublicKey(ED, "SHA256:DemoFingerprintForPreviewOnly", ""),),
+            read_failed=False,
+        )
+    )
     advanced._show(
         (
             {
@@ -238,11 +255,13 @@ def capture_demo(
     window.show()
     app.processEvents()
 
-    targets = ((0, "overview"), (2, "authenticator"))
+    targets = ((0, "overview"), (2, "authenticator"), (8, "ssh-agent"))
     if page_name is not None:
         targets = tuple((index, name) for index, name in targets if name == page_name)
     paths = []
     for index, name in targets:
+        if name == "ssh-agent":
+            window.resize(980, 740)
         window.sidebar.setCurrentRow(index)
         app.processEvents()
         path = output_dir / f"yubiui-{name}-{theme}-{language}.png"
@@ -259,13 +278,13 @@ def main() -> int:
     parser.add_argument(
         "--demo",
         action="store_true",
-        help="capture two sanitized preview images without accessing a YubiKey",
+        help="capture sanitized preview images without accessing a YubiKey",
     )
     parser.add_argument("--output", type=Path, help="directory for generated images")
     parser.add_argument(
         "--page",
-        choices=("overview", "authenticator"),
-        help="capture only one preview page (default: both)",
+        choices=("overview", "authenticator", "ssh-agent"),
+        help="capture only one preview page (default: all)",
     )
     args = parser.parse_args()
     output_dir = args.output or Path(tempfile.mkdtemp(prefix="yubiui-screenshots-"))

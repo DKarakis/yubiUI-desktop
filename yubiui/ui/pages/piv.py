@@ -198,7 +198,7 @@ def show_public_key_dialog(
     hint = QLabel(
         QCoreApplication.translate(
             "piv",
-            "Bu satırı sunucudaki ~/.ssh/authorized_keys dosyasına ekleyin. Özel anahtar cihazda kalır; SSH bağlantısında kart PIN'i istenir.",
+            "Parmak izini doğruladıktan sonra bu satırı sunucudaki ~/.ssh/authorized_keys dosyasına ekleyin.",
         )
     )
     hint.setObjectName("pageSubtitle")
@@ -226,7 +226,7 @@ def show_public_key_dialog(
             suggested_name,
             QCoreApplication.translate("piv", "Public key (*.pub);;Tüm dosyalar (*)"),
         )
-        if not path:
+        if not path or not dialog.isVisible():
             return
         try:
             with open(path, "w", encoding="utf-8") as fh:
@@ -248,6 +248,7 @@ def show_public_key_dialog(
     save_btn.clicked.connect(save)
     close_btn.clicked.connect(dialog.accept)
     dialog.exec()
+    dialog.deleteLater()
 
 
 class GenerateKeyDialog(QDialog):

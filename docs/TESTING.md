@@ -81,6 +81,12 @@ The following were validated with a YubiKey 5C NFC running firmware 5.8.0 and, w
 
 No real secret, PIN, management key, passkey, account name, or serial number is included in this document.
 
+## SSH & PQ validation
+
+Use `screenshot.py --demo --page ssh-agent` for synthetic previews. The smoke suite covers firmware boundaries, vendor-suffixed algorithms, socket replacement, empty identities, serial filtering, key order, cancellation, device changes and wizard steps with fake inputs.
+
+A dedicated YubiKey 5C NFC with firmware 5.8.0 was provisioned with yubikey-agent 0.2.0. OpenSSH 10.6p2 listed the hybrid Ed25519 and classical P-384 identities. A local `ssh-keygen -Y sign` operation with PIN and touch succeeded and the signature verified with the hybrid public key. No remote login or ML-DSA-87 signature was tested. Quit other smart-card clients, including yubiUI, before interactive provisioning to avoid connection resets.
+
 ## macOS login item validation
 
 On macOS, enabling **Open at login** in the installed v0.2.2 app registered the LaunchAgent and immediately started a second process. Quitting that process through its menu returned exit code 0. Disabling the preference removed both the plist and the registered service. A second enable reproduced the extra process.

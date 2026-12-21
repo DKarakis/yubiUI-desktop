@@ -4,6 +4,10 @@ Notable changes are documented here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Added
+
+- SSH & PQ shows candidate hybrid SSH algorithms and local OpenSSH support, manages the optional Homebrew yubikey-agent service, and guides public key export and migration.
+
 ## [0.2.3] - 2026-12-19
 
 ### Fixed
