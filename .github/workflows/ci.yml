@@ -5,12 +5,14 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+  schedule:
+    - cron: "23 2 * * *"
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 env:
@@ -47,6 +49,8 @@ jobs:
             libfontconfig1 \
             libgl1 \
             libpcsclite1 \
+            libssl-dev \
+            zlib1g-dev \
             libxcb-cursor0 \
             libxcb-icccm4 \
             libxcb-image0 \
@@ -79,8 +83,33 @@ jobs:
           yubiui main.py smoke_test.py screenshot.py
           tools/*.py packaging/*.py
 
-      - name: Run device-free smoke tests
-        run: uv run --frozen python smoke_test.py
+      - name: Build isolated OpenSSH for mandatory hybrid signing
+        if: runner.os == 'Linux'
+        run: |
+          sh tools/build_test_openssh.sh "$RUNNER_TEMP/openssh"
+          echo "YUBIUI_TEST_OPENSSH_BIN=$RUNNER_TEMP/openssh" >> "$GITHUB_ENV"
+
+      - name: Test hybrid Git commit and tag signing
+        if: runner.os == 'Linux'
+        run: uv run --frozen python tools/git_signing_demo.py --hybrid --openssh-bin "$YUBIUI_TEST_OPENSSH_BIN"
+
+      - name: Run unit, integration, property and UI tests
+        run: uv run --frozen pytest -q --cov --cov-report=
+
+      - name: Run device-free smoke tests and check combined core coverage
+        run: |
+          uv run --frozen python -m coverage run --append smoke_test.py
+          uv run --frozen python -m coverage report --fail-under=80
+
+      - name: Extended properties and trusted signer mutations
+        if: runner.os == 'Linux' && github.event_name != 'push'
+        run: |
+          if [ "$GITHUB_EVENT_NAME" != pull_request ]; then
+            HYPOTHESIS_PROFILE=nightly uv run --frozen pytest -q tests/property
+          fi
+          uv run --frozen --group mutation mutmut run --max-children 2
+          uv run --frozen --group mutation mutmut export-cicd-stats
+          uv run --frozen --group mutation python tools/check_mutations.py
 
       - name: Test isolated Git commit and tag signing
         run: uv run --frozen python tools/git_signing_demo.py

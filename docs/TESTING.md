@@ -12,7 +12,9 @@ uv run --frozen ruff format --check .
 uv run --frozen python packaging/update_translations.py
 git diff --exit-code -- translations yubiui/assets/translations
 uv run --frozen python -m compileall -q yubiui main.py smoke_test.py screenshot.py tools/*.py packaging/*.py
-uv run --frozen python smoke_test.py
+uv run --frozen pytest -q --cov --cov-report=
+QT_QPA_PLATFORM=offscreen YUBIUI_LANGUAGE=tr uv run --frozen python -m coverage run --append smoke_test.py
+uv run --frozen python -m coverage report --fail-under=80
 ```
 
 `actionlint` validates GitHub Actions locally when installed. CI runs the same checks on Ubuntu and macOS with `QT_QPA_PLATFORM=offscreen` and no physical YubiKey.
@@ -57,9 +59,35 @@ YUBIUI_LANGUAGE=tr YUBIUI_THEME=dark uv run --frozen python screenshot.py --demo
 
 Demo mode disables device polling and uses only `00000000`, `Example`, `demo@example.com`, and synthetic codes.
 
+## Automated quality checks
+
+Run the standard commands in order. Pytest starts a fresh coverage file, then the smoke suite appends its results. The combined gate includes all Python modules in `yubiui.core`. UI tests run offscreen and exercise touch prompt transitions and timer intervals. The UI package is outside the coverage denominator.
+
+The Linux job builds only client tools from [Portable OpenSSH 10.6p2](https://www.openssh.org/txt/release-10.6p2) after comparing the archive with the published SHA-256. The tools stay in a temporary directory. To reproduce on Linux with a C toolchain, OpenSSL and zlib headers installed, run the following from the project root.
+
+```bash
+work=$(mktemp -d)
+sh tools/build_test_openssh.sh "$work/ssh"
+YUBIUI_TEST_OPENSSH_BIN="$work/ssh" uv run --frozen pytest -q tests/integration/test_openssh.py
+uv run --frozen python tools/git_signing_demo.py --hybrid --openssh-bin "$work/ssh"
+```
+
+On macOS with Homebrew OpenSSL, append `--with-ssl-dir="$(brew --prefix openssl@3)"` to the build command. Setting the directory requires exact ML-DSA-44 + Ed25519 support. Without it pytest exercises system Ed25519. The existing smoke probe remains conditional on local tool support. Neither test establishes remote authentication or hardware compatibility.
+
+The mutation job changes only a disposable copy of the signer directory implementation. Unit tests use an in-memory settings double. A separate integration test checks real QSettings persistence in a temporary INI file. Unfinished runs and crashes fail the gate. Review surviving changes with `uv run --frozen --group mutation mutmut results`.
+
+```bash
+HYPOTHESIS_PROFILE=nightly uv run --frozen pytest -q tests/property
+uv run --frozen --group mutation mutmut run --max-children 2
+uv run --frozen --group mutation mutmut export-cicd-stats
+uv run --frozen --group mutation python tools/check_mutations.py
+```
+
+The initial macOS run measured 88% combined core coverage and 76 of 76 mutations detected for the signer directory. The gates are 80% combined coverage and 95% detected mutations for that module. These metrics do not cover every device workflow.
+
 ## GitHub Actions
 
-CI is triggered on pushes to `main`, pull requests, and manual dispatch. It uses read-only permissions and full commit-SHA-pinned actions. It performs lockfile verification, dependency installation, Ruff, translation freshness, compile checks, and smoke tests. The macOS job additionally builds and verifies an unsigned `.app` and DMG. It uses `macos-15-intel` because `macos-latest` jobs were repeatedly canceled while queued without starting; the CI-only x86_64 artifact is not a release artifact and does not change the arm64 distribution build.
+CI runs on pushes to `main`, pull requests, manual dispatch and nightly at 02:23 UTC. Pull requests include mutation testing. Manual and nightly runs also raise the Hypothesis budget to 500 examples per property and run mutation testing. It uses read-only permissions and full commit-SHA-pinned actions. It performs lockfile verification, dependency installation, Ruff, translation freshness, compile checks, and smoke tests. The macOS job additionally builds and verifies an unsigned `.app` and DMG. It uses `macos-15-intel` because `macos-latest` jobs were repeatedly canceled while queued without starting; the CI-only x86_64 artifact is not a release artifact and does not change the arm64 distribution build.
 
 No real device access, Developer ID signing, Apple upload, notarization, release publication, or repository-visibility change is part of CI.
 
