@@ -53,5 +53,5 @@ source = ["yubiui.core"]
 
 [tool.mutmut]
 source_paths = ["yubiui"]
-only_mutate = ["yubiui/core/trusted_signers.py"]
-pytest_add_cli_args_test_selection = ["tests/unit/test_trusted_signers.py"]
+only_mutate = ["yubiui/core/trusted_signers.py", "yubiui/core/touch.py"]
+pytest_add_cli_args_test_selection = ["tests/unit/test_trusted_signers.py", "tests/unit/test_touch_events.py", "tests/integration/test_settings.py"]

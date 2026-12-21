@@ -23,7 +23,7 @@ jobs:
   test:
     name: Test and package (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -75,7 +75,11 @@ jobs:
       - name: Verify translation catalogs are current
         run: |
           uv run --frozen python packaging/update_translations.py
-          git diff --exit-code -- translations yubiui/assets/translations
+          changes=$(git status --porcelain --untracked-files=all -- translations yubiui/assets/translations)
+          if [ -n "$changes" ]; then
+            echo "$changes"
+            exit 1
+          fi
 
       - name: Compile Python sources
         run: >-
@@ -84,24 +88,29 @@ jobs:
           tools/*.py packaging/*.py
 
       - name: Build isolated OpenSSH for mandatory hybrid signing
-        if: runner.os == 'Linux'
         run: |
-          sh tools/build_test_openssh.sh "$RUNNER_TEMP/openssh"
+          args=()
+          if [ "$RUNNER_OS" = macOS ]; then
+            args+=("--with-ssl-dir=$(brew --prefix openssl@3)")
+          fi
+          sh tools/build_test_openssh.sh "$RUNNER_TEMP/openssh" "${args[@]}"
           echo "YUBIUI_TEST_OPENSSH_BIN=$RUNNER_TEMP/openssh" >> "$GITHUB_ENV"
 
       - name: Test hybrid Git commit and tag signing
-        if: runner.os == 'Linux'
         run: uv run --frozen python tools/git_signing_demo.py --hybrid --openssh-bin "$YUBIUI_TEST_OPENSSH_BIN"
 
       - name: Run unit, integration, property and UI tests
-        run: uv run --frozen pytest -q --cov --cov-report=
+        run: |
+          test -n "$YUBIUI_TEST_OPENSSH_BIN"
+          uv run --frozen pytest -q --cov --cov-report=
 
       - name: Run device-free smoke tests and check combined core coverage
+        timeout-minutes: 5
         run: |
           uv run --frozen python -m coverage run --append smoke_test.py
           uv run --frozen python -m coverage report --fail-under=80
 
-      - name: Extended properties and trusted signer mutations
+      - name: Extended properties and mutations for signers and touch events
         if: runner.os == 'Linux' && github.event_name != 'push'
         run: |
           if [ "$GITHUB_EVENT_NAME" != pull_request ]; then

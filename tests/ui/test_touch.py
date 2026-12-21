@@ -27,3 +27,31 @@ def test_commit_and_tag_share_popup(qtbot, ok, state, duration):
     assert feedback.linger.isActive() and feedback.linger.interval() == duration
     feedback.linger.timeout.emit()
     assert feedback.popup is None and not popup.isVisible()
+
+
+def test_queued_worker_touch(qtbot):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Event
+
+    from yubiui.core.touch import touch_phase
+
+    owner = QWidget()
+    qtbot.addWidget(owner)
+    feedback = TouchFeedback(owner)
+    release = Event()
+
+    def work():
+        with touch_phase("commit"):
+            assert release.wait(8)
+
+    with ThreadPoolExecutor(max_workers=1) as executor:
+        future = executor.submit(feedback.watch(work))
+        try:
+            qtbot.waitUntil(lambda: feedback.popup is not None, timeout=4000)
+            assert feedback.popup.isVisible()
+            assert feedback.popup.art.state == "touch"
+        finally:
+            release.set()
+        future.result(timeout=2)
+    qtbot.waitUntil(lambda: feedback.popup.art.state == "checking")
+    feedback.stop()

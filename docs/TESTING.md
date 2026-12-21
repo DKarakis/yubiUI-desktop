@@ -10,7 +10,7 @@ uv sync --frozen
 uv run --frozen ruff check .
 uv run --frozen ruff format --check .
 uv run --frozen python packaging/update_translations.py
-git diff --exit-code -- translations yubiui/assets/translations
+git status --porcelain --untracked-files=all -- translations yubiui/assets/translations  # expect no output
 uv run --frozen python -m compileall -q yubiui main.py smoke_test.py screenshot.py tools/*.py packaging/*.py
 uv run --frozen pytest -q --cov --cov-report=
 QT_QPA_PLATFORM=offscreen YUBIUI_LANGUAGE=tr uv run --frozen python -m coverage run --append smoke_test.py
@@ -63,18 +63,20 @@ Demo mode disables device polling and uses only `00000000`, `Example`, `demo@exa
 
 Run the standard commands in order. Pytest starts a fresh coverage file, then the smoke suite appends its results. The combined gate includes all Python modules in `yubiui.core`. UI tests run offscreen and exercise touch prompt transitions and timer intervals. The UI package is outside the coverage denominator.
 
-The Linux job builds only client tools from [Portable OpenSSH 10.6p2](https://www.openssh.org/txt/release-10.6p2) after comparing the archive with the published SHA-256. The tools stay in a temporary directory. To reproduce on Linux with a C toolchain, OpenSSL and zlib headers installed, run the following from the project root.
+Both CI platforms build only client tools from [Portable OpenSSH 10.6p2](https://www.openssh.org/txt/release-10.6p2) after comparing the archive with the published SHA-256. The tools stay in a temporary directory. To reproduce on Linux with a C toolchain, OpenSSL and zlib headers installed, run the following from the project root.
 
 ```bash
 work=$(mktemp -d)
 sh tools/build_test_openssh.sh "$work/ssh"
-YUBIUI_TEST_OPENSSH_BIN="$work/ssh" uv run --frozen pytest -q tests/integration/test_openssh.py
+YUBIUI_TEST_OPENSSH_BIN="$work/ssh" uv run --frozen pytest -q tests/integration/test_openssh.py tests/integration/test_rehearsal.py
 uv run --frozen python tools/git_signing_demo.py --hybrid --openssh-bin "$work/ssh"
 ```
 
-On macOS with Homebrew OpenSSL, append `--with-ssl-dir="$(brew --prefix openssl@3)"` to the build command. Setting the directory requires exact ML-DSA-44 + Ed25519 support. Without it pytest exercises system Ed25519. The existing smoke probe remains conditional on local tool support. Neither test establishes remote authentication or hardware compatibility.
+On macOS with Homebrew OpenSSL, append `--with-ssl-dir="$(brew --prefix openssl@3)"` to the build command. Setting the directory requires exact ML-DSA-44 + Ed25519 support. Without it the file test uses system Ed25519 and the application rehearsal uses P-384. Smoke checks the selected toolchain and fails on missing hybrid support when an explicit directory is supplied. The rehearsal exercises the app’s Git commands against a temporary agent with synthetic device metadata, including cancellation and a socket change after commit verification. These tests establish local interoperability only.
 
-The mutation job changes only a disposable copy of the signer directory implementation. Unit tests use an in-memory settings double. A separate integration test checks real QSettings persistence in a temporary INI file. Unfinished runs and crashes fail the gate. Review surviving changes with `uv run --frozen --group mutation mutmut results`.
+The smoke suite substitutes device discovery and persists temporary preferences in an isolated INI file. A failed shutdown or clipboard check reports failure and exits the event loop. CI limits this step to five minutes. Catalog validation includes untracked files.
+
+The mutation job targets the signer directory and touch listener in disposable copies. It runs the in-memory signer tests, real temporary INI persistence and touch listener tests. A test-only guard rejects non-string setting names before they enter the native Qt binding. The gate reads the locked mutmut version’s per-file metadata and cross-checks the exported totals. Missing outcomes, internal errors and crashes fail the gate. Review surviving changes with `uv run --frozen --group mutation mutmut results`.
 
 ```bash
 HYPOTHESIS_PROFILE=nightly uv run --frozen pytest -q tests/property
@@ -83,7 +85,7 @@ uv run --frozen --group mutation mutmut export-cicd-stats
 uv run --frozen --group mutation python tools/check_mutations.py
 ```
 
-The initial macOS run measured 88% combined core coverage and 76 of 76 mutations detected for the signer directory. The gates are 80% combined coverage and 95% detected mutations for that module. These metrics do not cover every device workflow.
+The local hybrid run measured 89% combined core coverage. Tests detected 76 of 76 signer mutations and 3 of 3 touch listener mutations. The latter count covers the mutations generated for `observe_touch`. Qt signal delivery has separate offscreen tests. The gates are 80% combined coverage and 95% detected mutations per targeted module.
 
 ## GitHub Actions
 
