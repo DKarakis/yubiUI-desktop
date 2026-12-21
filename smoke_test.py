@@ -469,6 +469,12 @@ def check_oath_calculate_ui() -> None:
         app.exec()
     timeout.stop()
     assert page.touch_feedback.popup is None
+    # Late worker notifications must not reopen a prompt after removal.
+    previous = page.touch_feedback.generation
+    page.touch_feedback.changed.emit(previous, "oath")
+    page.touch_feedback.stop()
+    app.processEvents()
+    assert not page.touch_feedback.delay.isActive()
     assert page.table.item(0, 2).text() == "12345678"
     assert page.calculate_btn.text() == "Kod üret"
     assert page.calculate_btn.isEnabled()

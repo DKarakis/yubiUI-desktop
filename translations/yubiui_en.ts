@@ -3717,7 +3717,7 @@ Information is held only in memory.</translation>
         <translation>Different physical devices must be selected for daily use and backup.</translation>
     </message>
     <message>
-        <location filename="../smoke_test.py" line="2345"/>
+        <location filename="../smoke_test.py" line="2351"/>
         <location filename="../yubiui/core/recovery.py" line="124"/>
         <source>KURTARMA PLANI</source>
         <translation>RECOVERY PLAN</translation>
@@ -4550,52 +4550,52 @@ The audit does not attempt a PIN or change device configuration.</translation>
 <context>
     <name>TouchPopup</name>
     <message>
-        <location filename="../yubiui/ui/touch.py" line="98"/>
+        <location filename="../yubiui/ui/touch.py" line="101"/>
         <source>Dosya imzalama</source>
         <translation>File signing</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/touch.py" line="99"/>
+        <location filename="../yubiui/ui/touch.py" line="102"/>
         <source>Tek kullanımlık kod</source>
         <translation>One-time code</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/touch.py" line="100"/>
+        <location filename="../yubiui/ui/touch.py" line="103"/>
         <source>FIDO2 SSH anahtarı</source>
         <translation>FIDO2 SSH key</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/touch.py" line="101"/>
+        <location filename="../yubiui/ui/touch.py" line="104"/>
         <source>FIDO2 sıfırlama</source>
         <translation>FIDO2 reset</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/touch.py" line="102"/>
+        <location filename="../yubiui/ui/touch.py" line="105"/>
         <source>PIV işlemi</source>
         <translation>PIV operation</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/touch.py" line="108"/>
+        <location filename="../yubiui/ui/touch.py" line="111"/>
         <source>Işık yanınca dokunun</source>
         <translation>Touch when the light blinks</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/touch.py" line="110"/>
+        <location filename="../yubiui/ui/touch.py" line="113"/>
         <source>YubiKey’e dokunun</source>
         <translation>Touch your YubiKey</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/touch.py" line="116"/>
+        <location filename="../yubiui/ui/touch.py" line="119"/>
         <source>PIN istenirse agent penceresine girin. Işık yanıp söndüğünde altın renkli alana kısa dokunun.</source>
         <translation>If prompted, enter your PIN in the agent window. When the light blinks, briefly touch the gold contact.</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/touch.py" line="120"/>
+        <location filename="../yubiui/ui/touch.py" line="123"/>
         <source>Işık yanıp söndüğünde anahtarın altın renkli alanına kısa dokunun.</source>
         <translation>When the light blinks, briefly touch the gold contact on your key.</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/touch.py" line="126"/>
+        <location filename="../yubiui/ui/touch.py" line="129"/>
         <source>Gizle</source>
         <translation>Hide</translation>
     </message>
