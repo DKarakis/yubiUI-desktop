@@ -275,7 +275,8 @@ def capture_demo(
         if page_name and name != page_name:
             continue
         signing = name == "file-signing"
-        dialog = FileSigningDialog(window, signing)
+        with patch("yubiui.ui.file_signing.TrustedSigners.entries", return_value=[]):
+            dialog = FileSigningDialog(window, signing)
         dialog.resize(860, 640)
         names = (
             ("demo.dmg", "demo-source.tar.gz", "SHA256SUMS.txt")

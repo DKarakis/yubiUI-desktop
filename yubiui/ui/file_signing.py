@@ -25,7 +25,9 @@ from PySide6.QtWidgets import (
 )
 
 from ..core import file_signing as files
+from ..core.trusted_signers import TrustedSigners
 from ..core.worker import run_task
+from .widgets import confirm
 
 
 def _label(text=""):
@@ -112,6 +114,20 @@ class FileSigningDialog(QDialog):
         self.signature.setPlaceholderText(self.tr("Bir .sig dosyası seçin"))
         self.trusted = QLineEdit()
         self.identity = QLineEdit("local")
+        self.directory = TrustedSigners(window._settings)
+        self.saved = QComboBox()
+        self.saved.setSizeAdjustPolicy(
+            QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon
+        )
+        self.save_key = QPushButton(self.tr("Kaydet"))
+        self.save_key.clicked.connect(lambda: self._update_directory(False))
+        self.remove_key = QPushButton(self.tr("Kaldır"))
+        self.remove_key.clicked.connect(lambda: self._update_directory(True))
+        saved_row = QHBoxLayout()
+        saved_row.addWidget(self.saved, 1)
+        saved_row.addWidget(self.save_key)
+        saved_row.addWidget(self.remove_key)
+        form.addRow(self.tr("İmzalayan rehberi"), saved_row)
         for name, field in (
             (self.tr("İmza (.sig)"), self.signature),
             (self.tr("Güvenilen açık anahtar"), self.trusted),
@@ -122,6 +138,8 @@ class FileSigningDialog(QDialog):
             browse = QPushButton(self.tr("Seç…"))
             browse.setAccessibleName(name)
             browse.clicked.connect(lambda _, target=field: self._browse(target))
+            if field is self.trusted:
+                self.key_row = path_row
             path_row.addWidget(browse)
             form.addRow(name, path_row)
         form.addRow(self.tr("İmzalayan"), self.identity)
@@ -181,6 +199,7 @@ class FileSigningDialog(QDialog):
         self.mode.currentChanged.connect(self._reset)
         for entry in (self.signature, self.trusted, self.identity):
             entry.textChanged.connect(self._invalidate)
+        self.saved.currentIndexChanged.connect(self._select_saved)
         self.monitor.changed.connect(self._device_changed)
         self._reset()
 
@@ -189,6 +208,7 @@ class FileSigningDialog(QDialog):
         return self.mode.currentIndex() == 1
 
     def _reset(self):
+        self.saved.setCurrentIndex(0)
         self.remaining = []
         self.retry.hide()
         self.finished_queue = False
@@ -224,6 +244,72 @@ class FileSigningDialog(QDialog):
         )
         self._device_changed()
         self._invalidate()
+        if not self.signing:
+            self._reload_directory()
+
+    def _reload_directory(self):
+        try:
+            entries = self.directory.entries()
+        except files.SigningError:
+            entries = []
+            self._status(self._message("directory"), "error")
+        self.saved.blockSignals(True)
+        self.saved.clear()
+        self.saved.addItem(self.tr("Dosyadan seç"))
+        for signer in entries:
+            self.saved.addItem(f"{signer.identity} · {signer.key.fingerprint}", signer)
+        self.saved.blockSignals(False)
+        self._enabled()
+
+    def _select_saved(self):
+        signer = self.saved.currentData()
+        self.trusted.clear()
+        self.verification.layout().setRowVisible(self.key_row, signer is None)
+        self.identity.setReadOnly(signer is not None)
+        self.identity.setText(signer.identity if signer else "local")
+        self._invalidate()
+
+    def _current_entry(self):
+        signer = self.saved.currentData()
+        if signer is None:
+            return True
+        try:
+            if signer in self.directory.entries():
+                return True
+        except files.SigningError:
+            pass
+        self.saved.setCurrentIndex(0)
+        self._reload_directory()
+        self._status(self._message("directory"), "error")
+        return False
+
+    def _update_directory(self, remove):
+        signer = self.saved.currentData() if remove else self.signer
+        if not signer or (not remove and not self.approve.isChecked()):
+            return
+        prompt = (
+            self.tr("Bu kaydı yerel rehberden kaldırmak istiyor musunuz?")
+            if remove
+            else self.tr(
+                "Kimliği ve açık anahtarı bu bilgisayara kaydetmek istiyor musunuz?"
+            )
+        )
+        if not confirm(
+            self,
+            self.tr("İmzalayan rehberi"),
+            f"{prompt}\n\n{signer.identity}\n{signer.key.fingerprint}",
+            danger=remove,
+        ):
+            return
+        try:
+            self.directory.update(signer, remove=remove)
+        except files.SigningError as exc:
+            self._status(self._message(str(exc)), "error")
+            return
+        self.saved.setCurrentIndex(0)
+        self._reload_directory()
+        if not remove:
+            self._status(self.tr("İmzalayan kaydedildi."), "success")
 
     def _device_changed(self):
         device = self.monitor.device
@@ -272,6 +358,18 @@ class FileSigningDialog(QDialog):
         selected = self.keys.currentData() if self.signing else self.signer
         self.approve.setEnabled(ready and bool(selected))
         self.action.setEnabled(ready and bool(selected) and self.approve.isChecked())
+        stored = self.saved.currentData()
+        self.remove_key.setEnabled(stored is not None and not self.busy)
+        self.save_key.setEnabled(
+            ready
+            and bool(self.signer)
+            and self.approve.isChecked()
+            and not stored
+            and all(
+                self.saved.itemData(i) != self.signer
+                for i in range(1, self.saved.count())
+            )
+        )
         self.prepare.setEnabled(
             ready
             and (
@@ -279,7 +377,7 @@ class FileSigningDialog(QDialog):
                 if self.signing
                 else bool(
                     self.signature.text()
-                    and self.trusted.text()
+                    and (stored or self.trusted.text())
                     and self.identity.text()
                 )
             )
@@ -392,13 +490,16 @@ class FileSigningDialog(QDialog):
             fingerprint = self.monitor.device.fingerprint
             self._task(lambda: files.signing_options(fingerprint), self._keys_loaded)
         else:
+            if not self._current_entry():
+                return
+            stored = self.saved.currentData()
             path = Path(self.trusted.text())
             identity = self.identity.text()
             signature = Path(self.signature.text())
 
             def prepare():
                 files.read_signature(signature)
-                return files.read_signer(path, identity)
+                return stored or files.read_signer(path, identity)
 
             self._task(prepare, self._signer_loaded)
 
@@ -484,6 +585,8 @@ class FileSigningDialog(QDialog):
             self.monitor.stop()
             self._sign_next(0)
         else:
+            if not self._current_entry():
+                return
             doc = self.documents[0]
             signer = self.signer
             signature = Path(self.signature.text())
@@ -551,6 +654,10 @@ class FileSigningDialog(QDialog):
 
     def _message(self, reason):
         return {
+            "directory": self.tr("İmzalayan rehberine erişilemedi."),
+            "rotation": self.tr(
+                "Bu kimlik için farklı bir anahtar kayıtlı. Önce eski kaydı kaldırın ve yeni parmak izini doğrulayın."
+            ),
             "signature": self.tr(
                 "İmza bulunamadı veya okunamadı. Geçerli bir .sig dosyası seçin."
             ),

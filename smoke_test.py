@@ -2670,6 +2670,7 @@ def check_file_signing() -> None:
 
         with patch("yubiui.ui.main_window.DeviceMonitor.start"):
             window = MainWindow()
+        window._settings = QSettings(str(folder / "signers.ini"), QSettings.IniFormat)
         dialog = FileSigningDialog(window)
         long_path = folder / ("a" * 240)
         dialog._loaded([replace(doc, path=long_path)])
@@ -2690,12 +2691,52 @@ def check_file_signing() -> None:
         assert not dialog.action.isEnabled()
         dialog.approve.click()
         assert dialog.action.isEnabled()
+        with patch("yubiui.ui.file_signing.confirm", return_value=False):
+            dialog.save_key.click()
+        assert not dialog.directory.entries()
+        with patch("yubiui.ui.file_signing.confirm", return_value=True):
+            dialog.save_key.click()
+        assert dialog.directory.entries() == [signer]
+        assert str(pub) not in window._settings.value(dialog.directory.SETTING)
+        dialog.saved.setCurrentIndex(1)
+        assert not dialog.action.isEnabled() and not dialog.approve.isChecked()
+        assert not dialog.trusted.text() and dialog.identity.isReadOnly()
+        dialog.prepare.click()
+        wait_for_task(dialog)
+        assert dialog.signer == signer
+        dialog.approve.click()
+        dialog.directory.update(signer, remove=True)
+        dialog.action.click()
+        assert not dialog.busy and not dialog.signer and not dialog.approve.isChecked()
+        assert dialog.status.objectName() == "signing-error"
+        dialog.directory.update(signer)
+        dialog._reload_directory()
+        dialog.saved.setCurrentIndex(1)
+        dialog.prepare.click()
+        wait_for_task(dialog)
+        dialog.approve.click()
         dialog.action.click()
         wait_for_task(dialog)
         assert dialog.table.item(0, 2).text() == "Doğrulandı", dialog.status.text()
         assert dialog.status.objectName() == "signing-success"
         dialog.load([short, sig])
         assert not dialog.documents and not dialog.table.rowCount()
+        dialog.saved.setCurrentIndex(1)
+        with patch("yubiui.ui.file_signing.confirm", return_value=True):
+            dialog.remove_key.click()
+        assert not dialog.directory.entries() and dialog.saved.count() == 1
+        assert not dialog.identity.isReadOnly() and not dialog.action.isEnabled()
+        dialog.directory.update(named)
+        replacement = replace(wrong, identity=named.identity)
+        expect("rotation", lambda: dialog.directory.update(replacement))
+        assert dialog.directory.entries() == [named]
+        dialog.directory.update(named, remove=True)
+        dialog.directory.update(replacement)
+        assert dialog.directory.entries() == [replacement]
+        dialog.directory.update(replacement, remove=True)
+        window._settings.setValue(dialog.directory.SETTING, "broken")
+        expect("directory", dialog.directory.entries)
+        window._settings.remove(dialog.directory.SETTING)
         assert not dialog.action.isEnabled() and not dialog.key_info.text()
         doc.destination.write_bytes(sig.read_bytes())
         from PySide6.QtCore import QMimeData, QPointF, Qt, QUrl

@@ -83,9 +83,13 @@ def read_signature(path: Path) -> bytes:
 
 def read_signer(path: Path, identity: str) -> Signer:
     """Bare .pub files use a local label. Named signers need an explicit binding."""
+    return parse_signer(_small(path).decode("utf-8", errors="replace"), identity)
+
+
+def parse_signer(text: str, identity: str) -> Signer:
     if not re.fullmatch(r"[a-zA-Z0-9_][a-zA-Z0-9@._+-]{0,253}", identity):
         raise SigningError("identity")
-    lines = _small(path).strip().decode("utf-8", errors="replace").splitlines()
+    lines = text.strip().splitlines()
     if len(lines) != 1:
         raise SigningError("key")
     line = lines[0]

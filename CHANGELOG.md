@@ -4,6 +4,10 @@ Notable changes are documented here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Added
+
+- An optional local signer directory lets you save, review and remove public keys for offline file verification.
+
 ## [0.4.0] - 2026-12-21
 
 ### Added

@@ -915,307 +915,353 @@ On another Mac, you can download the reference files with &apos;ssh-keygen -K&ap
 <context>
     <name>FileSigningDialog</name>
     <message>
-        <location filename="../yubiui/ui/file_signing.py" line="415"/>
+        <location filename="../yubiui/ui/file_signing.py" line="516"/>
         <source>OpenSSH, agent’ın sunduğu hibrit anahtarı desteklemiyor.</source>
         <translation>OpenSSH does not support the hybrid key offered by the agent.</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/file_signing.py" line="51"/>
+        <location filename="../yubiui/ui/file_signing.py" line="53"/>
         <source>Dosya imzalama merkezi</source>
         <translation>File Signing Center</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/file_signing.py" line="67"/>
+        <location filename="../yubiui/ui/file_signing.py" line="69"/>
         <source>İmzayı doğrula</source>
         <translation>Verify signature</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/file_signing.py" line="68"/>
+        <location filename="../yubiui/ui/file_signing.py" line="70"/>
         <source>YubiKey ile imzala</source>
         <translation>Sign with YubiKey</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/file_signing.py" line="76"/>
-        <location filename="../yubiui/ui/file_signing.py" line="195"/>
+        <location filename="../yubiui/ui/file_signing.py" line="78"/>
+        <location filename="../yubiui/ui/file_signing.py" line="215"/>
         <source>Dosya seç…</source>
         <translation>Choose files…</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/file_signing.py" line="79"/>
+        <location filename="../yubiui/ui/file_signing.py" line="81"/>
         <source>Temizle</source>
         <translation>Clear</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/file_signing.py" line="85"/>
-        <location filename="../yubiui/ui/file_signing.py" line="102"/>
+        <location filename="../yubiui/ui/file_signing.py" line="87"/>
+        <location filename="../yubiui/ui/file_signing.py" line="104"/>
         <source>Dosya</source>
         <translation>File</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/file_signing.py" line="85"/>
+        <location filename="../yubiui/ui/file_signing.py" line="87"/>
         <source>Bayt</source>
         <translation>Bytes</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/file_signing.py" line="85"/>
+        <location filename="../yubiui/ui/file_signing.py" line="87"/>
         <source>Durum</source>
         <translation>Status</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/file_signing.py" line="112"/>
+        <location filename="../yubiui/ui/file_signing.py" line="114"/>
         <source>Bir .sig dosyası seçin</source>
         <translation>Choose a .sig file</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/file_signing.py" line="116"/>
+        <location filename="../yubiui/ui/file_signing.py" line="132"/>
         <source>İmza (.sig)</source>
         <translation>Signature (.sig)</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/file_signing.py" line="117"/>
+        <location filename="../yubiui/ui/file_signing.py" line="133"/>
         <source>Güvenilen açık anahtar</source>
         <translation>Trusted public key</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/file_signing.py" line="122"/>
+        <location filename="../yubiui/ui/file_signing.py" line="138"/>
         <source>Seç…</source>
         <translation>Browse…</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/file_signing.py" line="127"/>
+        <location filename="../yubiui/ui/file_signing.py" line="145"/>
         <source>İmzalayan</source>
         <translation>Signer</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/file_signing.py" line="131"/>
+        <location filename="../yubiui/ui/file_signing.py" line="149"/>
         <source>Tek bir .pub anahtarı için local kullanın. Adlandırılmış imzalayan için kimliği ve anahtarı içeren tek satırlık güven kaydını seçin.</source>
         <translation>Use local for a single .pub key. For a named signer, choose a one-line trust record containing the identity and public key.</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/file_signing.py" line="144"/>
+        <location filename="../yubiui/ui/file_signing.py" line="162"/>
         <source>İmzalama anahtarı seçin</source>
         <translation>Select a signing key</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/file_signing.py" line="151"/>
+        <location filename="../yubiui/ui/file_signing.py" line="169"/>
         <source>Her dosya için ayrı dokunuş gerekebilir. Doğrulanan imzalar dosyanın yanına .sig uzantısıyla kaydedilir. Mevcut dosyalar korunur.</source>
         <translation>Each file may require a separate touch. Verified signatures are saved beside the files with a .sig suffix. Existing files are preserved.</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/file_signing.py" line="164"/>
-        <location filename="../yubiui/ui/file_signing.py" line="287"/>
+        <location filename="../yubiui/ui/file_signing.py" line="182"/>
+        <location filename="../yubiui/ui/file_signing.py" line="385"/>
         <source>Kapat</source>
         <translation>Close</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/file_signing.py" line="167"/>
+        <location filename="../yubiui/ui/file_signing.py" line="185"/>
         <source>Kalanları yeniden seç</source>
         <translation>Reselect remaining files</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/file_signing.py" line="208"/>
+        <location filename="../yubiui/ui/file_signing.py" line="228"/>
         <source>Bir veya daha fazla dosyayı buraya bırakın.</source>
         <translation>Drop one or more files here.</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/file_signing.py" line="211"/>
+        <location filename="../yubiui/ui/file_signing.py" line="231"/>
         <source>Dosyayı tek başına veya .sig imzasıyla bırakın. Çevrimdışı doğrulama için YubiKey gerekmez.</source>
         <translation>Drop a file with or without its .sig signature. Offline verification works without a YubiKey.</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/file_signing.py" line="344"/>
+        <location filename="../yubiui/ui/file_signing.py" line="442"/>
         <source>Tek dosya veya aynı klasördeki dosya ve .sig çiftini seçin.</source>
         <translation>Choose one file or a matching file and .sig pair from the same folder.</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/file_signing.py" line="418"/>
+        <location filename="../yubiui/ui/file_signing.py" line="519"/>
         <source>Agent hibrit anahtar sunmadı.</source>
         <translation>The agent returned no hybrid keys.</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/file_signing.py" line="410"/>
+        <location filename="../yubiui/ui/file_signing.py" line="511"/>
         <source>Bu OpenSSH sürümü hibrit anahtarları desteklemiyor.</source>
         <translation>This OpenSSH version does not support hybrid keys.</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/file_signing.py" line="447"/>
+        <location filename="../yubiui/ui/file_signing.py" line="548"/>
         <source>{0}/{1} · İstenirse PIN’i agent penceresine girin ve YubiKey’e dokunun.</source>
         <translation>{0}/{1} · If prompted, enter your PIN in the agent window and touch your YubiKey.</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/file_signing.py" line="565"/>
+        <location filename="../yubiui/ui/file_signing.py" line="672"/>
         <source>SSH &amp; PQ ekranından yubikey-agent bağlantısını ve cihazı kontrol edin.</source>
         <translation>Check the yubikey-agent connection and device in SSH &amp; PQ.</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/file_signing.py" line="215"/>
+        <location filename="../yubiui/ui/file_signing.py" line="235"/>
         <source>Anahtarları yükle</source>
         <translation>Load keys</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/file_signing.py" line="215"/>
+        <location filename="../yubiui/ui/file_signing.py" line="122"/>
+        <source>Kaydet</source>
+        <translation>Save</translation>
+    </message>
+    <message>
+        <location filename="../yubiui/ui/file_signing.py" line="124"/>
+        <source>Kaldır</source>
+        <translation>Remove</translation>
+    </message>
+    <message>
+        <location filename="../yubiui/ui/file_signing.py" line="130"/>
+        <location filename="../yubiui/ui/file_signing.py" line="299"/>
+        <source>İmzalayan rehberi</source>
+        <translation>Signer directory</translation>
+    </message>
+    <message>
+        <location filename="../yubiui/ui/file_signing.py" line="235"/>
         <source>Anahtarı incele</source>
         <translation>Inspect key</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/file_signing.py" line="217"/>
+        <location filename="../yubiui/ui/file_signing.py" line="237"/>
         <source>İmzala</source>
         <translation>Sign</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/file_signing.py" line="217"/>
+        <location filename="../yubiui/ui/file_signing.py" line="237"/>
         <source>Doğrula</source>
         <translation>Verify</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/file_signing.py" line="219"/>
+        <location filename="../yubiui/ui/file_signing.py" line="239"/>
         <source>Dosyaları ve seçilen imzalama anahtarını kontrol ettim.</source>
         <translation>I checked the files and the selected signing key.</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/file_signing.py" line="222"/>
+        <location filename="../yubiui/ui/file_signing.py" line="242"/>
         <source>Anahtarın parmak izini bağımsız ve güvenilir bir kaynaktan doğruladım.</source>
         <translation>I confirmed the key fingerprint through an independent, trusted source.</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/file_signing.py" line="233"/>
+        <location filename="../yubiui/ui/file_signing.py" line="258"/>
+        <source>Dosyadan seç</source>
+        <translation>Choose from file</translation>
+    </message>
+    <message>
+        <location filename="../yubiui/ui/file_signing.py" line="291"/>
+        <source>Bu kaydı yerel rehberden kaldırmak istiyor musunuz?</source>
+        <translation>Remove this entry from the local directory?</translation>
+    </message>
+    <message>
+        <location filename="../yubiui/ui/file_signing.py" line="294"/>
+        <source>Kimliği ve açık anahtarı bu bilgisayara kaydetmek istiyor musunuz?</source>
+        <translation>Save this identity and public key on this computer?</translation>
+    </message>
+    <message>
+        <location filename="../yubiui/ui/file_signing.py" line="312"/>
+        <source>İmzalayan kaydedildi.</source>
+        <translation>Signer saved.</translation>
+    </message>
+    <message>
+        <location filename="../yubiui/ui/file_signing.py" line="319"/>
         <source>İmzalamak için bir YubiKey bağlayın.</source>
         <translation>Connect a YubiKey to sign.</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/file_signing.py" line="248"/>
-        <location filename="../yubiui/ui/file_signing.py" line="380"/>
+        <location filename="../yubiui/ui/file_signing.py" line="334"/>
+        <location filename="../yubiui/ui/file_signing.py" line="478"/>
         <source>Bekliyor</source>
         <translation>Pending</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/file_signing.py" line="263"/>
+        <location filename="../yubiui/ui/file_signing.py" line="349"/>
         <source>Klasik</source>
         <translation>Classical</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/file_signing.py" line="263"/>
+        <location filename="../yubiui/ui/file_signing.py" line="349"/>
         <source>Hibrit</source>
         <translation>Hybrid</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/file_signing.py" line="287"/>
+        <location filename="../yubiui/ui/file_signing.py" line="385"/>
         <source>İptal</source>
         <translation>Cancel</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/file_signing.py" line="450"/>
+        <location filename="../yubiui/ui/file_signing.py" line="551"/>
         <source>İşleniyor…</source>
         <translation>Working…</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/file_signing.py" line="490"/>
+        <location filename="../yubiui/ui/file_signing.py" line="593"/>
         <source>Doğrulanıyor</source>
         <translation>Verifying</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/file_signing.py" line="494"/>
+        <location filename="../yubiui/ui/file_signing.py" line="597"/>
         <source>Doğrulanamadı</source>
         <translation>Unverified</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/file_signing.py" line="498"/>
+        <location filename="../yubiui/ui/file_signing.py" line="601"/>
         <source>Doğrulandı</source>
         <translation>Verified</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/file_signing.py" line="501"/>
+        <location filename="../yubiui/ui/file_signing.py" line="604"/>
         <source>İmza, seçtiğiniz güvenilir anahtar ve gösterilen dosya içeriğiyle eşleşiyor.</source>
         <translation>The signature matches your selected trusted key and the displayed file contents.</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/file_signing.py" line="509"/>
+        <location filename="../yubiui/ui/file_signing.py" line="612"/>
         <source>İmzalanıyor</source>
         <translation>Signing</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/file_signing.py" line="515"/>
+        <location filename="../yubiui/ui/file_signing.py" line="618"/>
         <source>Kaydedildi</source>
         <translation>Saved</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/file_signing.py" line="518"/>
-        <location filename="../yubiui/ui/file_signing.py" line="530"/>
+        <location filename="../yubiui/ui/file_signing.py" line="621"/>
+        <location filename="../yubiui/ui/file_signing.py" line="633"/>
         <source>Atlandı</source>
         <translation>Skipped</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/file_signing.py" line="524"/>
+        <location filename="../yubiui/ui/file_signing.py" line="627"/>
         <source>İmzalar doğrulanıp kaydedildi.</source>
         <translation>Signatures verified and saved.</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/file_signing.py" line="550"/>
+        <location filename="../yubiui/ui/file_signing.py" line="653"/>
         <source>Yeni seçim…</source>
         <translation>New selection…</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/file_signing.py" line="555"/>
+        <location filename="../yubiui/ui/file_signing.py" line="657"/>
+        <source>İmzalayan rehberine erişilemedi.</source>
+        <translation>Could not access the signer directory.</translation>
+    </message>
+    <message>
+        <location filename="../yubiui/ui/file_signing.py" line="659"/>
+        <source>Bu kimlik için farklı bir anahtar kayıtlı. Önce eski kaydı kaldırın ve yeni parmak izini doğrulayın.</source>
+        <translation>This identity already has a different key. Remove the old entry first and verify the new fingerprint.</translation>
+    </message>
+    <message>
+        <location filename="../yubiui/ui/file_signing.py" line="662"/>
         <source>İmza bulunamadı veya okunamadı. Geçerli bir .sig dosyası seçin.</source>
         <translation>Signature missing or unreadable. Choose a valid .sig file.</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/file_signing.py" line="557"/>
+        <location filename="../yubiui/ui/file_signing.py" line="664"/>
         <source>İşlem iptal edildi.</source>
         <translation>Operation cancelled.</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/file_signing.py" line="558"/>
+        <location filename="../yubiui/ui/file_signing.py" line="665"/>
         <source>İşlem zaman aşımına uğradı.</source>
         <translation>Operation timed out.</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/file_signing.py" line="559"/>
+        <location filename="../yubiui/ui/file_signing.py" line="666"/>
         <source>Dosya değişti. Yeniden seçin.</source>
         <translation>The file changed. Select it again.</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/file_signing.py" line="560"/>
+        <location filename="../yubiui/ui/file_signing.py" line="667"/>
         <source>İmza zaten var. Üzerine yazılmadı.</source>
         <translation>A signature already exists. It was left intact.</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/file_signing.py" line="561"/>
+        <location filename="../yubiui/ui/file_signing.py" line="668"/>
         <source>Desteklenen bir açık anahtar bulunamadı.</source>
         <translation>No supported public key found.</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/file_signing.py" line="562"/>
+        <location filename="../yubiui/ui/file_signing.py" line="669"/>
         <source>İmzalayan kimliği güven kaydıyla eşleşmiyor.</source>
         <translation>The signer identity does not match the trust record.</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/file_signing.py" line="563"/>
+        <location filename="../yubiui/ui/file_signing.py" line="670"/>
         <source>Cihaz veya anahtar değişti.</source>
         <translation>The device or key changed.</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/file_signing.py" line="567"/>
+        <location filename="../yubiui/ui/file_signing.py" line="674"/>
         <source>Uyumlu bir OpenSSH kurulumu bulunamadı.</source>
         <translation>No compatible OpenSSH installation found.</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/file_signing.py" line="569"/>
+        <location filename="../yubiui/ui/file_signing.py" line="676"/>
         <source>İmza alınamadı. PIN girişi iptal edilmiş veya dokunma süresi dolmuş olabilir. Agent ve cihazı kontrol edip kalan dosyaları yeniden seçin.</source>
         <translation>No signature received. PIN entry may have been cancelled or the touch prompt may have timed out. Check the agent and device, then reselect the remaining files.</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/file_signing.py" line="572"/>
+        <location filename="../yubiui/ui/file_signing.py" line="679"/>
         <source>İmza doğrulanamadı. Dosyayı, imzayı ve güvenilen anahtarı kontrol edin.</source>
         <translation>Could not verify the signature. Check the file, signature and trusted key.</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/file_signing.py" line="574"/>
+        <location filename="../yubiui/ui/file_signing.py" line="681"/>
         <source>Dosyaya erişilemedi veya işlem tamamlanamadı.</source>
         <translation>File unavailable or operation failed.</translation>
     </message>
     <message>
-        <location filename="../yubiui/ui/file_signing.py" line="579"/>
+        <location filename="../yubiui/ui/file_signing.py" line="686"/>
         <source>İptal ediliyor…</source>
         <translation>Cancelling…</translation>
     </message>
