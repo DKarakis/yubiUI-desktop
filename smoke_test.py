@@ -182,16 +182,18 @@ def check_demo_screenshots() -> None:
             "yubiui-overview-light-en.png",
             "yubiui-authenticator-light-en.png",
             "yubiui-ssh-agent-light-en.png",
+            "yubiui-file-signing-light-en.png",
+            "yubiui-file-verification-light-en.png",
         ]
         with patch.dict(os.environ, {"YUBIUI_LANGUAGE": "tr", "YUBIUI_THEME": "dark"}):
             paths += capture_demo(root, "tr", "dark")
-        assert paths[-1].name == "yubiui-ssh-agent-dark-tr.png"
-        assert len(paths) == 6
+        assert paths[-1].name == "yubiui-file-verification-dark-tr.png"
+        assert len(paths) == 10
         for path in paths:
             assert path.stat().st_size > 10_000
             image = QImage(str(path))
             assert not image.isNull()
-            assert image.width() == 980
+            assert image.width() == (860 if "yubiui-file-" in path.name else 980)
             assert image.height() == (740 if "ssh-agent" in path.name else 640)
     install_translators(app, "tr")
     print("Sanitized demo screenshots without device I/O: OK")
@@ -2514,12 +2516,309 @@ def check_ssh_agent() -> None:
     print("SSH agent compatibility, socket isolation, selection and cancellation: OK")
 
 
+def check_file_signing() -> None:
+    import subprocess
+    from dataclasses import replace
+    from threading import Event
+    from unittest.mock import patch
+
+    from yubiui.core import file_signing as files
+    from yubiui.ui.file_signing import FileSigningDialog
+
+    def expect(reason, fn):
+        try:
+            fn()
+        except files.SigningError as exc:
+            assert str(exc) == reason, str(exc)
+        else:
+            raise AssertionError(f"Expected {reason}")
+
+    def wait_for_task(dialog):
+        deadline = time.monotonic() + 10
+        while dialog.busy and time.monotonic() < deadline:
+            QApplication.processEvents()
+            time.sleep(0.01)
+        assert not dialog.busy
+
+    cancel = Event()
+    with tempfile.TemporaryDirectory() as temp:
+        folder = Path(temp)
+        sample = folder / "Örnek 1.dmg"
+        sample.write_bytes(b"abc" * 400000)
+        doc = files.inspect_file(sample, cancel)
+        symlink = folder / "link"
+        symlink.symlink_to(sample)
+        expect("file", lambda: files.inspect_file(symlink, cancel))
+        expect("file", lambda: files.inspect_file(folder, cancel))
+        cancel.set()
+        expect("cancelled", lambda: files.inspect_file(sample, cancel))
+        cancel.clear()
+        # Keep the write end open until the child is reaped on every abort.
+        short = folder / "short"
+        short.write_bytes(b"preview")
+        short_doc = files.inspect_file(short, cancel)
+        for reason in ("changed", "cancelled", "timeout"):
+            read_fd, write_fd = os.pipe()
+            with (
+                os.fdopen(read_fd, "rb"),
+                os.fdopen(write_fd, "wb") as writer,
+                patch.object(files.subprocess, "Popen") as launch,
+            ):
+                child = launch.return_value
+                child.stdin = writer
+                child.poll.return_value = None
+                order = []
+                child.kill.side_effect = lambda: order.append(("kill", writer.closed))
+                child.wait.side_effect = lambda: order.append(("wait", writer.closed))
+                if reason == "cancelled":
+                    launch.side_effect = lambda *a, **kw: (cancel.set(), child)[1]
+                target = (
+                    replace(short_doc, digest="bad")
+                    if reason == "changed"
+                    else short_doc
+                )
+                with patch.object(files, "TIMEOUT", 0 if reason == "timeout" else 5):
+                    expect(
+                        reason, lambda: files._stream(target, [], cancel, signing=True)
+                    )
+                assert order == [("kill", False), ("wait", False)] and writer.closed
+                cancel.clear()
+        kg = files.agent.openssh_directory() / "ssh-keygen"
+        for name in ("one", "two"):
+            subprocess.run(
+                [
+                    kg,
+                    "-q",
+                    "-t",
+                    "ecdsa",
+                    "-b",
+                    "384",
+                    "-N",
+                    "",
+                    "-C",
+                    "test",
+                    "-f",
+                    folder / name,
+                ],
+                check=True,
+            )
+        pub = folder / "one.pub"
+        signer = files.read_signer(pub, "local")
+        key = signer.key
+        record = folder / "trust"
+        record.write_text("demo@example.org " + key.line + "\n")
+        named = files.read_signer(record, "demo@example.org")
+        expect("identity", lambda: files.read_signer(record, "other"))
+        expect("identity", lambda: files.read_signer(pub, "*"))
+        expect("key", lambda: files.read_signer(folder / "one", "local"))
+        wrong = files.read_signer(folder / "two.pub", "local")
+        sig = folder / "test.sig"
+
+        def reference_sign(namespace):
+            sig.write_bytes(
+                subprocess.run(
+                    [kg, "-Y", "sign", "-n", namespace, "-f", folder / "one"],
+                    input=sample.read_bytes(),
+                    capture_output=True,
+                    check=True,
+                ).stdout
+            )
+
+        reference_sign("git")
+        expect("verify", lambda: files.verify(doc, sig, signer, cancel))
+        sig.write_text("bad signature")
+        expect("verify", lambda: files.verify(doc, sig, signer, cancel))
+        reference_sign("file")
+        files.verify(doc, sig, named, cancel)
+        expect("verify", lambda: files.verify(doc, sig, wrong, cancel))
+        with patch.object(files.agent, "run_probe", return_value=(1, "")):
+            expect("unsupported", lambda: files.verify(doc, sig, signer, cancel))
+        with patch.object(files, "TIMEOUT", 0):
+            expect("timeout", lambda: files.verify(doc, sig, signer, cancel))
+        sample.write_bytes(b"changed")
+        expect("changed", lambda: files.verify(doc, sig, signer, cancel))
+        expect(
+            "verify",
+            lambda: files.verify(
+                files.inspect_file(sample, cancel), sig, signer, cancel
+            ),
+        )
+        sample.write_bytes(b"abc" * 400000)
+
+        with patch("yubiui.ui.main_window.DeviceMonitor.start"):
+            window = MainWindow()
+        dialog = FileSigningDialog(window)
+        long_path = folder / ("a" * 240)
+        dialog._loaded([replace(doc, path=long_path)])
+        dialog.show()
+        QApplication.processEvents()
+        assert dialog.path_display.text() == str(long_path)
+        assert dialog.minimumSizeHint().width() <= 800
+        dialog.load([sample])
+        wait_for_task(dialog)
+        dialog.signature.setText(str(sig))
+        dialog.trusted.setText(str(pub))
+        dialog.prepare.click()
+        wait_for_task(dialog)
+        assert not dialog.action.isEnabled()
+        dialog.approve.click()
+        assert dialog.action.isEnabled()
+        dialog.action.click()
+        wait_for_task(dialog)
+        assert dialog.table.item(0, 2).text() == "Doğrulandı", dialog.status.text()
+        dialog.trusted.setText(str(folder / "two.pub"))
+        assert not dialog.action.isEnabled() and not dialog.key_info.text()
+        assert dialog.table.item(0, 2).text() == "Bekliyor"
+
+        # Only the private, temporary test agent receives this ephemeral key.
+        sock = folder / "agent"
+        process = subprocess.Popen(
+            ["/usr/bin/ssh-agent", "-D", "-a", sock],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+        try:
+            deadline = time.monotonic() + 5
+            while not sock.is_socket() and time.monotonic() < deadline:
+                time.sleep(0.02)
+            assert sock.is_socket()
+            subprocess.run(
+                ["/usr/bin/ssh-add", folder / "one"],
+                env={"SSH_AUTH_SOCK": str(sock)},
+                check=True,
+                capture_output=True,
+            )
+            archive = folder / "source.tar.gz"
+            archive.write_bytes(b"")
+            checksums = folder / "SHA256SUMS.txt"
+            checksums.write_bytes(b"sample")
+            paths = [sample, archive, checksums]
+            window.monitor._device = ConnectedDevice("demo", "Test")
+            # Device removal during the post-signature check must abort publication.
+            missing = files.inspect_file(checksums, cancel)
+            report = SimpleNamespace(read_failed=False, socket=True, keys=(key,))
+            with (
+                patch.object(files.agent, "SOCKET", sock),
+                patch.object(
+                    files, "with_device", side_effect=[report, RuntimeError("removed")]
+                ),
+            ):
+                expect(
+                    "device",
+                    lambda: files.sign(
+                        missing, "demo", files.agent.socket_identity(), key, cancel
+                    ),
+                )
+                assert not missing.destination.exists()
+            dialog.mode.setCurrentIndex(1)
+            token = (1, 2)
+            with (
+                patch.object(files.agent, "SOCKET", sock),
+                patch.object(
+                    files, "available_keys", return_value=(token, (key,))
+                ) as available,
+                patch.object(window.monitor, "stop") as stop,
+                patch.object(window.monitor, "start") as start,
+            ):
+
+                def queue(wait=True):
+                    dialog.load(paths)
+                    wait_for_task(dialog)
+                    dialog.prepare.click()
+                    wait_for_task(dialog)
+                    assert dialog.keys.currentIndex() == -1
+                    dialog.keys.setCurrentIndex(0)
+                    dialog.approve.click()
+                    assert dialog.action.isEnabled()
+                    dialog.action.click()
+                    if wait:
+                        wait_for_task(dialog)
+
+                queue()
+                assert [dialog.table.item(i, 2).text() for i in range(3)] == [
+                    "Kaydedildi"
+                ] * 3, dialog.status.text()
+                stop.assert_called_once()
+                start.assert_called_once()
+                for path in paths:
+                    item = files.inspect_file(path, cancel)
+                    files.verify(item, item.destination, signer, cancel)
+                item.destination.unlink()
+                first = files.inspect_file(sample, cancel)
+                first.destination.unlink()
+                queue()
+                assert dialog.table.item(0, 2).text() == "Kaydedildi"
+                assert dialog.table.item(1, 2).text().startswith("İmza zaten")
+                assert dialog.table.item(2, 2).text() == "Atlandı"
+                assert not item.destination.exists()
+                assert start.call_count == stop.call_count == 2
+                available.side_effect = [(token, (key,)), ((9, 9), (key,))]
+                expect("device", lambda: files.sign(item, "demo", token, key, cancel))
+                assert not item.destination.exists()
+                assert not list(folder.glob(".yubiui-*"))
+
+                # A concurrent edit, or another program creating an output,
+                # must not result in a new or overwritten signature.
+                def edit_during_check():
+                    checksums.write_bytes(b"modified during signing")
+                    return token, (key,)
+
+                responses = iter([lambda: (token, (key,)), edit_during_check])
+                available.side_effect = lambda _: next(responses)()
+                expect("changed", lambda: files.sign(item, "demo", token, key, cancel))
+                assert not item.destination.exists()
+                item = files.inspect_file(checksums, cancel)
+
+                def publish_elsewhere(*_):
+                    item.destination.write_bytes(b"keep me")
+                    return token, (key,)
+
+                responses = iter([lambda: (token, (key,)), publish_elsewhere])
+                expect("exists", lambda: files.sign(item, "demo", token, key, cancel))
+                assert item.destination.read_bytes() == b"keep me"
+                item.destination.unlink()
+                assert not list(folder.glob(".yubiui-*"))
+                available.side_effect = None
+                with patch.object(files.agent, "SOCKET", folder / "missing"):
+                    expect("sign", lambda: files.sign(item, "demo", token, key, cancel))
+                assert not item.destination.exists()
+
+                def wait_until_cancelled(doc, fingerprint, token, key, cancelled):
+                    if cancelled.wait(3):
+                        raise files.SigningError("cancelled")
+                    raise AssertionError("Missing cancellation signal")
+
+                with patch.object(files, "sign", side_effect=wait_until_cancelled):
+                    queue(wait=False)
+                    dialog.reject()
+                    wait_for_task(dialog)
+                    assert dialog.cancel.is_set()
+                    assert dialog.table.item(1, 2).text() == "Atlandı"
+                    assert start.call_count == stop.call_count == 3
+                    queue(wait=False)
+                    window.signing_dialog = dialog
+                    window.shutdown()
+                    wait_for_task(dialog)
+                    assert dialog.cancel.is_set()
+                    assert start.call_count == 3
+                    assert not item.destination.exists()
+
+        finally:
+            process.terminate()
+            process.wait(timeout=5)
+            dialog.close()
+            window.shutdown()
+            window.close()
+    print("Detached signing, offline verification, queue and device changes: OK")
+
+
 def main() -> int:
     check_config_constructors()
 
     app = QApplication(sys.argv)
     check_english_ui()
     check_ssh_agent()
+    check_file_signing()
     check_demo_screenshots()
     check_discovery_retry()
     check_device_identity()

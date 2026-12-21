@@ -71,6 +71,25 @@ def run_probe(*args: str, **environment: str) -> tuple[int, str]:
         return -1, ""
 
 
+def public_key(line: str) -> PublicKey | None:
+    """Decode a single OpenSSH public key, dropping any comment."""
+    fields = line.split(maxsplit=2)
+    if len(fields) < 2:
+        return None
+    algorithm, encoded = fields[:2]
+    if not re.fullmatch(r"[a-zA-Z0-9@._+-]{1,128}", algorithm):
+        return None
+    try:
+        blob = base64.b64decode(encoded, validate=True)
+    except ValueError:
+        return None
+    header = len(algorithm).to_bytes(4) + algorithm.encode()
+    if not blob.startswith(header) or len(blob) <= len(header):
+        return None
+    digest = base64.b64encode(hashlib.sha256(blob).digest()).decode().rstrip("=")
+    return PublicKey(algorithm, "SHA256:" + digest, f"{algorithm} {encoded}")
+
+
 def selected_keys(output: str, serial: int | None) -> tuple[PublicKey, ...]:
     """Match the v0.2 agent comment exactly. Drop comments (including serials)."""
     if not serial:
@@ -80,18 +99,9 @@ def selected_keys(output: str, serial: int | None) -> tuple[PublicKey, ...]:
         fields = line.split(maxsplit=2)
         if len(fields) != 3 or not fields[2].startswith(f"YubiKey #{serial} PIV Slot "):
             continue
-        algorithm, encoded, _ = fields
-        if not re.fullmatch(r"[a-zA-Z0-9@._+-]{1,128}", algorithm):
-            continue
-        try:
-            blob = base64.b64decode(encoded, validate=True)
-        except ValueError:
-            continue
-        header = len(algorithm).to_bytes(4) + algorithm.encode()
-        if not blob.startswith(header) or len(blob) <= len(header):
-            continue
-        digest = base64.b64encode(hashlib.sha256(blob).digest()).decode().rstrip("=")
-        keys.append(PublicKey(algorithm, "SHA256:" + digest, f"{algorithm} {encoded}"))
+        key = public_key(" ".join(fields[:2]))
+        if key:
+            keys.append(key)
     # ssh-add may list the classical fallback before the hybrid identities.
     priority = {EC: 0, ED: 1, "ecdsa-sha2-nistp384": 2}
     return tuple(sorted(keys, key=lambda key: priority.get(key.algorithm, 3)))
@@ -130,15 +140,20 @@ def socket_identity() -> tuple[int, int] | None:
     return None
 
 
+def openssh_directory() -> Path:
+    directory = PREFIX / "bin"
+    if all((directory / name).is_file() for name in ("ssh", "ssh-add", "ssh-keygen")):
+        return directory
+    return Path("/usr/bin")
+
+
 def inspect_agent(device, *, list_keys=False) -> Report:
     info = device.info
     firmware = info.version_name
     piv = CAPABILITY.PIV in info.config.enabled_capabilities.get(
         TRANSPORT.USB, CAPABILITY(0)
     )
-    directory = PREFIX / "bin"
-    if not all((directory / name).is_file() for name in ("ssh", "ssh-add")):
-        directory = Path("/usr/bin")
+    directory = openssh_directory()
     client = str(directory / "ssh")
     _, version = run_probe(client, "-V")
     _, names = run_probe(client, "-Q", "key")

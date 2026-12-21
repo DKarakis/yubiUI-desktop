@@ -29,6 +29,7 @@ The smoke suite covers, among other behavior:
 - Simulated notarization commands for all three modes, missing files, interrupted submissions, mismatched DMG hashes, rejection logs, ticket validation, and no automatic retry on timeout
 - PIV slot-state guards and generation rollback
 - FIDO2 SSH PIN file-descriptor transport and publish guards
+- File signing with a temporary OpenSSH agent and generated P-384 keys. Tests cover the three-file queue, empty and multi-chunk inputs, offline verification, tampering, identity and namespace mismatches, timeouts, cancellation, device changes and non-replacement of existing signatures. The suite requires system OpenSSH tools and never adds keys to a user agent.
 - Confirmation accept/cancel behavior and worker shutdown
 - Non-macOS login-action guards
 - English translations, dynamic messages, OTP selection, and certificate formatting
@@ -86,6 +87,10 @@ No real secret, PIN, management key, passkey, account name, or serial number is 
 Use `screenshot.py --demo --page ssh-agent` for synthetic previews. The smoke suite covers firmware boundaries, vendor-suffixed algorithms, socket replacement, empty identities, serial filtering, key order, cancellation, device changes and wizard steps with fake inputs.
 
 A dedicated YubiKey 5C NFC with firmware 5.8.0 was provisioned with yubikey-agent 0.2.0. OpenSSH 10.6p2 listed the hybrid Ed25519 and classical P-384 identities. A local `ssh-keygen -Y sign` operation with PIN and touch succeeded and the signature verified with the hybrid public key. No remote login or ML-DSA-87 signature was tested. Quit other smart-card clients, including yubiUI, before interactive provisioning to avoid connection resets.
+
+## File signing validation
+
+On macOS, test the file signing worker with a dedicated YubiKey 5C NFC (firmware 5.8.0), a private yubikey-agent 0.2.0 socket and OpenSSH 10.6p2. This setup produced an ML-DSA-44 + Ed25519 signature on a disposable test file. After the agent stopped, independent OpenSSH verification and the app verifier both succeeded. Adding a single byte caused rejection. The test used temporary tool paths. It did not provision a production signing identity or sign release assets.
 
 ## macOS login item validation
 

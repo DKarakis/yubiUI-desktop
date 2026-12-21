@@ -74,6 +74,12 @@ FIDO2 SSH PINs are passed to `ssh-keygen` through an inherited askpass file desc
 
 The SSH & PQ page probes the local OpenSSH client on the serialized worker. Listing keys is explicit and uses the user-owned Homebrew socket. A device serial in the upstream agent comment is a filter, not proof of ownership. The UI removes comments before display and export. Verify the fingerprint independently. The service buttons invoke Homebrew through a separate asynchronous process after confirmation. Installation, shell setup and PIV provisioning remain explicit Terminal steps.
 
+### Detached file signatures
+
+The standalone dialog uses the serialized worker. Verification snapshots a single trusted public key and restricts the local signer record to the `file` namespace. The signing path uses the same OpenSSH installation as SSH & PQ and only the selected agent socket. It pauses polling during the interactive queue, checks identity before and after each signature, and resumes polling when finished unless the application is quitting.
+
+Input bytes are streamed to OpenSSH while hashing. The worker compares the approved digest, inode and timestamps, verifies the signature and uses a same-directory hard link for atomic creation without replacement. Filesystems without hard-link support fail closed. Cancellation stops the client process. The independently running agent owns any outstanding PIN prompt. No filenames or signature results are recorded in operation history.
+
 ## Internationalization
 
 The UI supports Turkish and English. Existing Turkish source strings are translated into English through `translations/yubiui_en.ts` and the compiled `yubiui/assets/translations/yubiui_en.qm` catalog.

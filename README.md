@@ -42,6 +42,7 @@ Homebrew 7 and later requires explicit trust for third-party casks. The second c
 - Device overview and read-only security audit
 - Read-only recovery wizard for comparing two YubiKeys and planning independent recovery access
 - OATH TOTP/HOTP accounts, QR/URI/manual enrollment, favorites, access-password support, and a ⌘K quick-copy palette
+- Offline file verification and single or batch file signing with a YubiKey (⌘⇧S)
 - SSH & PQ compatibility checks, Homebrew service controls, public key export and a guided SSH migration
 - PIV keys, certificates, CSR, SSH public keys, PIN/PUK, and management-key rotation
 - Physical Yubico OTP slot configuration with backup confirmation
@@ -160,12 +161,26 @@ For an existing signed DMG, see [notarization and retries](RELEASING.md#notariza
 
 ## SSH & PQ on Apple Silicon
 
-Open **SSH & PQ** (⌘9) with a YubiKey connected. The page estimates candidate algorithms from the firmware and USB PIV status using the [yubikey-agent 0.2 matrix](https://github.com/FiloSottile/yubikey-agent/tree/v0.2.0). It queries the Homebrew OpenSSH pair under `/opt/homebrew/bin` when present, otherwise macOS OpenSSH. Exact names from `ssh -Q key` indicate client capabilities only. Experimental names with a vendor suffix, server support, enabled policies and successful authentication are separate questions.
+Open **SSH & PQ** (⌘9) with a YubiKey connected. The page estimates candidate algorithms from the firmware and USB PIV status using the [yubikey-agent 0.2 matrix](https://github.com/FiloSottile/yubikey-agent/tree/v0.2.0). It queries the Homebrew OpenSSH tools under `/opt/homebrew/bin` when present, otherwise macOS OpenSSH. Exact names from `ssh -Q key` indicate client capabilities only. Experimental names with a vendor suffix, server support, enabled policies and successful authentication are separate questions.
 
 1. **Install / upgrade** copies a Homebrew command for Terminal. Use version 0.2.0 or later. **Start** and **Stop** run Homebrew services after confirmation, changing login startup for your user. Refresh after changes. A socket file alone does not prove the service is responsive.
 2. **Prepare key setup** checks for a single matching device and copies the upstream setup command. It can change PIV credentials and create keys when you execute it. Verify backup access, inspect PIV first and recheck the physical key immediately before running the command. Quit yubiUI and other smart-card clients before running setup in Terminal to avoid a card reset during PIN entry. Only the external tool handles the PIN. The command cannot enforce the selection made in yubiUI.
 3. **Copy socket command** sets up the current Terminal session when pasted and executed. It replaces the agent for that shell. The app leaves shell profiles and SSH configuration untouched.
 4. **List keys** queries only the user-owned Homebrew socket with `ssh-add -L`. Results depend on client support and the upstream serial comment format. Unmatched entries are omitted and comments are stripped. Verify the SHA256 fingerprint independently before using a key. The migration wizard guides manual steps and never connects to servers or edits authorized_keys.
+
+## File Signing Center
+
+Open **Page → File Signing Center** (⌘⇧S). Verification works without a connected device. Select a regular file, its detached `.sig` signature and a trusted OpenSSH public key. Use `local` for a bare `.pub` file. For a named signer, provide one line in the form `alice@example.org ssh-ed25519 BASE64` and enter the matching identity. Verify the displayed fingerprint through an independent trusted channel first. A matching signature proves that the holder of that key signed those bytes. The name is a local trust mapping.
+
+To sign, choose **Sign with YubiKey** or use **SSH & PQ → Sign files**. Load one or more files and review their destinations and SHA-256 digests. Load keys from the running Homebrew yubikey-agent, check the fingerprint and approve the selection. The agent handles PIN and touch. A compatible OpenSSH installation is required for the chosen algorithm. Classical P-384 requires explicit selection.
+
+The app uses the OpenSSH `file` namespace. Each verified output goes next to its input as `filename.sig`. Any failure stops the queue. Completed files remain intact. Select just the unfinished inputs to retry. To check a signature independently with a trusted signer record, run:
+
+```sh
+ssh-keygen -Y verify -f allowed_signers -I alice@example.org -n file -s document.pdf.sig < document.pdf
+```
+
+See [File signing](docs/FILE_SIGNING.md) for trust and release boundaries.
 
 ## Recovery wizard
 

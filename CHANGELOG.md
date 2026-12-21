@@ -4,6 +4,10 @@ Notable changes are documented here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Added
+
+- File Signing Center verifies detached OpenSSH signatures offline and signs one or more local files through a selected YubiKey agent identity. Each signature is verified before saving.
+
 ## [0.3.0] - 2026-12-21
 
 ### Added
