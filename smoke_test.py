@@ -2537,6 +2537,66 @@ def check_ssh_agent() -> None:
     print("SSH agent compatibility, socket isolation, selection and cancellation: OK")
 
 
+def check_finder_services() -> None:
+    from unittest.mock import patch
+
+    from yubiui.ui.finder import FinderServices
+
+    with (
+        tempfile.TemporaryDirectory() as temp,
+        patch("yubiui.ui.main_window.DeviceMonitor.start"),
+        patch("yubiui.ui.finder.ctypes.CDLL"),
+        patch("yubiui.ui.file_signing.files.sign") as sign,
+    ):
+        folder = Path(temp)
+        files = [folder / "bir dosya.txt", folder / "Örnek 🚀.txt"]
+        for path in files:
+            path.write_bytes(b"test")
+        payload = json.dumps(list(map(str, files))).encode()
+        window = MainWindow()
+        window._settings = QSettings(str(folder / "finder.ini"), QSettings.IniFormat)
+        provider = FinderServices(window, folder / "test.dylib")
+        try:
+            for malformed in (
+                b"{}",
+                b"[]",
+                b'["relative"]',
+                b'["https://example.org"]',
+                b"bad",
+            ):
+                assert not provider.callback(0, malformed)
+            assert not provider.callback(2, payload)
+            assert window.signing_dialog is None
+            for mode in (1, 0):
+                assert provider.callback(mode, payload)
+                dialog = window.signing_dialog
+                assert dialog.isVisible() and dialog.signing == bool(mode)
+                assert not provider.callback(1 - mode, payload)
+                if mode:
+                    # Initial device discovery can finish after Finder opens the files.
+                    dialog._device_changed()
+                    assert not dialog.cancel.is_set()
+                deadline = time.monotonic() + 5
+                while dialog.busy and time.monotonic() < deadline:
+                    QApplication.processEvents()
+                    time.sleep(0.01)
+                assert [doc.path for doc in dialog.documents] == files
+                assert not dialog.action.isEnabled() and not dialog.approve.isChecked()
+                assert not dialog.signer and not dialog.keys.count()
+                assert not any(doc.destination.exists() for doc in dialog.documents)
+                dialog.reject()
+                QApplication.processEvents()
+                assert window.signing_dialog is None
+            sign.assert_not_called()
+            window.shutdown()
+            assert not provider.callback(0, payload)
+        finally:
+            provider.close()
+            window.shutdown()
+            window.close()
+    print("Finder review, busy rejection and explicit approval: OK")
+
+
 def check_file_signing() -> None:
     import subprocess
     from dataclasses import replace
@@ -3046,6 +3106,7 @@ def main() -> int:
     app = QApplication(sys.argv)
     check_english_ui()
     check_ssh_agent()
+    check_finder_services()
     check_file_signing()
     check_demo_screenshots()
     check_discovery_retry()

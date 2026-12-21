@@ -6,6 +6,8 @@ Notable changes are documented here. The format follows [Keep a Changelog](https
 
 ### Added
 
+- Finder services open selected files for signing or verification with explicit review.
+- A developer tool rehearses SSH commit and tag signing in an isolated repository.
 - Batch verification reports independent results for files signed by the same key.
 - Animated touch guidance for file signing, touch-required one-time codes, FIDO2 SSH enrollment and reset, and PIV operations.
 - An optional local signer directory lets you save, review and remove public keys for offline file verification.

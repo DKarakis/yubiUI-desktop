@@ -46,12 +46,18 @@ Use an independent channel to authenticate the release key fingerprint. Document
 
 Out of scope for v0.4.0 are remote server management, Git configuration, private key import, unattended signing and implementing cryptographic primitives.
 
-## Proposed v0.5.0 milestones
+## v0.5.0 progress
 
-1. Add a local trusted signer directory. Require explicit fingerprint confirmation, support removal and key rotation, and test that a replacement key cannot inherit previous approval.
-2. Add batch verification with a separate result for each input, including absent signatures. Keep trust selection explicit. Reuse this flow for a Finder action that opens a review window without signing automatically.
-3. Prototype Git commit and tag signing in a disposable repository. Preview any proposed repository configuration, test independent verification and provide a rollback path.
+1. The local signer directory requires explicit fingerprint confirmation. Tests cover removal and rotation without transferring prior approval.
+2. Batch verification reports separate results, including absent signatures. Finder services pass paths to the same review window without choosing keys or signing automatically.
+3. The Git signing prototype below uses a disposable repository. Integration with an existing repository remains future work.
 4. Pilot verification of yubiUI downloads only after maintainers establish a release identity, independent fingerprint distribution and a revocation procedure. Exercise a rotation and a modified download before enabling the workflow.
+
+## Git signing rehearsal
+
+Run `uv run --frozen python tools/git_signing_demo.py` to exercise Ed25519. For a compatible hybrid installation, append `--hybrid --openssh-bin /opt/homebrew/bin`. The demo needs Git with SSH signing support and a matching set of ssh-agent, ssh-add and ssh-keygen executables.
+
+The tool shows the temporary Git options, generates a throwaway software key and starts a private agent. It signs an empty commit and an annotated tag, stops the agent, then verifies both with Git and independently with OpenSSH in the `git` namespace. It also checks that a one-byte edit and the `file` namespace fail. Each Git option expires with its command. The tool checks that the repository configuration stayed unchanged and discards the entire temporary directory. There are no global changes to roll back.
 
 ## References
 

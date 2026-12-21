@@ -176,6 +176,8 @@ When a supported operation waits for your YubiKey, yubiUI shows an animated cont
 
 ## File Signing Center
 
+In the macOS app bundle, select one or more local files in Finder. Right-click and choose **Services → Sign with yubiUI…** or **Verify with yubiUI…**. Both actions open a review window. Finish any active dialog before sending a new selection. The Finder menu follows the macOS language setting. The Python development launcher does not register these services.
+
 Open **Page → File Signing Center** (⌘⇧S). Verification works without a connected device. Drop a file and its matching `filename.sig` together in either order, or select the file alone to look for its signature in the same folder. You can also browse to a different signature. Select a trusted OpenSSH public key separately. Use `local` for a bare `.pub` file. For a named signer, provide one line in the form `alice@example.org ssh-ed25519 BASE64` and enter the matching identity. Verify the displayed fingerprint through an independent trusted channel first. A matching signature proves that the holder of that key signed those bytes. The name is a local trust mapping.
 
 To verify a batch with one public key, select the original files together. Each file uses its own adjacent `.sig`. A missing or invalid signature appears on its own row and verification continues for the remaining files. Select a single file to browse to a custom signature path.

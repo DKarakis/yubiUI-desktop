@@ -82,6 +82,9 @@ jobs:
       - name: Run device-free smoke tests
         run: uv run --frozen python smoke_test.py
 
+      - name: Test isolated Git commit and tag signing
+        run: uv run --frozen python tools/git_signing_demo.py
+
       - name: Build an unsigned macOS package
         if: runner.os == 'macOS'
         run: uv run --frozen python packaging/build_macos.py
@@ -91,3 +94,9 @@ jobs:
         run: |
           codesign --verify --deep --strict dist/yubiUI.app
           hdiutil verify dist/yubiUI-*-unsigned.dmg
+          contents=dist/yubiUI.app/Contents
+          test -f "$contents/Frameworks/libYubiUIServices.dylib"
+          plutil -lint "$contents/Resources/tr.lproj/ServicesMenu.strings"
+          plutil -lint "$contents/Resources/tr.lproj/Localizable.strings"
+          test "$(plutil -extract NSServices.0.NSUserData raw "$contents/Info.plist")" = sign
+          test "$(plutil -extract NSServices.1.NSUserData raw "$contents/Info.plist")" = verify

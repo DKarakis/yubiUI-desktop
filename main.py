@@ -5,6 +5,7 @@ from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import QApplication
 
 from yubiui.core.i18n import install_translators
+from yubiui.ui.finder import install_services
 from yubiui.ui.main_window import MainWindow
 from yubiui.ui.theme import apply_theme
 
@@ -24,6 +25,7 @@ def main() -> int:
         app.setQuitOnLastWindowClosed(False)
     app.aboutToQuit.connect(window.shutdown)
     window.show()
+    app.finder_services = install_services(app, window)
     return app.exec()
 
 

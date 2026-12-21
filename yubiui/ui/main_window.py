@@ -438,17 +438,23 @@ class MainWindow(QMainWindow):
         dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         dialog.exec()
 
-    def show_file_signing(self, signing=False) -> None:
+    def show_file_signing(self, signing=False, paths=None) -> None:
         if self._shutting_down or self.signing_dialog is not None:
             return
         dialog = FileSigningDialog(self, signing)
         self.signing_dialog = dialog
-        try:
-            dialog.exec()
-        finally:
+
+        def finished(_result):
             dialog.cancel.set()
             dialog.deleteLater()
             self.signing_dialog = None
+
+        # Return to AppKit immediately, including when launched from Finder.
+        dialog.finished.connect(finished)
+        dialog.setWindowModality(Qt.WindowModality.ApplicationModal)
+        dialog.show()
+        if paths:
+            dialog.load(paths)
 
     def show_recovery_wizard(self) -> None:
         RecoveryWizard(self, self.monitor).exec()

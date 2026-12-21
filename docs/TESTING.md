@@ -100,6 +100,12 @@ The smoke suite runs real hybrid verification and changed-input rejection when t
 
 A macOS source run with a dedicated test YubiKey and temporary OpenSSH and agent paths signed one disposable file. The app observed the visible animated prompt during the request and its dismissal after success. Offline verification succeeded after stopping the agent. The OATH and cancellation checks use synthetic inputs. PIV writes and FIDO resets are outside this test.
 
+## Finder and Git signing tests
+
+The smoke suite checks that both Finder modes preserve multiple paths, reject malformed and concurrent requests, and leave approval and key selection empty. A local Cocoa test invoked the bundled service provider through a private AppKit pasteboard with two files including spaces, Unicode and emoji. Compare file identity on macOS because Unicode normalization may change the path spelling. The remaining manual check is to use Finder’s Services menu after installing the bundle and verify the localized titles and cold launch.
+
+The [Git rehearsal](FILE_SIGNING.md#git-signing-rehearsal) passed with system Ed25519 and a temporary OpenSSH 10.6p2 toolchain supporting ML-DSA-44 + Ed25519. This test used temporary software keys. Git signing with a hardware identity has not been exercised.
+
 ## macOS login item validation
 
 On macOS, enabling **Open at login** in the installed v0.2.2 app registered the LaunchAgent and immediately started a second process. Quitting that process through its menu returned exit code 0. Disabling the preference removed both the plist and the registered service. A second enable reproduced the extra process.

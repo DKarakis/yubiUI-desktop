@@ -47,6 +47,7 @@ class FileSigningDialog(QDialog):
         self.cancel = Event()
         self.touch_feedback = TouchFeedback(self)
         self.busy = False
+        self.device_task = False
         self.documents = []
         self.token = None
         self.signer = None
@@ -324,7 +325,7 @@ class FileSigningDialog(QDialog):
             else self.tr("İmzalamak için bir YubiKey bağlayın.")
         )
         if self.signing:
-            if self.busy:
+            if self.device_task:
                 self.touch_feedback.stop()
                 self.cancel.set()
             self._invalidate()
@@ -501,7 +502,11 @@ class FileSigningDialog(QDialog):
         self._invalidate()
         if self.signing:
             fingerprint = self.monitor.device.fingerprint
-            self._task(lambda: files.signing_options(fingerprint), self._keys_loaded)
+            self._task(
+                lambda: files.signing_options(fingerprint),
+                self._keys_loaded,
+                device=True,
+            )
         else:
             if not self._current_entry():
                 return
@@ -554,7 +559,8 @@ class FileSigningDialog(QDialog):
         self.key_info.setText(f"{signer.key.algorithm}\n{signer.key.fingerprint}")
         self._enabled()
 
-    def _task(self, work, success, failure=None, interactive=False):
+    def _task(self, work, success, failure=None, interactive=False, device=False):
+        self.device_task = device or interactive
         self.busy = True
         self.cancel.clear()
         self.panel.setEnabled(False)
@@ -579,6 +585,7 @@ class FileSigningDialog(QDialog):
             self.touch_feedback.stop()
             result, reason = pair
             self.busy = False
+            self.device_task = False
             if self.cancel.is_set() and not interactive:
                 reason = "cancelled"
             self.panel.setEnabled(True)
